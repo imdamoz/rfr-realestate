@@ -19,7 +19,7 @@ const H1 = "Apartments for rent in Ras Al Khaimah";
 const DESCRIPTION = "Rent an apartment in Ras Al Khaimah: 1-beds from ~AED 45–65K a year in Al Hamra Village, rents by area, the homes RFR has to rent now, and how viewings work.";
 const IMAGE = `${SITE}/media/rfr/onebed-1.jpg`;
 const PUBLISHED = "2026-11-26";
-const MODIFIED = "2026-11-27";
+const MODIFIED = "2026-11-29";
 
 // Area guide pages.
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -85,8 +85,22 @@ const furnishedList = listPhrase(furnished.map((l) => `${l.title.charAt(0).toLow
 const tag = (slug) => areaBy(slug).tag.replace(/\.$/, "");
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
+// Monthly equivalents of the yearly rent ranges in data.js (yearly figure / 12,
+// rounded to the nearest AED 100), for the "monthly rents" question. Rents are
+// published per year, so the answer says these are worked out from them.
+const yearRange = (slug, label) => {
+  const m = areaBy(slug).rent.match(new RegExp(`${label} ~AED (\\d+)–(\\d+)K`));
+  if (!m) throw new Error(`apartments-for-rent: no "${label}" rent range for ${slug} in data.js`);
+  return [Number(m[1]), Number(m[2])];
+};
+const perMonth = (k) => (Math.round((k * 1000) / 12 / 100) * 100).toLocaleString("en-US");
+const monthly = (slug, label) => { const [lo, hi] = yearRange(slug, label); return `AED ${perMonth(lo)}–${perMonth(hi)}`; };
+const yearly = (slug, label) => { const [lo, hi] = yearRange(slug, label); return `AED ${lo}–${hi}K`; };
+
 // [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
+  ["What are the monthly rents for apartments in Ras Al Khaimah?", `Monthly rents for apartments in Ras Al Khaimah work out at about ${monthly("al-hamra-village", "1-bed")} for a one-bedroom in Al Hamra Village and ${monthly("al-marjan-island", "1-bed")} on Al Marjan Island, from our indicative yearly figures (${yearly("al-hamra-village", "1-bed")} and ${yearly("al-marjan-island", "1-bed")} a year). A two-bedroom works out at about ${monthly("downtown-rak", "2-bed")} a month in Downtown RAK and ${monthly("al-marjan-island", "2-bed")} on Al Marjan Island. Rents here are quoted per year, and most landlords accept up to 4 cheques a year. Compare the <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a>.`],
+  ["Is it expensive to live in Ras Al Khaimah?", `Housing costs in Ras Al Khaimah depend mostly on the area: on our indicative figures, a one-bedroom rents for about ${yearly("al-hamra-village", "1-bed")} a year in Al Hamra Village and ${yearly("al-marjan-island", "1-bed")} on Al Marjan Island, and a two-bedroom for about ${yearly("downtown-rak", "2-bed")} in Downtown RAK. Property prices are well below Dubai. We publish housing costs only, not other living costs. For what it costs to buy, see <a class="ulink" href="/ras-al-khaimah-property-prices">property prices in Ras Al Khaimah</a>.`],
   ["How much is rent for an apartment in Ras Al Khaimah?", `Indicative yearly rents by area: ${esc(rentByArea)}. The homes we list to rent right now range from ${aed(Math.min(...prices))} to ${aed(Math.max(...prices))} a year. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
   ["Which area of Ras Al Khaimah is best for renting?", `It depends on how you will live. <a class="ulink" href="/al-hamra-village">Al Hamra Village</a> (${esc(lower(tag("al-hamra-village")))}). <a class="ulink" href="/al-marjan-island">Al Marjan Island</a> (${esc(lower(tag("al-marjan-island")))}). <a class="ulink" href="/mina-al-arab">Mina Al Arab</a> (${esc(lower(tag("mina-al-arab")))}). Downtown RAK (${esc(lower(tag("downtown-rak")))}). Compare them on our <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a> guide.`],
   ["Are furnished apartments available to rent in Ras Al Khaimah?", `Yes. ${furnished.length} of the ${rentals.length} homes we list to rent right now are furnished: ${esc(furnishedList)}. Furnished island units move fast, so ask for a viewing early. <a class="ulink" href="/listings#cat-rent">See our rentals</a>.`],

@@ -62,7 +62,24 @@ const planShort = `Off-plan projects in Ras Al Khaimah offer payment plans from 
 const planShortWords = planShort.split(/\s+/).filter(Boolean).length;
 if (planShortWords < 40 || planShortWords > 80) throw new Error(`off-plan: payment-plan short answer is ${planShortWords} words, needs 40-80`);
 
+// "Upcoming projects" and "best developers" FAQs (Google "People also ask"
+// wording), from the same data as the list and the cards: project, developer
+// and handover exactly as in data.js. The developers answer names only the
+// developers with launches RFR lists; it is not a ranking.
+const upcomingList = listNames(P.map((p) => `${esc(p.name)} (${esc(p.dev)}, ${esc(p.handover)})`));
+const devs = [...new Set(P.map((p) => p.dev))];
+const devExamples = ["address", "nikki", "costa"].map((slug) => {
+  const p = P.find((x) => x.slug === slug);
+  if (!p || !p.dev) throw new Error(`off-plan: example project ${slug} missing developer in data.js`);
+  return `${esc(p.dev)} is building ${esc(p.name)}`;
+});
+const upcomingFaqs = [
+  faqItem("What are some upcoming projects in Ras Al Khaimah?", `The upcoming projects RFR lists in Ras Al Khaimah are nine off-plan launches on <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>, with handovers from Q4 2026 to Q4 2028: ${upcomingList}. Starting prices run from ${esc(cheapest.fromTxt)} to ${esc(dearest.fromTxt)}.`),
+  faqItem("Who are the best real estate developers in Ras Al Khaimah?", `RFR does not rank developers; the developers with launches RFR lists in Ras Al Khaimah are ${listNames(devs.map(esc))}. All of these launches are on Al Marjan Island: for example, ${listNames(devExamples)}. Before you sign, check the developer&rsquo;s track record, the payment plan and the exact plot. What a good agent checks for you is on <a class="ulink" href="/real-estate-agency-ras-al-khaimah">real estate agency in Ras Al Khaimah</a>.`),
+].join("\n");
+
 const mainHtml = rawHtml
+  .replace("<!--RFR:UPCOMING_FAQS-->", upcomingFaqs)
   .replace("<!--RFR:PLAN_SHORT_ANSWER-->", planShort)
   .replace("<!--RFR:PLAN_SHORT_FAQ-->", faqItem(planShortQ, planShort))
   .replace("<!--RFR:PLAN_FAQS-->", planFaqs)
