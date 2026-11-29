@@ -29,6 +29,7 @@
             <li><a href="#cheapest-area">The cheapest area to buy</a></li>
             <li><a href="#prices-by-area">Property prices by area</a></li>
             <li><a href="#off-plan-prices">Off-plan project prices on Al Marjan Island</a></li>
+            <li><a href="#price-per-square-foot">Price per square foot: the homes RFR lists now</a></li>
             <li><a href="#rent">How much it costs to rent</a></li>
             <li><a href="#golden-visa-price">Which price qualifies for a Golden Visa</a></li>
             <li><a href="#faq">FAQ</a></li>
@@ -105,10 +106,35 @@
     </div>
   </section>
 
-  <section class="sec light-2" id="rent" aria-labelledby="rent-t">
+  <section class="sec light-2" id="price-per-square-foot" aria-labelledby="psf-t">
     <div class="wrap">
       <div class="guide-head rv">
-        <div><p class="kicker">( 04 ) Renting</p><h2 class="title sm" id="rent-t">How much does it cost <em>to rent?</em></h2></div>
+        <div><p class="kicker">( 04 ) Per square foot</p><h2 class="title sm" id="psf-t">Price per square foot: <em>the homes RFR lists now</em></h2></div>
+        <p class="lede">Asking price divided by size, for each home RFR lists for sale that has both a price and a size. Lowest price per square foot first.</p>
+      </div>
+      <div class="ans-grid rv">
+        <div class="ans ans-wide" id="price-per-square-foot-in-short">
+          <p><!--RFR:PSF_SENTENCE--></p>
+          <h3>Asking price per square foot of the homes RFR lists for sale</h3>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">Home</th><th scope="col">Area</th><th scope="col">Size (sq ft)</th><th scope="col">Asking price (AED)</th><th scope="col">AED per sq ft</th></tr></thead>
+            <tbody>
+<!--RFR:PSF_ROWS-->
+            </tbody>
+          </table>
+          </div>
+          <p><!--RFR:PSF_NOTE--></p>
+        </div>
+      </div>
+      <p class="ans-note rv">AED per sq ft is the asking price divided by the size, rounded to the nearest whole AED. Asking prices, not sale prices or a valuation.</p>
+    </div>
+  </section>
+
+  <section class="sec light" id="rent" aria-labelledby="rent-t">
+    <div class="wrap">
+      <div class="guide-head rv">
+        <div><p class="kicker">( 05 ) Renting</p><h2 class="title sm" id="rent-t">How much does it cost <em>to rent?</em></h2></div>
         <p class="lede">Indicative yearly rents, by area.</p>
       </div>
       <div class="ans-grid rv">
@@ -122,10 +148,10 @@
     </div>
   </section>
 
-  <section class="sec light" id="golden-visa-price" aria-labelledby="gv-t">
+  <section class="sec light-2" id="golden-visa-price" aria-labelledby="gv-t">
     <div class="wrap">
       <div class="guide-head rv">
-        <div><p class="kicker">( 05 ) Residency</p><h2 class="title sm" id="gv-t">Which price qualifies <em>for a Golden Visa?</em></h2></div>
+        <div><p class="kicker">( 06 ) Residency</p><h2 class="title sm" id="gv-t">Which price qualifies <em>for a Golden Visa?</em></h2></div>
       </div>
       <div class="ans-grid rv">
         <div class="ans ans-wide" id="golden-visa-in-short">
@@ -136,7 +162,7 @@
     </div>
   </section>
 
-  <section class="sec light-2" id="faq" aria-labelledby="faq-t">
+  <section class="sec light" id="faq" aria-labelledby="faq-t">
     <div class="wrap faq-wrap">
       <div class="rv">
         <p class="kicker">( FAQ )</p>

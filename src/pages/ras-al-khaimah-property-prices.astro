@@ -4,13 +4,16 @@
 // ../ras-al-khaimah-property-prices-main.html. Every figure on the page is
 // rendered here from data.js at build time (areas[].buy / rent / yield and
 // projects[]), so it stays identical to /areas, /off-plan and the area guides.
-// Do not add per-sq-ft prices, growth percentages, transaction volumes or fee
-// percentages here. The Golden Visa line reuses the ICP wording from
+// Do not add growth percentages, transaction volumes or fee percentages here.
+// Per-sq-ft figures appear only in #price-per-square-foot and its FAQ, and only
+// as computed by ../price-per-sqft.js from data.js listings (asking price ÷
+// size); never hand-type one. The Golden Visa line reuses the ICP wording from
 // /golden-visa-property-ras-al-khaimah; link that guide for the detail.
 // The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../ras-al-khaimah-property-prices-main.html?raw";
 import { RFR as R } from "../data.js";
+import { PSF_AS_OF, PSF_CAVEAT, num, psfHomes, psfSkipped, psfRange, psfSentence, psfExtremes } from "../price-per-sqft.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PATH = "/ras-al-khaimah-property-prices";
@@ -106,6 +109,28 @@ const plans = [...new Set(R.projects.map(planOf))].sort((a, b) => parseInt(b, 10
 const planRange = plans.length > 1 ? `from ${plans[plans.length - 1]} to ${plans[0]}` : plans[0];
 const offplanLede = `The ${projects.length} launches we list, with developer, starting price, handover and payment plan. Starting prices run from ${aed(pLow.from)} to ${aed(pHigh.from)}, and payment plans ${planRange}.`;
 
+// Price per square foot of the homes RFR lists for sale: sentence, table and
+// note all come from ../price-per-sqft.js (data.js listings with cat "buy", a
+// price and a size). Nothing in this block or in the HTML is hand-typed.
+if (PSF_AS_OF > MODIFIED) throw new Error("property-prices: PSF_AS_OF is later than MODIFIED; bump MODIFIED");
+if (/per (?:sq|square)/i.test(rawHtml) && /AED\s*[\d,]{3,}\s*(?:to AED\s*[\d,]+\s*)?per (?:sq|square)/i.test(rawHtml))
+  throw new Error("property-prices: a per-sq-ft figure is hand-typed in the HTML; use the RFR:PSF_ placeholders");
+const psf = psfRange(psfHomes);
+const psfSentenceHtml = esc(psfSentence(psfHomes));
+if (!psfSentenceHtml.includes(`AED ${num(psf.min)} to AED ${num(psf.max)} per square foot (${psfHomes.length} homes`)) throw new Error("property-prices: per-sq-ft sentence does not match the computed range");
+const psfRows = psfHomes
+  .map((h) => {
+    if (h.psf !== Math.round(h.l.price / h.l.sqft)) throw new Error(`property-prices: per-sq-ft mismatch for ${h.l.slug}`);
+    const home = `<a href="/listings#${esc(h.l.slug)}">${esc(h.l.title)}</a>${h.project ? ` &middot; ${projectName(h.project)}` : ""}`;
+    return `              <tr><th scope="row">${home}</th><td>${areaLink(h.area)}</td><td>${num(h.l.sqft)}</td><td>${aed(h.l.price)}</td><td>${num(h.psf)}</td></tr>`;
+  })
+  .join("\n");
+const psfAreas = [...new Set(psfHomes.map((h) => h.area))];
+const psfWhere = psfAreas.length === 1
+  ? `All ${psfHomes.length} are ${psfHomes.every((h) => h.l.offplan) ? "off-plan homes " : ""}${esc(onIn(psfAreas[0]))}.`
+  : `They are in ${listPhrase(psfAreas.map((a) => esc(a.name)))}.`;
+const psfNote = `${esc(PSF_CAVEAT)} ${psfWhere}${psfSkipped.length ? ` Left out, because no asking price or size is published: ${listPhrase(psfSkipped.map((l) => esc(l.title)))}.` : ""}`;
+
 // Rents.
 const rentList = R.areas.map((a) => `            <li>${areaLink(a)}: ${esc(plain(a.rent))}</li>`).join("\n");
 
@@ -120,6 +145,7 @@ const buyByArea = R.areas.map((a) => `${a.name}: ${plain(a.buy)}`).join(". ");
 const fromPhrase = listPhrase(fromByArea.map((f, i) => `${i ? "" : "about "}AED ${f.k}K ${esc(onIn(f.area))}${f.studio ? " (studio)" : ""}`));
 const faq = [
   ["What is the average price of a property in Ras Al Khaimah?", `Property in Ras Al Khaimah starts from about AED ${cheapest.k}K for an apartment, while villas and townhouses run AED ${villaLo}&ndash;${villaHi}M, on RFR&rsquo;s indicative figures; RFR publishes no single average price. By area, apartments start from ${fromPhrase}; 1&ndash;2 bed branded homes on Al Marjan Island run AED 1.7&ndash;3.5M. RFR quotes unit-level prices on request. Compare the <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a>.`],
+  ["What is the price per square foot in Ras Al Khaimah?", `${psfSentenceHtml} ${psfWhere} ${esc(psfExtremes(psfHomes))} ${esc(PSF_CAVEAT)} Each home is in the <a class="ulink" href="#price-per-square-foot">price per square foot table</a>.`],
   ["What is the cheapest area to buy property in Ras Al Khaimah?", `${cheapestText} These are starting points, not a valuation.`],
   ["How much is an apartment in Ras Al Khaimah?", `Indicative prices by area: ${esc(buyByArea)}. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
   ["What are property prices on Al Marjan Island?", `${cap(kind(marjanFrom))} start from about AED ${marjanFrom.k}K and 1&ndash;2 bed branded homes run AED 1.7&ndash;3.5M. Starting prices on the off-plan launches we list there run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}). Indicative gross yields are ${esc(yieldTxt(marjan).replace(/\s*gross$/i, ""))}. See <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`],
@@ -141,10 +167,14 @@ const mainHtml = rawHtml
   .replace("<!--RFR:AREA_ROWS-->", areaRows)
   .replace("<!--RFR:OFFPLAN_LEDE-->", offplanLede)
   .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:PSF_SENTENCE-->", psfSentenceHtml)
+  .replace("<!--RFR:PSF_ROWS-->", psfRows)
+  .replace("<!--RFR:PSF_NOTE-->", psfNote)
   .replace("<!--RFR:RENT_LIST-->", rentList)
   .replace("<!--RFR:GV_TEXT-->", gvText)
   .replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error("property-prices: placeholder not replaced");
+if ((mainHtml.match(/AED [\d,]+ to AED [\d,]+ per square foot/g) || []).some((m) => m !== `AED ${num(psf.min)} to AED ${num(psf.max)} per square foot`)) throw new Error("property-prices: a per-sq-ft range on the page differs from the computed one");
 if (!toText(mainHtml).includes(H1)) throw new Error("property-prices: H1 in the HTML does not match H1");
 
 const ldJson = [

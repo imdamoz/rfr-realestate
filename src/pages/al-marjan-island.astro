@@ -6,6 +6,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../al-marjan-island-main.html?raw";
 import { RFR as R } from "../data.js";
+import { PSF_CAVEAT, psfHomes, psfSentence, psfExtremes } from "../price-per-sqft.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PAGE = `${SITE}/al-marjan-island`;
@@ -71,10 +72,21 @@ function launchCard(p, i) {
         </article>`;
 }
 
+// FAQ "What is the price per square foot on Al Marjan Island?": computed by
+// ../price-per-sqft.js from the Al Marjan Island listings only (cat "buy", with
+// a price and a size). The same text goes into the page and the FAQPage below;
+// never hand-type these numbers.
+const psfMarjan = psfHomes.filter((h) => h.l.area === AREA);
+const PSF_Q = "What is the price per square foot on Al Marjan Island?";
+const psfAnswer = `${esc(psfSentence(psfMarjan, ` on ${area.name}`))} ${esc(psfExtremes(psfMarjan))} ${esc(PSF_CAVEAT)} Each home is in the table on <a class="ulink" href="/ras-al-khaimah-property-prices#price-per-square-foot">Ras Al Khaimah property prices: price per square foot</a>.`;
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const psfFaqHtml = `        <details><summary>${PSF_Q}<span class="pm" aria-hidden="true"></span></summary><p>${psfAnswer}</p></details>`;
+
 const mainHtml = rawHtml
+  .replace("<!--RFR:PSF_FAQ-->", psfFaqHtml)
   .replace("<!--RFR:LISTING_CARDS-->", listings.map(listingCard).join("\n"))
   .replace("<!--RFR:LAUNCH_CARDS-->", projects.map(launchCard).join("\n"));
-if (mainHtml.includes("<!--RFR:")) throw new Error("al-marjan-island: card placeholder not replaced");
+if (mainHtml.includes("<!--RFR:")) throw new Error("al-marjan-island: placeholder not replaced");
 
 const listItem = (i, name, url) => ({ "@type": "ListItem", position: i + 1, name, url });
 
@@ -90,6 +102,7 @@ const ldJson = [
     {"@type":"Question","name":"Is it good to invest in Al Marjan Island?","acceptedAnswer":{"@type":"Answer","text":"It can be, for buyers who want a resort-led, branded home and accept the risks. Al Marjan Island is a designated freehold area and home to the Wynn resort project; indicative gross yields are 6–8%, and CBRE reported apartment values up 23.1% year on year in H1 2026. But CBRE also says pricing and absorption moderated after the end of February 2026, and nobody knows yet what prices or rents will do once Wynn opens. More in our market note."}},
     {"@type":"Question","name":"Are there any apartments for sale in Al Marjan Island?","acceptedAnswer":{"@type":"Answer","text":"Yes. RFR currently lists five apartments for sale on Al Marjan Island, all off-plan, priced from AED 920,000 for a one-bedroom at Masa Residence to AED 2,400,000 for a two-bedroom at Address Residences. Handovers run from Q4 2026 to Q4 2028, and nine off-plan launches on the island are in our book. Prices by area and how buying works are on apartments for sale in Ras Al Khaimah."}},
     {"@type":"Question","name":"How much does an apartment on Al Marjan Island cost?","acceptedAnswer":{"@type":"Answer","text":"Studios start from about AED 920K, and one- and two-bedroom branded homes run about AED 1.7–3.5M. The off-plan launches in our book start from AED 920,000 to AED 4.06M. Ranges are indicative, not a valuation; we send exact figures for any unit."}},
+    {"@type":"Question","name":PSF_Q,"acceptedAnswer":{"@type":"Answer","text":toText(psfAnswer)}},
     {"@type":"Question","name":"What do apartments on Al Marjan Island rent for?","acceptedAnswer":{"@type":"Answer","text":"One-bedrooms rent for about AED 65–90K a year and two-bedrooms for about AED 75–130K a year. Indicative gross yields are 6–8%."}},
     {"@type":"Question","name":"When does Wynn Al Marjan Island open?","acceptedAnswer":{"@type":"Answer","text":"Wynn Al Marjan Island is scheduled to open in 2027. Almost every current launch on the island is priced against that date."}},
     {"@type":"Question","name":"Is RFR a real estate agency on Al Marjan Island?","acceptedAnswer":{"@type":"Answer","text":"RFR Real Estate & Advisory works only in Ras Al Khaimah, and Al Marjan Island is one of the four areas we cover, with Mina Al Arab, Al Hamra Village and Downtown RAK. We list homes to buy and rent on the island and its off-plan launches."}}]},
