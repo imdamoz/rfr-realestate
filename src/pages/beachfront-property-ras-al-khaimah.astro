@@ -1,0 +1,193 @@
+---
+// "Beachfront property Ras Al Khaimah" answer page (also "beachfront
+// apartments for sale", "sea view property RAK"). Copy lives in
+// ../beachfront-property-ras-al-khaimah-main.html. Every price, project and
+// listing on the page is chosen and rendered here from data.js at build time,
+// so it cannot drift from /off-plan, /listings and the price guide.
+//
+// What counts as beachfront: a project or listing whose own data.js text
+// (project note or image alt, listing description or view) says so, e.g.
+// "beachfront", "on the beach", "on the southern beach", "on the shore",
+// "on the water", "by the sea", or a "Sea…" view. Each project row shows the
+// phrase that qualified it. Anything that does not match is left out.
+// Area descriptions reuse the wording of /areas and the area guides
+// ("Al Marjan Island has public and resort beaches, Mina Al Arab has a
+// mangrove beach and boardwalks, and Al Hamra Village has a marina and yacht
+// club"). Al Hamra Village is NOT called beachfront: the site never says so.
+// Do not add the Al Marjan "(studio)" from-price, resort opening dates, fees,
+// yields beyond data.js, amenities or developer claims here.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../beachfront-property-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref } from "../project-pages.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/beachfront-property-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Beachfront Property for Sale in Ras Al Khaimah | RFR Real Estate";
+const H1 = "Beachfront property for sale in Ras Al Khaimah: where, prices and projects";
+const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
+const PUBLISHED = "2026-11-30";
+const MODIFIED = "2026-11-30";
+if (TITLE.length > 65) throw new Error(`beachfront: title is ${TITLE.length} chars`);
+
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+// How each area meets the water, worded as on /areas ("Beach or marina").
+const ON_WATER = {
+  "al-marjan-island": "Public and resort beaches",
+  "mina-al-arab": "Lagoons, protected mangroves, a mangrove beach and boardwalks",
+  "al-hamra-village": "On the Al Hamra coast, with a marina and yacht club",
+};
+const WATER_AREAS = Object.keys(ON_WATER);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const nd = (s) => String(s).replace(/–/g, "&ndash;");
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const n = (k) => NUM[k] ?? String(k);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const planOf = (p) => String(p.plan).replace(/\s*\/\s*/, "/");
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const projLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
+for (const s of WATER_AREAS) if (!areaBy(s)) throw new Error(`beachfront: area ${s} missing from data.js`);
+
+// ---- What data.js calls beachfront -------------------------------------
+const BEACH_RE = /beachfront|(?:on|by) the (?:southern beach|beach|shore|water|sea)\b/gi;
+const SEA_VIEW_RE = /^sea\b/i;
+const phrases = (s) => [...String(s ?? "").matchAll(BEACH_RE)].map((m) => m[0].toLowerCase());
+const listingsOf = (p) => R.listings.filter((l) => l.project === p.slug);
+function projectEvidence(p) {
+  const found = [...phrases(p.note), ...phrases(p.alt), ...listingsOf(p).flatMap((l) => phrases(l.desc))];
+  const views = listingsOf(p).filter((l) => SEA_VIEW_RE.test(l.view || "")).map((l) => `${l.view.toLowerCase()} view (unit we list)`);
+  return [...new Set([...found, ...views])];
+}
+const beachProjects = R.projects
+  .map((p) => ({ p, ev: projectEvidence(p) }))
+  .filter((x) => x.ev.length)
+  .sort((a, b) => a.p.from - b.p.from || a.p.name.localeCompare(b.p.name));
+if (beachProjects.length < 2) throw new Error("beachfront: fewer than two projects in data.js are described as beachfront; the page would be thin");
+const allProjects = beachProjects.length === R.projects.length;
+const pLow = beachProjects[0].p;
+const pHigh = beachProjects[beachProjects.length - 1].p;
+const marjan = areaBy("al-marjan-island"); // every project in data.js is on Al Marjan Island (as on /off-plan)
+
+// Listings: on Al Marjan Island, or with a sea view / beach wording of their own.
+const isBeachListing = (l) => l.area === "al-marjan-island" || SEA_VIEW_RE.test(l.view || "") || phrases(l.desc).length > 0;
+const beachSale = R.listings.filter((l) => l.cat === "buy" && isBeachListing(l) && l.price != null).sort((a, b) => a.price - b.price);
+const beachRent = R.listings.filter((l) => l.cat === "rent" && isBeachListing(l)).sort((a, b) => a.price - b.price);
+const sLo = beachSale.length ? beachSale[0].price : null;
+const sHi = beachSale.length ? beachSale[beachSale.length - 1].price : null;
+if (beachSale.some((l) => l.area !== "al-marjan-island")) throw new Error("beachfront: a matching sale listing is outside Al Marjan Island; update the FAQ copy that says they are all on the island");
+const projectBy = (slug) => R.projects.find((p) => p.slug === slug);
+
+// ---- Area figures (data.js areas[].buy / yield) ----------------------------
+// Al Marjan Island: only the branded segment; the studio "from" line is left out on purpose.
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const buyShown = (a) => segs(a.buy).filter((x) => !/studio/i.test(x)).join(" · ");
+const marjanBranded = segs(marjan.buy).find((x) => /branded/i.test(x));
+if (!marjanBranded) throw new Error("beachfront: Al Marjan Island branded range missing from data.js");
+const bm = marjanBranded.match(/AED ([\d.]+)–([\d.]+)M for (.+)$/);
+if (!bm) throw new Error(`beachfront: cannot read "${marjanBranded}"`);
+const brandedTxt = `${nd(esc(bm[3]))} homes run about AED ${bm[1]}&ndash;${bm[2]}M`;
+const areaRows = WATER_AREAS.map((s) => areaBy(s))
+  .map((a) => `              <tr><th scope="row">${areaLink(a)}</th><td>${esc(ON_WATER[a.slug])}</td><td>${esc(buyShown(a))}${a.slug === "al-marjan-island" ? "" : " (whole community)"}</td><td>${esc(a.yield)}</td></tr>`)
+  .join("\n");
+if (/920K \(studio\)/.test(areaRows)) throw new Error("beachfront: studio from-price leaked into the area table");
+const areaNote = `On ${esc(marjan.name)} the figure is for branded homes; the off-plan starting prices are in the next table. For ${esc(areaBy("mina-al-arab").name)} and ${esc(areaBy("al-hamra-village").name)} the ranges cover the whole community, not only homes on the water, so ask us for waterfront units.`;
+
+// ---- Copy blocks -------------------------------------------------------------
+const rangeTxt = `${price(pLow.from, aed(pLow.from))} (${esc(pLow.name)}) to ${price(pHigh.from, aed(pHigh.from))} (${esc(pHigh.name)})`;
+const saleTxt = beachSale.length
+  ? `the ${n(beachSale.length)} sea- or island-view home${beachSale.length === 1 ? "" : "s"} RFR lists for sale there cost ${sLo === sHi ? price(sLo) : `${price(sLo)} to ${price(sHi)}`}`
+  : "RFR has no beachfront home listed for sale right now";
+const shortAnswer = `Beachfront property in Ras Al Khaimah is concentrated on ${areaLink(marjan, "ulink")}, four man-made, coral-shaped islands off the Al Hamra coast with public and resort beaches, while ${areaLink(areaBy("mina-al-arab"), "ulink")} is a waterfront lagoon community with a mangrove beach and ${areaLink(areaBy("al-hamra-village"), "ulink")} sits on the coast with a marina. ${allProjects ? `All ${n(beachProjects.length)}` : cap(n(beachProjects.length))} beachfront off-plan launches RFR lists on ${esc(marjan.name)} start from ${rangeTxt}, and ${saleTxt}.`;
+const sentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/).length;
+if (sentences !== 2) throw new Error(`beachfront: short answer should be 2 sentences, got ${sentences}`);
+
+const marjanText = `Four man-made, coral-shaped islands off the Al Hamra coast, with public and resort beaches. Most of Ras Al Khaimah&rsquo;s branded residences are being built here, and ${allProjects ? `all ${n(beachProjects.length)}` : n(beachProjects.length)} of the off-plan launches we list are described as beachfront or by the sea. On our figures, ${brandedTxt} (indicative). Full guide: <a class="ulink" href="/al-marjan-island">Al Marjan Island apartments and prices</a>.`;
+const minaListed = R.listings.filter((l) => l.area === "mina-al-arab");
+const minaBeach = minaListed.filter(isBeachListing);
+const minaText = `A low-rise waterfront community built around lagoons and protected mangroves, with a mangrove beach and boardwalks, anchored by the Anantara and InterContinental resorts. Villas, townhouses and lagoon-front apartments. ${minaBeach.length ? `We list ${n(minaBeach.length)} home${minaBeach.length === 1 ? "" : "s"} there on the water now.` : "None of the homes we list there now is on the water, so ask us for lagoon-front units."} Full guide: <a class="ulink" href="/mina-al-arab">Mina Al Arab property for sale</a>.`;
+const hamraText = `The Emirate&rsquo;s original master community, on the Al Hamra coast and the closest established community to Al Marjan Island, with an 18-hole championship golf course and a marina and yacht club. Falcon Island, a private villa enclave, sits within it. It is a marina community rather than a beach one. Full guide: <a class="ulink" href="/al-hamra-village">Al Hamra Village homes, prices and rents</a>.`;
+
+const plans = [...new Set(beachProjects.map(({ p }) => planOf(p)))].sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
+const planRange = plans.length > 1 ? `from ${plans[plans.length - 1]} to ${plans[0]}` : plans[0];
+const priceLede = `On data RFR publishes, beachfront off-plan launches on ${esc(marjan.name)} start from ${rangeTxt}, with payment plans ${planRange}.${beachSale.length ? ` The sea- and island-view homes we list for sale now are priced ${sLo === sHi ? aed(sLo) : `${aed(sLo)} to ${aed(sHi)}`}.` : ""}`;
+
+const offplanLede = `${allProjects ? `All ${n(beachProjects.length)}` : cap(n(beachProjects.length))} off-plan launches in our book are on ${esc(marjan.name)}, and our own descriptions place ${allProjects ? "every one" : "these"} on the beach, the shore or the sea. Each links to its own page with prices, payment plan and handover.`;
+const projectRows = beachProjects
+  .map(({ p, ev }) => `              <tr><th scope="row">${projLink(p)}</th><td>${esc(cap(ev.join("; ")))}</td><td>${esc(p.dev)}</td><td>${nd(esc(p.mix))}</td><td>${price(p.from, p.fromTxt)}</td><td>${planOf(p)}</td><td>${esc(p.handover)}</td></tr>`)
+  .join("\n");
+
+const sizeTxt = (l) => [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? `${Number(l.sqft).toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" &middot; ");
+const homeRows = beachSale.length
+  ? beachSale
+      .map((l) => {
+        const p = projectBy(l.project);
+        return `              <tr><th scope="row"><a href="/listings#${esc(l.slug)}">${esc(l.title)}</a></th><td>${p ? projLink(p) : "&mdash;"}</td><td>${sizeTxt(l)}</td><td>${esc(l.view)}</td><td>${l.offplan ? `Off-plan, handover ${esc(l.handover)}, ${esc(planOf(l))} plan` : esc(l.status)}</td><td>${price(l.price)}</td></tr>`;
+      })
+      .join("\n")
+  : `              <tr><td colspan="6">None listed right now. Ask RFR.</td></tr>`;
+const homesLede = beachSale.length
+  ? `${cap(n(beachSale.length))} home${beachSale.length === 1 ? "" : "s"} for sale${beachSale.every((l) => l.area === "al-marjan-island") ? ` on ${esc(marjan.name)}` : ""}${beachSale.every((l) => l.offplan) ? ", all off-plan" : ""}, from ${aed(sLo)} to ${aed(sHi)}, chosen because the island is beachfront or the listing has a sea view.`
+  : "We have no beachfront home listed for sale right now; tell us what you want and we shortlist.";
+const describeRent = (l) => `${l.beds ? `a ${n(l.beds)}-bedroom ${l.type.toLowerCase()}` : esc(l.title)} ${l.area === "al-marjan-island" ? "on" : "in"} ${esc(areaBy(l.area).name)} (${esc(l.view.toLowerCase())} view) at ${price(l.price)} a year`;
+const homesNote = `${beachRent.length ? `To rent first, we list ${listPhrase(beachRent.map((l) => `<a href="/listings#${esc(l.slug)}">${describeRent(l)}</a>`))}; see <a href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a>. ` : ""}Every home we list is on our <a href="/listings">listings</a> page.`;
+
+// Golden Visa: ICP wording as on /golden-visa-property-ras-al-khaimah.
+const GV = 2000000;
+const gvProjects = beachProjects.filter(({ p }) => p.from >= GV).map(({ p }) => p);
+const gvText = `The UAE Golden Visa is federal, so property in Ras Al Khaimah counts. ICP asks for one or more UAE properties with a total value of at least AED 2,000,000, registered in your name (a loan from an approved local bank is allowed), or off-plan units totalling at least AED 2,000,000 bought from an approved local developer, plus health insurance for you and your family. ${gvProjects.length ? `Of the beachfront launches above, ${listPhrase(gvProjects.map((p) => esc(p.name)))} start at AED 2,000,000 or more; with the others, check the price of the exact unit.` : ""} Full rules: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`;
+
+const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v / 1e3).toFixed(0)}K`);
+const DESCRIPTION = `Beachfront property for sale in Ras Al Khaimah: ${n(beachProjects.length)} off-plan launches on Al Marjan Island from ${aedShort(pLow.from)} to ${aedShort(pHigh.from)}, sea-view homes we list, who can buy.`;
+if (DESCRIPTION.length > 160) throw new Error(`beachfront: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ ----------------------------------------------------------------------
+const faq = [
+  ["Where can you buy beachfront property in Ras Al Khaimah?", `Mainly on ${areaLink(marjan, "ulink")}, four man-made islands off the Al Hamra coast with public and resort beaches, where ${allProjects ? `all ${n(beachProjects.length)}` : n(beachProjects.length)} of the off-plan launches we list are. ${areaLink(areaBy("mina-al-arab"), "ulink")} is a waterfront community of lagoons and protected mangroves with a mangrove beach, and ${areaLink(areaBy("al-hamra-village"), "ulink")} is on the coast with a marina and yacht club.`],
+  ["How much does beachfront property in Ras Al Khaimah cost?", `On data RFR publishes, beachfront off-plan launches on ${esc(marjan.name)} start from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}), and on the island ${brandedTxt} (indicative).${beachSale.length ? ` The sea- and island-view homes we list for sale now cost ${aed(sLo)} to ${aed(sHi)}.` : ""} Prices are indicative, not a valuation. More in our <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.`],
+  ["Are there beachfront apartments for sale in Ras Al Khaimah?", beachSale.length ? `Yes. We list ${listPhrase(beachSale.map((l) => `${esc(l.title.replace(/^(\d)-bed/, "a $1-bed").replace(/^Studio/, "a studio"))} (${esc(l.view.toLowerCase())} view, ${aed(l.price)})`))}, all on ${esc(marjan.name)}. Plenty of what we sell never gets listed, so send us your budget.` : `Not on our listings right now. Plenty of what we sell never gets listed, so send us your budget.`],
+  ["Which off-plan projects in Ras Al Khaimah are beachfront?", `${listPhrase(beachProjects.map(({ p }) => `${projLink(p, "ulink")} (${esc(p.dev)}, from ${esc(p.fromTxt)})`))}, all on ${esc(marjan.name)}. Compare them on our <a class="ulink" href="/off-plan">off-plan projects</a> page.`],
+  ["Can foreigners buy beachfront property in Ras Al Khaimah?", `Yes, in the designated freehold areas, which include ${esc(marjan.name)}, Mina Al Arab and Al Hamra Village. Ras Al Khaimah Municipality lists them as Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District. You own the home outright, on a title deed. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Can a beachfront home in Ras Al Khaimah get me a UAE Golden Visa?", `It can, if your UAE property totals at least AED 2,000,000 under ICP&rsquo;s rules, ready or off-plan from an approved local developer.${gvProjects.length ? ` Of the beachfront launches we list, ${listPhrase(gvProjects.map((p) => esc(p.name)))} start at AED 2,000,000 or more.` : ""} RFR helps you find qualifying property; ICP issues the visa. Full guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+];
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:MARJAN_TEXT-->", marjanText)
+  .replace("<!--RFR:MINA_TEXT-->", minaText)
+  .replace("<!--RFR:HAMRA_TEXT-->", hamraText)
+  .replace("<!--RFR:PRICE_LEDE-->", priceLede)
+  .replace("<!--RFR:AREA_ROWS-->", areaRows)
+  .replace("<!--RFR:AREA_NOTE-->", areaNote)
+  .replace("<!--RFR:OFFPLAN_LEDE-->", offplanLede)
+  .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:HOMES_LEDE-->", homesLede)
+  .replace("<!--RFR:HOME_ROWS-->", homeRows)
+  .replace("<!--RFR:HOMES_NOTE-->", homesNote)
+  .replace("<!--RFR:GV_TEXT-->", gvText)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("beachfront: placeholder not replaced");
+if (/\(studio\)/i.test(mainHtml)) throw new Error("beachfront: the Al Marjan studio from-price must not appear on this page");
+if (/wynn/i.test(mainHtml)) throw new Error("beachfront: no Wynn references on this page");
+if (!toText(mainHtml).includes(H1)) throw new Error("beachfront: H1 in the HTML does not match H1");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"},
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Beachfront property in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"about":WATER_AREAS.map((s) => ({"@type":"Place","name":`${areaBy(s).name}, Ras Al Khaimah`,"url":`${SITE}${AREA_PAGES[s]}`}))}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+];
+---
+<BaseLayout page="beachfront-property-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

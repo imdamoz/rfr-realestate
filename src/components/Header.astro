@@ -10,7 +10,7 @@ const { page } = Astro.props;
 
 const isHome = page === "home";
 const logoHref = isHome ? "#top" : "index.html";
-const listingsCurrent = ["listings", "areas", "market", "off-plan", "manta-bay", "address-residences-al-marjan-island", "nobu-residences-ras-al-khaimah", "jw-marriott-residences-al-marjan-island", "nikki-beach-residences-ras-al-khaimah", "w-residences-al-marjan-island", "costa-mare-al-marjan-island", "sora-beach-residences-ras-al-khaimah", "masa-residence-al-marjan-island", "al-marjan-island", "al-hamra-village", "mina-al-arab", "downtown-ras-al-khaimah", "apartments-for-rent-ras-al-khaimah", "apartments-for-sale-ras-al-khaimah", "villas-for-sale-ras-al-khaimah", "ras-al-khaimah-property-prices"].includes(page);
+const listingsCurrent = ["listings", "areas", "market", "off-plan", "manta-bay", "address-residences-al-marjan-island", "nobu-residences-ras-al-khaimah", "jw-marriott-residences-al-marjan-island", "nikki-beach-residences-ras-al-khaimah", "w-residences-al-marjan-island", "costa-mare-al-marjan-island", "sora-beach-residences-ras-al-khaimah", "masa-residence-al-marjan-island", "al-marjan-island", "al-hamra-village", "mina-al-arab", "downtown-ras-al-khaimah", "apartments-for-rent-ras-al-khaimah", "apartments-for-sale-ras-al-khaimah", "villas-for-sale-ras-al-khaimah", "ras-al-khaimah-property-prices", "beachfront-property-ras-al-khaimah"].includes(page);
 const aboutCurrent = ["about", "services", "real-estate-agency-ras-al-khaimah"].includes(page);
 ---
 <header class="hdr" id="hdr">
