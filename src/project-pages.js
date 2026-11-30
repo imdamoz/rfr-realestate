@@ -1,0 +1,432 @@
+// One answer page per off-plan project in data.js (R.projects), plus the
+// shared project -> page map every other page uses to link them.
+//
+// Every fact on these pages comes from data.js at build time: the project's
+// name, dev, from/fromTxt, plan, handover, mix and note, and the listings in
+// R.listings whose `project` is that project. The only other facts are ones
+// the site already states for every launch on /off-plan, /al-marjan-island
+// and /manta-bay: all nine launches are on Al Marjan Island, the island is a
+// designated freehold area, the drive times from the island, and the ICP
+// Golden Visa wording from /off-plan. Do not add amenities, floor counts,
+// completion percentages, yields, fees, resort opening dates or developer
+// claims here: if data.js doesn't say it, leave it out.
+//
+// Manta Bay keeps its own hand-written page (/manta-bay); it only uses
+// compareTable() from here.
+import { existsSync } from "node:fs";
+import path from "node:path";
+import { RFR as R } from "./data.js";
+
+export const SITE = "https://www.rfrrealestate.com";
+export const PROJECT_PAGES_PUBLISHED = "2026-11-30";
+export const PROJECT_PAGES_MODIFIED = "2026-11-30";
+
+// Project slug in data.js -> clean URL. Every project here is on Al Marjan
+// Island (see /off-plan: "all on Al Marjan Island"); the slug's location part
+// follows the name buyers search for.
+export const PROJECT_PAGES = {
+  address: "/address-residences-al-marjan-island",
+  nobu: "/nobu-residences-ras-al-khaimah",
+  jw: "/jw-marriott-residences-al-marjan-island",
+  nikki: "/nikki-beach-residences-ras-al-khaimah",
+  w: "/w-residences-al-marjan-island",
+  costa: "/costa-mare-al-marjan-island",
+  manta: "/manta-bay",
+  sora: "/sora-beach-residences-ras-al-khaimah",
+  masa: "/masa-residence-al-marjan-island",
+};
+for (const p of R.projects) if (!PROJECT_PAGES[p.slug]) throw new Error(`project-pages: no page path for project "${p.slug}" in data.js`);
+for (const slug of Object.keys(PROJECT_PAGES)) if (!R.projects.some((p) => p.slug === slug)) throw new Error(`project-pages: "${slug}" is not a project in data.js`);
+
+// Page keys (path without the slash) of the generated pages, for the header,
+// footer and postbuild. Manta Bay is not generated here.
+export const GENERATED = R.projects.filter((p) => p.slug !== "manta");
+export const PROJECT_PAGE_KEYS = GENERATED.map((p) => PROJECT_PAGES[p.slug].slice(1));
+
+export const projectHref = (slug) => PROJECT_PAGES[slug];
+
+const AREA = "Al Marjan Island";
+const P = R.projects;
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const wa = (t) => "https://wa.me/971585015885?text=" + encodeURIComponent(t);
+const planOf = (p) => p.plan.replace(/\s*\/\s*/, "/");
+const listNames = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const an = (w) => (/^(8|11|18)/.test(w) || /^[aeiou]/i.test(w) ? "an" : "a");
+const NUM = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const ORD = ["", "lowest", "second-lowest", "third-lowest", "fourth-lowest", "fifth-lowest", "sixth-lowest", "seventh-lowest", "eighth-lowest", "ninth-lowest"];
+const nine = NUM[P.length] || String(P.length);
+if (P.length !== 9) throw new Error(`project-pages: expected 9 projects in data.js, got ${P.length}; check the copy ("nine launches")`);
+
+// "1–4 bed, penthouses" -> "1–4 bed homes and penthouses";
+// "Studios–3 bed" -> "studios to 3-bed homes".
+export function mixPhrase(mix) {
+  const [base, ...extras] = mix.split(/,\s*/);
+  let m;
+  let out;
+  if ((m = base.match(/^Studios–(\d) bed$/))) out = `studios to ${m[1]}-bed homes`;
+  else if ((m = base.match(/^(\d)–(\d) bed$/))) out = `${m[1]}&ndash;${m[2]} bed homes`;
+  else throw new Error(`project-pages: unexpected unit mix "${mix}" in data.js`);
+  return extras.length ? `${out} and ${listNames(extras)}` : out;
+}
+const mixCell = (mix) => esc(mix).replace(/–/g, "&ndash;");
+
+// Handover as a sortable quarter: "Q4 2026" -> 20264, "Dec 2027" -> 20274.
+const MONTH_Q = { Jan: 1, Feb: 1, Mar: 1, Apr: 2, May: 2, Jun: 2, Jul: 3, Aug: 3, Sep: 3, Oct: 4, Nov: 4, Dec: 4 };
+function quarter(h) {
+  let m;
+  if ((m = h.match(/^Q([1-4]) (\d{4})$/))) return Number(m[2]) * 10 + Number(m[1]);
+  if ((m = h.match(/^([A-Z][a-z]{2}) (\d{4})$/)) && MONTH_Q[m[1]]) return Number(m[2]) * 10 + MONTH_Q[m[1]];
+  throw new Error(`project-pages: unexpected handover "${h}" in data.js`);
+}
+
+const imageExists = (slug) => existsSync(path.join(process.cwd(), "public/media/projects", `${slug}.jpg`));
+const nameLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a>`;
+
+// Comparison table of every project, each name linking its page. The row for
+// `current` (if given) is not linked and is marked as this page.
+export function compareTable(current) {
+  const rows = P.map((p) => {
+    const cell = p.slug === current ? `<b aria-current="page">${esc(p.name)}</b>` : nameLink(p);
+    return `              <tr><th scope="row">${cell}</th><td>${esc(p.dev)}</td><td>${mixCell(p.mix)}</td><td>${price(p.from, p.fromTxt)}</td><td>${planOf(p)}</td><td>${esc(p.handover)}</td></tr>`;
+  }).join("\n");
+  return `          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">Project</th><th scope="col">Developer</th><th scope="col">Unit mix</th><th scope="col">From</th><th scope="col">Payment plan</th><th scope="col">Handover</th></tr></thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+          </div>`;
+}
+
+const sizeTxt = (l) => [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? `${Number(l.sqft).toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" &middot; ");
+const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const faqItem = (q, a) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`;
+
+// Organization + WebSite nodes: identical to every other page (/manta-bay).
+const ORG_WEBSITE = [{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"}];
+
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const longDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return `${d} ${MONTHS[m - 1]} ${y}`; };
+
+export function titleFor(p) {
+  const candidates = [
+    `${p.name} Ras Al Khaimah: Prices, Payment Plan, Handover | RFR`,
+    `${p.name} RAK: Prices, Payment Plan, Handover | RFR`,
+  ];
+  const t = candidates.find((c) => c.length <= 65);
+  if (!t) throw new Error(`project-pages: no title of 65 characters or fewer for ${p.slug}`);
+  return t;
+}
+
+export function descriptionFor(p) {
+  const plain = mixPhrase(p.mix).replace(/&ndash;/g, "–");
+  const candidates = [
+    `${p.name}, Ras Al Khaimah: off-plan ${plain} by ${p.dev} on Al Marjan Island, from ${p.fromTxt}, ${planOf(p)} payment plan, handover ${p.handover}.`,
+    `${p.name}, Ras Al Khaimah: off-plan ${plain} by ${p.dev} on Al Marjan Island, from ${p.fromTxt}, ${planOf(p)} plan, handover ${p.handover}.`,
+    `${p.name}, Ras Al Khaimah: off-plan ${p.mix} by ${p.dev} on Al Marjan Island, from ${p.fromTxt}, ${planOf(p)} payment plan, handover ${p.handover}.`,
+  ];
+  const d = candidates.find((c) => c.length <= 160);
+  if (!d) throw new Error(`project-pages: no description of 160 characters or fewer for ${p.slug}`);
+  return d;
+}
+
+export function buildProjectPage(slug) {
+  const p = P.find((x) => x.slug === slug);
+  if (!p) throw new Error(`project-pages: no project "${slug}" in data.js`);
+  for (const k of ["name", "dev", "from", "fromTxt", "handover", "plan", "mix", "note", "alt"])
+    if (p[k] == null || p[k] === "") throw new Error(`project-pages: project ${slug} has no ${k} in data.js`);
+  if (!imageExists(slug)) throw new Error(`project-pages: no render public/media/projects/${slug}.jpg`);
+
+  const PATH = PROJECT_PAGES[slug];
+  const PAGE = `${SITE}${PATH}`;
+  const IMG = `media/projects/${slug}.jpg`;
+  const name = esc(p.name);
+  const nm = p.name;
+  const plan = planOf(p);
+  const [during, after] = plan.split("/").map(Number);
+  if (!(during + after === 100)) throw new Error(`project-pages: plan "${p.plan}" for ${slug} does not add up to 100`);
+  const fromSpan = price(p.from, p.fromTxt);
+  const mix = mixPhrase(p.mix);
+  const units = R.listings.filter((l) => l.project === slug);
+  for (const l of units) {
+    if (l.area !== "al-marjan-island") throw new Error(`project-pages: listing ${l.slug} for ${slug} is not on Al Marjan Island`);
+    if (l.price == null) throw new Error(`project-pages: listing ${l.slug} has no price; update the units copy`);
+  }
+
+  // Ranks and comparisons, all from data.js.
+  const rank = P.filter((x) => x.from < p.from).length + 1;
+  const samePrice = P.filter((x) => x.slug !== slug && x.from === p.from);
+  const isTop = !P.some((x) => x.from > p.from);
+  const priceRank = `${samePrice.length ? "the joint " : "the "}${isTop ? "highest" : ORD[rank]} starting price of the ${nine} launches RFR lists${samePrice.length ? `, level with ${listNames(samePrice.map((x) => nameLink(x)))}` : ""}`;
+  const plans = [...new Set(P.map(planOf))].sort((a, b) => Number(a.split("/")[0]) - Number(b.split("/")[0]));
+  const planRange = `${plans[0]} to ${plans[plans.length - 1]}`;
+  const samePlan = P.filter((x) => x.slug !== slug && planOf(x) === plan);
+  const planCompare = plan === plans[0]
+    ? `the smallest share before handover`
+    : plan === plans[plans.length - 1]
+      ? `the largest share before handover`
+      : null;
+  const q = quarter(p.handover);
+  const earlier = P.filter((x) => quarter(x.handover) < q).length;
+  const sameQ = P.filter((x) => x.slug !== slug && quarter(x.handover) === q);
+  const minQ = Math.min(...P.map((x) => quarter(x.handover)));
+  const maxQ = Math.max(...P.map((x) => quarter(x.handover)));
+  const handoverRank = q === minQ
+    ? `the earliest handover in our current off-plan book`
+    : q === maxQ
+      ? `the latest handover in our current off-plan book`
+      : `${NUM[earlier] || earlier} of the ${nine} launches we list ${earlier === 1 ? "hands" : "hand"} over earlier`;
+  const sameDev = P.filter((x) => x.slug !== slug && x.dev === p.dev);
+  const gv = p.from >= 2000000
+    ? `At ${esc(p.fromTxt)}, even the starting price is at least that total; confirm the value of the exact unit before you rely on it.`
+    : `At ${esc(p.fromTxt)}, the starting price is below that total, so one entry-level unit on its own would not reach it.`;
+
+  const H1_TEXT = `${nm}, Ras Al Khaimah`;
+  const shortAnswer = `${name} is an off-plan project of ${mix} by ${esc(p.dev)} on <a href="/al-marjan-island">${AREA}</a> in Ras Al Khaimah, UAE, from ${fromSpan} with ${an(plan)} ${plan} payment plan and ${esc(p.handover)} handover. It is one of the ${nine} <a href="/off-plan">off-plan projects in Ras Al Khaimah</a> that RFR Real Estate lists, all on the island, about 55 minutes from Dubai airport (DXB).`;
+
+  const unitRow = units.length
+    ? `              <tr><th scope="row">${units.length === 1 ? "Unit RFR lists" : "Units RFR lists"}</th><td>${units.map((l) => `${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l.furnishing))}, ${esc(lcFirst(l.view))} view, at ${price(l.price)}`).join("<br>")}</td></tr>\n`
+    : "";
+
+  const unitSection = units.length
+    ? `        <div class="ans ans-wide" id="units-available">
+          <h2>Units available through RFR at ${name}</h2>
+${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l.furnishing))}, ${esc(lcFirst(l.view))} view, at ${price(l.price)} on ${an(planOf(l))} ${planOf(l)} plan with handover in ${esc(l.handover)}. ${esc(l.desc)} <a href="listings.html#${esc(l.slug)}">See the listing</a>.</p>`).join("\n")}
+          <p>Availability changes quickly on a launch, so <a href="#contact">ask us what&rsquo;s left</a> and we&rsquo;ll send current floor plans and unit-level prices.</p>
+        </div>
+`
+    : "";
+
+  const unitCards = units.map((l) => `        <article class="pcard rv" id="${esc(l.slug)}">
+          <figure class="media zoom"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${AREA}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+          <div class="pcard-body">
+            <div class="pcard-top"><span class="op-n">Listing</span></div>
+            <h3>${esc(l.title)}</h3>
+            <p class="op-dev">Off-plan &middot; ${AREA}</p>
+            <p class="pnote">${esc(l.desc)}</p>
+            <dl>
+              <dt>Price</dt><dd>${price(l.price)}</dd>
+              <dt>Size</dt><dd>${sizeTxt(l)}</dd>
+              <dt>Fit-out</dt><dd>${esc(l.furnishing)} &middot; ${esc(l.view)} view</dd>
+            </dl>
+            <div class="pcard-foot">
+              <a class="tlink" href="listings.html#${esc(l.slug)}"><span class="roll">See the listing</span></a>
+              <a class="tlink" href="${wa(`Hello RFR, is the ${lcFirst(l.title)} still available?`)}" target="_blank" rel="noopener"><span class="roll">Ask about it &#8599;</span></a>
+            </div>
+          </div>
+        </article>`).join("\n");
+
+  const num2 = String(P.indexOf(p) + 1).padStart(2, "0");
+  const brochure = wa(`Hello RFR, please send me the brochure for ${nm}.`);
+  const avail = wa(`Hello RFR, what is still available at ${nm}?`);
+
+  const faq = [
+    [`Where is ${name}?`, `On <a class="ulink" href="/al-marjan-island">${AREA}</a> in Ras Al Khaimah, a group of four man-made islands off the Al Hamra coast. It is in Ras Al Khaimah, not Dubai; Dubai airport (DXB) is about 55 minutes from the island.`],
+    [`Who is the developer of ${name}?`, `${esc(p.dev)}. ${name} is one of ${nine} off-plan launches on ${AREA} that RFR Real Estate currently lists.`],
+    [`How much does ${name} cost?`, `Starting prices are from ${esc(p.fromTxt)}, ${priceRank.replace(/<[^>]+>/g, "")}.${units.length ? ` ${units.map((l) => `The ${esc(lcFirst(l.title))} we currently list is ${aed(l.price)}.`).join(" ")}` : ""} Floor, view and payment plan move the final figure; we send exact unit-level pricing on request.`],
+    [`What is the ${name} payment plan and handover date?`, `The payment plan is ${plan}: ${during}% is paid during construction and ${after}% on or after handover. Handover is ${esc(p.handover)}.`],
+    [`Can foreigners buy at ${name}?`, `Yes. ${AREA} is freehold, so foreign buyers can own off-plan units there outright.`],
+  ];
+
+  const mainHtml = `  <section class="phx hx" aria-label="${name}">
+    <div class="phx-bg" aria-hidden="true"><img class="is-on" src="${IMG}" alt="" fetchpriority="high"></div>
+    <div class="wrap hx-in">
+      <p class="giant sand hx-t" data-split>${name}</p>
+      <div class="hx-block">
+        <p class="hx-label">Off-plan &middot; ${AREA}, Ras Al Khaimah</p>
+        <p class="hx-text">${mix.charAt(0).toUpperCase() + mix.slice(1)} from ${fromSpan}, on ${an(plan)} ${plan} plan, handing over in ${esc(p.handover)}.</p>
+        <a class="pill solid" href="#short-answer"><span class="roll">The short answer</span><i class="pill-arrow" aria-hidden="true"></i></a>
+      </div>
+    </div>
+
+    <a class="hx-down" href="#short-answer" aria-label="Scroll down"><span aria-hidden="true">&darr;</span></a>
+  </section>
+
+  <section class="sec light-2" id="short-answer" aria-labelledby="pp-t">
+    <div class="wrap">
+      <div class="guide-head rv">
+        <div><p class="kicker">( ${name} )</p><h1 class="title sm" id="pp-t">${name}, <em>Ras Al Khaimah.</em></h1></div>
+        <p class="lede">By the <a class="ulink" href="/about#team">RFR Advisory team</a> &middot; Updated ${longDate(PROJECT_PAGES_MODIFIED)}. What ${name} is, who is building it, what it costs, the payment plan and the handover date.</p>
+      </div>
+      <div class="ans-grid rv">
+        <div class="ans ans-wide" id="in-short">
+          <h2>Short answer: what is ${name}?</h2>
+          <p>${shortAnswer}</p>
+        </div>
+        <div class="ans ans-wide" id="at-a-glance">
+          <h2>${name} at a glance</h2>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">Key fact</th><th scope="col">${name}</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">What it is</th><td>An off-plan launch of homes for sale</td></tr>
+              <tr><th scope="row">Location</th><td>${AREA}, Ras Al Khaimah, United Arab Emirates</td></tr>
+              <tr><th scope="row">Developer</th><td>${esc(p.dev)}</td></tr>
+              <tr><th scope="row">Unit types</th><td>${mixCell(p.mix)}</td></tr>
+              <tr><th scope="row">Starting price</th><td>From ${fromSpan}</td></tr>
+              <tr><th scope="row">Payment plan</th><td>${plan}: ${during}% during construction, ${after}% on or after handover</td></tr>
+              <tr><th scope="row">Handover</th><td>${esc(p.handover)}</td></tr>
+              <tr><th scope="row">Ownership</th><td>Freehold. ${AREA} is a designated freehold area, so foreign buyers can own outright</td></tr>
+${unitRow}              <tr><th scope="row">Drive times from ${AREA}</th><td>Al Hamra Marina 12 min &middot; RAK Airport 35 min &middot; Dubai airport (DXB) 55 min</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p>Starting prices are the lowest entry point; floor, view and payment plan move the final figure, and we send exact unit-level pricing on request: <a href="#contact">ask us</a>.</p>
+        </div>
+        <div class="ans" id="cost">
+          <h2>How much does ${name} cost?</h2>
+          <p>Starting prices are from ${fromSpan}, ${priceRank}.${units.length ? ` ${units.map((l) => `The ${esc(lcFirst(l.title))} we list is ${price(l.price)}.`).join(" ")}` : ""} Compare ready homes and the other launches in our <a href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.</p>
+          <p>Buying for residency? ICP counts off-plan units with a total value of at least AED 2,000,000, bought from an approved local real estate company, towards a UAE Golden Visa. ${gv} Details: <a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.</p>
+        </div>
+        <div class="ans" id="payment-plan">
+          <h2>What is the ${name} payment plan?</h2>
+          <p>${plan}: ${during}% of the price is paid during construction and ${after}% on or after handover. Plans on the launches we list run from ${planRange}${planCompare ? `, so ${name} asks for ${planCompare}` : ""}${samePlan.length ? `; ${listNames(samePlan.map((x) => nameLink(x)))} ${samePlan.length > 1 ? "are" : "is"} on the same plan` : ""}.</p>
+          <p>Ask for the SPA payment schedule in writing, work out how much you pay before handover and ask what happens if the date moves. All plans side by side: <a href="/off-plan#payment-plans">off-plan payment plans in Ras Al Khaimah</a>.</p>
+        </div>
+        <div class="ans" id="handover">
+          <h2>When is ${name} handover?</h2>
+          <p>${esc(p.handover)}, ${handoverRank}.${sameQ.length ? ` ${listNames(sameQ.map((x) => nameLink(x)))} ${sameQ.length > 1 ? "are" : "is"} due in the same quarter.` : ""}</p>
+          <p>Handover dates can slip, so ask what happens if the date moves before you sign.</p>
+        </div>
+        <div class="ans" id="developer">
+          <h2>Who is the developer of ${name}?</h2>
+          <p>${esc(p.dev)}. ${esc(p.note)}${sameDev.length ? ` ${esc(p.dev)} is also building ${listNames(sameDev.map((x) => nameLink(x)))}.` : ""}</p>
+          <p>With any off-plan purchase, check the developer&rsquo;s track record, the payment plan and the exact plot before you sign. We <a href="/services#investment">do that with you</a>.</p>
+        </div>
+${unitSection}      </div>
+      <p class="ans-note rv">General information, not a valuation, legal or financial advice, and not a recommendation to buy. Facts are from RFR&rsquo;s current off-plan book; ask us to confirm price, availability and the payment schedule for any unit before you commit. Can you own here as a foreigner? <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">Can foreigners buy property in Ras Al Khaimah?</a></p>
+    </div>
+  </section>
+
+  <section class="sec light area-sec" id="facts" aria-labelledby="facts-t">
+    <div class="wrap ad">
+      <div class="ad-media rv"><figure class="media"><img src="${IMG}" alt="${esc(p.alt)}" loading="lazy"></figure></div>
+      <div class="ad-body">
+        <div class="rv">
+          <p class="kicker">( Facts )</p>
+          <h2 class="title" id="facts-t">${name} <em>in numbers.</em></h2>
+          <p class="ad-tag">${esc(p.note)}</p>
+        </div>
+        <dl class="ad-stats rv">
+          <div><dt>Location</dt><dd>${AREA}, Ras Al Khaimah</dd></div>
+          <div><dt>Developer</dt><dd>${esc(p.dev)}</dd></div>
+          <div><dt>From</dt><dd>${fromSpan}</dd></div>
+          <div><dt>Payment plan</dt><dd>${esc(p.plan)}</dd></div>
+          <div><dt>Handover</dt><dd>${esc(p.handover)}</dd></div>
+          <div><dt>Unit mix</dt><dd>${mixCell(p.mix)}</dd></div>
+        </dl>
+        <div class="actions rv">
+          <a class="pill" href="#compare"><span class="roll">Compare with the other launches</span><i class="pill-arrow" aria-hidden="true"></i></a>
+          <a class="tlink" href="${brochure}" target="_blank" rel="noopener"><span class="roll">Ask for the brochure &#8599;</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec dark op-launches" id="on-rfr" aria-labelledby="ppl-t">
+    <div class="wrap">
+      <div class="sec-head rv">
+        <div>
+          <p class="kicker">( On RFR now )</p>
+          <h2 class="title" id="ppl-t">${units.length ? `The launch, and the <em>${units.length === 1 ? "unit" : "units"} we list.</em>` : `The launch <em>on RFR.</em>`}</h2>
+        </div>
+        <p class="lede">The ${name} card from our <a href="/off-plan#${esc(slug)}">off-plan comparison</a>${units.length ? `, and the ${name} ${units.length === 1 ? "unit" : "units"} from our listings` : ""}. Ask us what&rsquo;s left before you decide.</p>
+      </div>
+      <div class="op-grid">
+        <article class="pcard rv" id="launch">
+          <figure class="media zoom"><img src="${IMG}" alt="${esc(p.alt)}" loading="lazy"><span class="ltag">Handover ${esc(p.handover)}</span></figure>
+          <div class="pcard-body">
+            <div class="pcard-top"><span class="op-n">${num2}</span></div>
+            <h3>${name}</h3>
+            <p class="op-dev">${esc(p.dev)} &middot; ${AREA}</p>
+            <p class="pnote">${esc(p.note)}</p>
+            <dl>
+              <dt>From</dt><dd><span class="price op-price" data-aed="${p.from}">${esc(p.fromTxt)}</span></dd>
+              <dt>Plan</dt><dd class="op-plan">${esc(p.plan)} <span class="op-bar" aria-hidden="true"><i style="width:${during}%"></i><i style="width:${after}%"></i></span></dd>
+              <dt>Unit mix</dt><dd>${mixCell(p.mix)}</dd>
+            </dl>
+            <div class="pcard-foot">
+              <a class="tlink" href="${brochure}" target="_blank" rel="noopener"><span class="roll">Brochure &#8599;</span></a>
+              <a class="tlink" href="${avail}" target="_blank" rel="noopener"><span class="roll">Availability &#8599;</span></a>
+            </div>
+          </div>
+        </article>
+${unitCards}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec light-2" id="compare" aria-labelledby="cmp-t">
+    <div class="wrap">
+      <div class="guide-head rv">
+        <div><p class="kicker">( Compare )</p><h2 class="title sm" id="cmp-t">${name} <em>vs the other launches.</em></h2></div>
+        <p class="lede">All ${nine} off-plan launches RFR lists on ${AREA}, with developer, unit mix, starting price, payment plan and handover. Each project name opens its own page.</p>
+      </div>
+      <div class="ans-grid rv">
+        <div class="ans ans-wide" id="compare-table">
+${compareTable(slug)}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec light" id="faq" aria-labelledby="faq-t">
+    <div class="wrap faq-wrap">
+      <div class="rv">
+        <p class="kicker">( FAQ )</p>
+        <h2 class="title" id="faq-t">${name} <em>questions.</em></h2>
+      </div>
+      <div class="faq rv">
+${faq.map(([q, a]) => faqItem(q, a)).join("\n")}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec dark cta-band" id="contact" aria-labelledby="cta-t">
+    <div class="wrap cta-in">
+      <div class="rv">
+        <p class="kicker">Launches move fast</p>
+        <h2 class="title" id="cta-t">Ask us what&rsquo;s left at <em>${name}.</em></h2>
+        <p class="lede">We&rsquo;ll send current availability, floor plans and the payment plan, and say plainly if we&rsquo;d skip it.</p>
+      </div>
+      <div class="cta-side rv">
+        <div class="cline"><span>Call</span><b>+971 58 501 5885</b></div>
+        <div class="cline"><span>WhatsApp</span><a class="ulink" href="${avail}" target="_blank" rel="noopener">Message directly &#8599;</a></div>
+        <div class="cline"><span>Email</span><b>info@rfrrealestate.com</b></div>
+        <div class="actions"><a class="pill on-dark" href="${avail}" target="_blank" rel="noopener"><span class="roll">WhatsApp an advisor</span><i class="pill-arrow" aria-hidden="true"></i></a></div>
+      </div>
+    </div>
+  </section>`;
+
+  // Guards: the figures on the page are the data.js ones.
+  if (!mainHtml.includes(`data-aed="${p.from}">${esc(p.fromTxt)}<`)) throw new Error(`project-pages: ${slug} starting price not shown`);
+  for (const l of units) if (!mainHtml.includes(`data-aed="${l.price}">${aed(l.price)}<`)) throw new Error(`project-pages: listing ${l.slug} price not shown`);
+  if (/Wynn|registration fee|\(studio\)/.test(mainHtml)) throw new Error(`project-pages: ${slug} page mentions Wynn, fees or the area studio line`);
+  for (const href of ["/off-plan", "/al-marjan-island", "/ras-al-khaimah-property-prices", "#contact"])
+    if (!mainHtml.includes(`href="${href}"`)) throw new Error(`project-pages: ${slug} page has no link to ${href}`);
+  const answerSentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/);
+  if (answerSentences.length !== 2) throw new Error(`project-pages: ${slug} short answer is ${answerSentences.length} sentences, needs 2`);
+
+  const TITLE = titleFor(p);
+  const DESCRIPTION = descriptionFor(p);
+  const props = [
+    ["Developer", p.dev],
+    ["Status", "Off-plan"],
+    ["Unit types", p.mix],
+    ["Starting price", aed(p.from)],
+    ["Payment plan", plan],
+    ["Handover", p.handover],
+    ["Ownership", "Freehold"],
+  ].map(([n, v]) => ({ "@type": "PropertyValue", name: n, value: v }));
+  const ldJson = {"@context":"https://schema.org","@graph":[
+    ...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Off-Plan","item":`${SITE}/off-plan`},{"@type":"ListItem","position":3,"name":nm,"item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1_TEXT,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/${IMG}`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"description":DESCRIPTION,"datePublished":PROJECT_PAGES_PUBLISHED,"dateModified":PROJECT_PAGES_MODIFIED,"mainEntity":{"@id":`${PAGE}#place`}},
+    {"@type":["Place","Residence"],"@id":`${PAGE}#place`,"name":nm,"alternateName":[`${nm} Ras Al Khaimah`,`${nm} Al Marjan Island`],"description":shortAnswer.replace(/<[^>]+>/g, "").replace(/&ndash;/g, "–").replace(/&amp;/g, "&").split(/(?<=\.)\s+(?=[A-Z])/)[0],"url":PAGE,"image":`${SITE}/${IMG}`,"address":{"@type":"PostalAddress","addressLocality":AREA,"addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"containedInPlace":{"@type":"Place","name":AREA,"url":`${SITE}/al-marjan-island`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}},"additionalProperty":props},
+  ]};
+
+  return { project: p, path: PATH, pageKey: PATH.slice(1), title: TITLE, description: DESCRIPTION, h1: H1_TEXT, mainHtml, ldJson };
+}

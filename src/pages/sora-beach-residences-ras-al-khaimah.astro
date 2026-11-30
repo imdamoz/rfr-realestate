@@ -1,0 +1,15 @@
+---
+// Off-plan project answer page for "sora" in data.js. Everything on the
+// page (copy, figures, FAQ and JSON-LD) is generated at build time by
+// ../project-pages.js from data.js, so it cannot drift from /off-plan.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { buildProjectPage } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+const pg = buildProjectPage("sora");
+if (pg.pageKey !== "sora-beach-residences-ras-al-khaimah") throw new Error("sora-beach-residences-ras-al-khaimah: path in project-pages.js does not match this file");
+const ldJson = [pg.ldJson, faqFromHtml(pg.mainHtml)];
+---
+<BaseLayout page={pg.pageKey} title={pg.title} description={pg.description} path={pg.path} ldJson={ldJson}>
+<Fragment set:html={pg.mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

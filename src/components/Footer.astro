@@ -6,7 +6,7 @@ const { page } = Astro.props;
 const current = (slug) => (page === slug ? { "aria-current": "page" } : {});
 // Listings and off-plan show project renders, so their footer credits append
 // one extra sentence crediting the developers (matches the original markup).
-const projectRenders = ["listings", "off-plan", "manta-bay", "al-marjan-island"].includes(page);
+const projectRenders = ["listings", "off-plan", "manta-bay", "address-residences-al-marjan-island", "nobu-residences-ras-al-khaimah", "jw-marriott-residences-al-marjan-island", "nikki-beach-residences-ras-al-khaimah", "w-residences-al-marjan-island", "costa-mare-al-marjan-island", "sora-beach-residences-ras-al-khaimah", "masa-residence-al-marjan-island", "al-marjan-island"].includes(page);
 ---
 <footer class="foot" id="footer">
   <div class="wrap">

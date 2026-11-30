@@ -13,6 +13,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../ras-al-khaimah-property-prices-main.html?raw";
 import { RFR as R } from "../data.js";
+import { projectHref } from "../project-pages.js";
 import { PSF_AS_OF, PSF_CAVEAT, num, psfHomes, psfSkipped, psfRange, psfSentence, psfExtremes } from "../price-per-sqft.js";
 
 const SITE = "https://www.rfrrealestate.com";
@@ -22,7 +23,7 @@ const TITLE = "Ras Al Khaimah Property Prices 2026: By Area & Project | RFR";
 const H1 = "Ras Al Khaimah property prices, area by area";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-11-29";
-const MODIFIED = "2026-11-29";
+const MODIFIED = "2026-11-30";
 if (TITLE.length > 65) throw new Error(`property-prices: title is ${TITLE.length} chars`);
 
 // Area guide pages.
@@ -101,7 +102,7 @@ const areaRows = R.areas
   .join("\n");
 
 // Off-plan table.
-const projectName = (p) => (p.slug === "manta" ? `<a href="/manta-bay">${esc(p.name)}</a>` : `<a href="/off-plan#${esc(p.slug)}">${esc(p.name)}</a>`);
+const projectName = (p) => `<a href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
 const projectRows = projects
   .map((p) => `              <tr><th scope="row">${projectName(p)}</th><td>${esc(p.dev)}</td><td>${price(p.from, p.fromTxt)}</td><td>${esc(p.handover)}</td><td>${esc(p.plan)}</td></tr>`)
   .join("\n");
