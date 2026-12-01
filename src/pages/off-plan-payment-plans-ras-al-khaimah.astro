@@ -1,0 +1,154 @@
+---
+// "Off-plan payment plans Ras Al Khaimah" answer page. Copy lives in
+// ../off-plan-payment-plans-ras-al-khaimah-main.html; every plan split, AED
+// amount, starting price, handover date and project name is rendered here
+// from data.js at build time via ../payment-plans.js, so it cannot drift from
+// /off-plan and the project pages.
+//
+// data.js gives each project's split ("60 / 40": 60% during construction,
+// 40% on or after handover, as the /services glossary defines it), its
+// starting price and its handover. It has no booking deposit / down payment
+// and does not say whether any of the second share falls after handover, so
+// this page states neither. Do not add deposits, post-handover terms, fees
+// beyond the site's published ones, Wynn dates or developer claims here.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../off-plan-payment-plans-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref, ORG_WEBSITE } from "../project-pages.js";
+import { PLANS_AS_OF, PLANS_DATE, planRows, byShare, byDuringAed, byHandover, plans, onPlan, highest, lowest, aed } from "../payment-plans.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/off-plan-payment-plans-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Off-Plan Payment Plans in Ras Al Khaimah (2026) | RFR Real Estate";
+const H1 = "Off-plan payment plans in Ras Al Khaimah: every project compared";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-01";
+const MODIFIED = "2026-12-01";
+if (TITLE.length > 65) throw new Error(`payment-plans page: title is ${TITLE.length} chars`);
+if (PLANS_AS_OF !== MODIFIED) throw new Error("payment-plans page: PLANS_AS_OF and MODIFIED differ; re-check the page and set both");
+
+// ---- Guard: no hand-typed figures in the HTML partial ------------------------
+// Plan splits, handover dates, starting prices and project names must come
+// from data.js. The only AED figures allowed in the partial are the AED 200
+// government issuance fees the site already publishes.
+const handTyped = [
+  [/\b\d{2}\s?\/\s?\d{2}\b/, "a plan split"],
+  [/\b(?:Q[1-4]|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s20\d\d\b/, "a handover date"],
+  [/AED\s?(?!200\b)\d[\d,.]*\s?[MK]?/, "an AED amount"],
+];
+for (const [re, what] of handTyped) {
+  const m = rawHtml.match(re);
+  if (m) throw new Error(`payment-plans page: ${what} ("${m[0]}") is hand-typed in the HTML partial; render it from data.js`);
+}
+for (const p of R.projects) if (rawHtml.includes(p.name)) throw new Error(`payment-plans page: project name "${p.name}" is hand-typed in the HTML partial`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const n = (k) => NUM[k] ?? String(k);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const projLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
+const names = (rows, cls = "") => listPhrase(rows.map((r) => projLink(r.p, cls)));
+const plainNames = (rows) => listPhrase(rows.map((r) => esc(r.p.name)));
+const isAre = (rows) => (rows.length > 1 ? "are" : "is");
+for (const r of planRows) if (!projectHref(r.p.slug)) throw new Error(`payment-plans page: no page for project ${r.p.slug}`);
+
+const total = planRows.length;
+const marjan = R.areas.find((a) => a.slug === "al-marjan-island");
+if (!marjan) throw new Error("payment-plans page: Al Marjan Island missing from data.js");
+const [hiDuring] = highest.split("/");
+const [loDuring] = lowest.split("/");
+const leastShare = onPlan(lowest);
+const mostShare = onPlan(highest);
+const cheapestBefore = byDuringAed[0];
+const dearestBefore = byDuringAed[byDuringAed.length - 1];
+const firstQ = byHandover[0].p.handover;
+const lastQ = byHandover[byHandover.length - 1].p.handover;
+const earliest = byHandover.filter((r) => r.p.handover === firstQ);
+const latest = byHandover.filter((r) => r.p.handover === lastQ);
+
+// ---- Short answer (2 sentences) ---------------------------------------------
+const shortAnswer = `Off-plan projects in Ras Al Khaimah are sold on payment plans from ${lowest} to ${highest} on the ${n(total)} launches RFR lists, all on <a class="ulink" href="/al-marjan-island">${esc(marjan.name)}</a>, so ${loDuring}% to ${hiDuring}% of the price is paid during construction and the rest on or after handover; at the developers&rsquo; starting prices, that is ${price(cheapestBefore.duringAed)} (${esc(cheapestBefore.p.name)}) to ${price(dearestBefore.duringAed)} (${esc(dearestBefore.p.name)}) before handover. ${plainNames(leastShare)} (${lowest}) leave the largest share until handover and ${plainNames(mostShare)} (${highest}) the smallest; RFR&rsquo;s figures do not split the balance into payment on handover and post-handover instalments, so ask for each developer&rsquo;s SPA schedule.`;
+const sentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/).length;
+if (sentences !== 2) throw new Error(`payment-plans page: short answer should be 2 sentences, got ${sentences}`);
+if (leastShare.length < 1 || mostShare.length < 1) throw new Error("payment-plans page: plan extremes missing");
+
+// ---- Section 01 -------------------------------------------------------------
+const plansLede = `The ${n(total)} launches we list use ${n(plans.length)} plans: ${listPhrase(plans.map((pl) => `${pl} (${n(onPlan(pl).length)} project${onPlan(pl).length === 1 ? "" : "s"})`))}. That means ${loDuring}% to ${hiDuring}% of the price is paid during construction and the rest on or after handover.`;
+const splitRows = plans
+  .map((pl) => {
+    const [d, a] = pl.split("/");
+    return `              <tr><th scope="row">${pl}</th><td>${d}%</td><td>${a}%</td><td>${names(onPlan(pl))}</td></tr>`;
+  })
+  .join("\n");
+const ex = onPlan("60/40")[0] ?? byShare[0];
+const readExample = `For example, on ${projLink(ex.p, "ulink")}&rsquo;s ${ex.plan} plan, ${ex.during}% of the price is paid during construction and ${ex.after}% on or after handover in ${esc(ex.p.handover)}; at its starting price of ${price(ex.p.from, ex.p.fromTxt)}, that is ${price(ex.duringAed)} and then ${price(ex.afterAed)}.`;
+const handoverText = `Pick the plan and the handover date before the brand: an early handover rents sooner, a later one keeps your cash longer. Handovers on the launches we list run from ${esc(firstQ)} (${names(earliest, "ulink")}) to ${esc(lastQ)} (${names(latest, "ulink")}). Every launch, with developer and unit mix, is on our <a class="ulink" href="/off-plan">off-plan projects in Ras Al Khaimah</a> page.`;
+
+// ---- Section 02: comparison table -------------------------------------------
+const compareLede = `Every launch we list, with its developer, starting price, plan and handover, and what the plan means in dirhams at the starting price. Each project name opens its own page.`;
+const compareRows = byShare
+  .map((r) => `              <tr><th scope="row">${projLink(r.p)}</th><td>${esc(r.p.dev)}</td><td>${price(r.p.from, r.p.fromTxt)}</td><td>${r.plan}</td><td>${r.during}%: ${price(r.duringAed)}</td><td>${r.after}%: ${price(r.afterAed)}</td><td>${esc(r.p.handover)}</td></tr>`)
+  .join("\n");
+const compareNote = `Lowest amount before handover at the starting price: ${projLink(cheapestBefore.p, "ulink")}, ${aed(cheapestBefore.duringAed)}. Highest: ${projLink(dearestBefore.p, "ulink")}, ${aed(dearestBefore.duringAed)}. Our figures give each plan&rsquo;s split; they do not give the booking deposit or the dates of each instalment, which are in the developer&rsquo;s SPA, so <a href="#contact">ask us</a> for the schedule of the unit you want.`;
+
+// ---- Section 03 / 04 -------------------------------------------------------
+const postText = `Our figures describe the second share of every plan we list as paid &ldquo;on or after handover&rdquo;: they do not say how much of it, if any, falls after handover, or over what period. So we do not call any of the ${n(total)} launches a post-handover plan. ${plainNames(leastShare)} ${isAre(leastShare)} on ${lowest}, the largest share left until handover of the launches we list; ask us for the SPA schedule to see when it falls due.`;
+const foreignLede = `The same way as a UAE buyer: all ${n(total)} launches are on ${esc(marjan.name)}, a designated freehold area, so foreign buyers can own the unit outright and pay on the developer&rsquo;s plan.`;
+const GV = 2000000;
+const gvRows = byShare.filter((r) => r.p.from >= GV).sort((a, b) => a.p.from - b.p.from);
+const gvText = `ICP counts one or more off-plan units with a total value of at least AED 2,000,000, bought from an approved local real estate company, towards a UAE Golden Visa.${gvRows.length ? ` Of the launches we list, ${plainNames(gvRows)} start at AED 2,000,000 or more; with the others, check the price of the exact unit.` : ""} Full rules: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`;
+
+const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v / 1e3).toFixed(0)}K`);
+const DESCRIPTION = `Off-plan payment plans in Ras Al Khaimah, ${lowest} to ${highest}: all ${n(total)} launches compared, with AED due before handover (${aedShort(cheapestBefore.duringAed)}–${aedShort(dearestBefore.duringAed)}) and handover dates.`;
+if (DESCRIPTION.length > 160) throw new Error(`payment-plans page: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ (6) ----------------------------------------------------------------
+const sixty = onPlan("60/40");
+const faq = [
+  ["What payment plans do off-plan projects in Ras Al Khaimah offer?", `On the ${n(total)} off-plan launches RFR lists, all on ${esc(marjan.name)}, plans run from ${lowest} to ${highest}: ${loDuring}% to ${hiDuring}% of the price is paid during construction and the rest on or after handover. ${listPhrase(plans.map((pl) => `${plainNames(onPlan(pl))} ${isAre(onPlan(pl))} on ${pl}`))}.`],
+  ["Which off-plan project in Ras Al Khaimah asks for the least before handover?", `By share, ${names(leastShare, "ulink")} (${lowest}): ${loDuring}% during construction. By amount at the starting price, ${projLink(cheapestBefore.p, "ulink")}: ${cheapestBefore.plan} on ${aed(cheapestBefore.p.from)}, so ${aed(cheapestBefore.duringAed)} during construction. ${names(mostShare, "ulink")} (${highest}) ${isAre(mostShare)} the one asking for the most before handover.`],
+  ["Do off-plan projects in Ras Al Khaimah offer post-handover payment plans?", `RFR&rsquo;s figures describe the balance on every launch we list as paid on or after handover; they do not say how much of it, if any, falls after handover. A post-handover plan spreads part of the price over a period after you receive the keys, and the developer&rsquo;s SPA sets it, so ask us for the SPA schedule of the unit you want.`],
+  ...(sixty.length ? [["What does a 60/40 payment plan mean?", `60% of the price is paid during construction and 40% on or after handover. ${cap(n(sixty.length))} of the launches we list are on 60/40: ${listPhrase(sixty.map((r) => `${projLink(r.p, "ulink")} (from ${aed(r.p.from)}: ${aed(r.duringAed)} during construction, ${aed(r.afterAed)} on or after handover in ${esc(r.p.handover)})`))}.`]] : []),
+  ["Can foreigners buy off-plan property in Ras Al Khaimah on a payment plan?", `Yes. ${esc(marjan.name)}, where all ${n(total)} launches we list are, is a designated freehold area, so foreign buyers can own the unit outright. You sign the developer&rsquo;s SPA and pay against its schedule, and you don&rsquo;t necessarily need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Does off-plan property in Ras Al Khaimah count for a UAE Golden Visa?", `It can. ICP counts off-plan units with a total value of at least AED 2,000,000, bought from an approved local real estate company.${gvRows.length ? ` Of the launches we list, ${plainNames(gvRows)} start at AED 2,000,000 or more.` : ""} RFR helps you find qualifying property; ICP issues the visa. Details: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+];
+if (faq.length < 4 || faq.length > 6) throw new Error(`payment-plans page: FAQ should have 4-6 questions, has ${faq.length}`);
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DATE-->", PLANS_DATE)
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:PLANS_LEDE-->", plansLede)
+  .replace("<!--RFR:SPLIT_ROWS-->", splitRows)
+  .replace("<!--RFR:READ_EXAMPLE-->", readExample)
+  .replace("<!--RFR:HANDOVER_TEXT-->", handoverText)
+  .replace("<!--RFR:COMPARE_LEDE-->", compareLede)
+  .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
+  .replace("<!--RFR:COMPARE_NOTE-->", compareNote)
+  .replace("<!--RFR:POST_TEXT-->", postText)
+  .replace("<!--RFR:FOREIGN_LEDE-->", foreignLede)
+  .replace("<!--RFR:GV_TEXT-->", gvText)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("payment-plans page: placeholder not replaced");
+if (/wynn/i.test(mainHtml)) throw new Error("payment-plans page: no Wynn references on this page");
+if (/down payment/i.test(mainHtml)) throw new Error("payment-plans page: data.js has no down-payment figure; do not state one");
+if (!toText(mainHtml).includes(H1)) throw new Error("payment-plans page: H1 in the HTML does not match H1");
+for (const r of planRows) if (!mainHtml.includes(`href="${projectHref(r.p.slug)}"`)) throw new Error(`payment-plans page: ${r.p.name} is not linked`);
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Off-plan projects","item":`${SITE}/off-plan`},{"@type":"ListItem","position":3,"name":"Off-plan payment plans in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"about":{"@type":"Place","name":`${marjan.name}, Ras Al Khaimah`,"url":`${SITE}/al-marjan-island`},"mentions":byShare.map((r) => ({"@type":"WebPage","name":r.p.name,"url":`${SITE}${projectHref(r.p.slug)}`}))}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+];
+---
+<BaseLayout page="off-plan-payment-plans-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

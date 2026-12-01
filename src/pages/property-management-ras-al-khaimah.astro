@@ -1,0 +1,70 @@
+---
+// "Property management Ras Al Khaimah" page. Copy lives in
+// ../property-management-ras-al-khaimah-main.html and is taken only from what
+// the site already says about RFR's property management (/services
+// #management and FAQ, /buy-sell-lease letting steps, /apartments-for-rent
+// #letting, /real-estate-agency-ras-al-khaimah, the homepage services block,
+// the /services glossary). The rents table is rendered from data.js
+// (areas[].rent and .yield). Do not add services, response times, fees,
+// reviews or client numbers the site does not already state.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../property-management-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/property-management-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Property Management in Ras Al Khaimah | RFR Real Estate";
+const H1 = "Property management in Ras Al Khaimah: what RFR does for landlords";
+const DESCRIPTION = "Property management in Ras Al Khaimah by RFR: tenants found and checked, rent collected, repairs and quarterly statements, from 5% of annual rent + VAT.";
+const IMAGE = `${SITE}/media/rfr/falcon-3.jpg`;
+const PUBLISHED = "2026-12-01";
+const MODIFIED = "2026-12-01";
+if (TITLE.length > 65) throw new Error(`property-management: title is ${TITLE.length} chars`);
+if (DESCRIPTION.length > 160) throw new Error(`property-management: meta description is ${DESCRIPTION.length} chars`);
+
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`property-management: no page for area ${a.slug}`);
+const areaLinks = listPhrase(R.areas.map((a) => `<a class="ulink" href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`));
+const rentRows = R.areas
+  .map((a) => `              <tr><th scope="row"><a href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a></th><td>${nd(esc(a.rent))}</td><td>${nd(esc(a.yield))}</td></tr>`)
+  .join("\n");
+
+// ---- FAQ (5) ----------------------------------------------------------------
+const faq = [
+  ["What does property management in Ras Al Khaimah include with RFR?", `We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter, with one contact handling all of it. That covers day-to-day running (rent, bills, renewals and the building management), finding tenants (advertising, viewings and proper checks), repairs (contractors we know, and quotes before big jobs) and statements (money in and money out, every quarter).`],
+  ["Does RFR manage property for owners who live abroad?", `Yes, RFR manages property in Ras Al Khaimah for owners who live abroad. Many of our clients live overseas: we view properties for them on video and can manage the place once they own it.`],
+  ["How much does property management cost in Ras Al Khaimah with RFR?", `Management costs from 5% of the annual rent, + VAT, and the leasing fee for finding a tenant is 5% + VAT. Fees are put in writing before we start, with nothing hidden in the service charge.`],
+  ["How does RFR choose tenants?", `We advertise the home, run the viewings and check ID, visa, income and past landlord references. You approve every tenant, then the terms, deposit and cheques are agreed and signed; most landlords here accept up to 4 cheques a year.`],
+  ["Can RFR let and manage my off-plan unit after handover?", `Yes. Once the unit is handed over you can move in, or let our property management team find and manage tenants. Payment plans and handover dates of the launches we list: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`],
+];
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replaceAll("<!--RFR:AREA_LINKS-->", areaLinks)
+  .replace("<!--RFR:RENT_ROWS-->", rentRows)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("property-management: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("property-management: H1 in the HTML does not match H1");
+const words = toText(mainHtml).split(/\s+/).length;
+if (words < 250) throw new Error(`property-management: only ${words} words; too thin`);
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Services","item":`${SITE}/services`},{"@type":"ListItem","position":3,"name":"Property management in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#service`}},
+    {"@type":"Service","@id":`${PAGE}#service`,"name":"Property management in Ras Al Khaimah","serviceType":"Property management","description":"RFR finds the tenants, collects the rent, sorts out repairs and sends a clear statement every quarter, with one contact handling all of it.","provider":{"@id":`${SITE}/#business`},"areaServed":R.areas.map((a) => ({"@type":"Place","name":`${a.name}, Ras Al Khaimah`})),"url":PAGE}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+];
+---
+<BaseLayout page="property-management-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
