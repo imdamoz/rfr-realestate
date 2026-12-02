@@ -3,7 +3,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../off-plan-main.html?raw";
 import { offPlanItemList, faqFromHtml } from "../seo-jsonld.js";
 import { RFR as R } from "../data.js";
-import { projectHref } from "../project-pages.js";
+import { projectHref, BRANDED } from "../project-pages.js";
 
 // "Off-plan projects in Ras Al Khaimah" list, summary and payment-plan table
 // are rendered from data.js (R.projects, the same data as the cards below
@@ -13,6 +13,10 @@ const SITE = "https://www.rfrrealestate.com";
 const AREA = "Al Marjan Island";
 const P = R.projects;
 if (P.length !== 9) throw new Error(`off-plan: expected 9 projects in data.js, got ${P.length}`);
+// The hero says "Nine launches on the island, five of them branded"; keep it true.
+if (Object.keys(BRANDED).length !== 5) throw new Error(`off-plan: hero says five branded launches, BRANDED has ${Object.keys(BRANDED).length}`);
+if (!rawHtml.includes("Nine launches on the island, five of them branded")) throw new Error("off-plan: hero launch/branded counts changed; update this check");
+if (/\b(nine|9) branded\b/i.test(rawHtml)) throw new Error("off-plan: only five branded launches in data.js");
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const plan = (p) => p.plan.replace(/\s*\/\s*/, "/");
 const projectLink = (p) => `<a href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
