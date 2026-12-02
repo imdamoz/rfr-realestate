@@ -29,7 +29,7 @@ const TITLE = "Beachfront Property for Sale in Ras Al Khaimah | RFR Real Estate"
 const H1 = "Beachfront property for sale in Ras Al Khaimah: where, prices and projects";
 const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
 const PUBLISHED = "2026-11-30";
-const MODIFIED = "2026-11-30";
+const MODIFIED = "2026-12-02";
 if (TITLE.length > 65) throw new Error(`beachfront: title is ${TITLE.length} chars`);
 
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -108,7 +108,7 @@ const shortAnswer = `Beachfront property in Ras Al Khaimah is concentrated on ${
 const sentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/).length;
 if (sentences !== 2) throw new Error(`beachfront: short answer should be 2 sentences, got ${sentences}`);
 
-const marjanText = `Four man-made, coral-shaped islands off the Al Hamra coast, with public and resort beaches. Most of Ras Al Khaimah&rsquo;s branded residences are being built here, and ${allProjects ? `all ${n(beachProjects.length)}` : n(beachProjects.length)} of the off-plan launches we list are described as beachfront or by the sea. On our figures, ${brandedTxt} (indicative). Full guide: <a class="ulink" href="/al-marjan-island">Al Marjan Island apartments and prices</a>.`;
+const marjanText = `Four man-made, coral-shaped islands off the Al Hamra coast, with public and resort beaches. Most of Ras Al Khaimah&rsquo;s <a class="ulink" href="/branded-residences-ras-al-khaimah">branded residences</a> are being built here, and ${allProjects ? `all ${n(beachProjects.length)}` : n(beachProjects.length)} of the off-plan launches we list are described as beachfront or by the sea. On our figures, ${brandedTxt} (indicative). Full guide: <a class="ulink" href="/al-marjan-island">Al Marjan Island apartments and prices</a>.`;
 const minaListed = R.listings.filter((l) => l.area === "mina-al-arab");
 const minaBeach = minaListed.filter(isBeachListing);
 const minaText = `A low-rise waterfront community built around lagoons and protected mangroves, with a mangrove beach and boardwalks, anchored by the Anantara and InterContinental resorts. Villas, townhouses and lagoon-front apartments. ${minaBeach.length ? `We list ${n(minaBeach.length)} home${minaBeach.length === 1 ? "" : "s"} there on the water now.` : "None of the homes we list there now is on the water, so ask us for lagoon-front units."} Full guide: <a class="ulink" href="/mina-al-arab">Mina Al Arab property for sale</a>.`;

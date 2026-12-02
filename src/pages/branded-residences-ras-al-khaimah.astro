@@ -1,0 +1,234 @@
+---
+// "Branded residences Ras Al Khaimah" hub page (also "branded apartments Ras
+// Al Khaimah", "branded residences Al Marjan Island"). Copy lives in
+// ../branded-residences-ras-al-khaimah-main.html; every project name, brand,
+// price, plan, handover and listing is rendered here from data.js at build
+// time, so it cannot drift from /off-plan, /listings and the project pages.
+//
+// Which projects are branded: BRANDED in ../project-pages.js, the five the
+// site already calls branded on /al-marjan-island (checked below). Branded
+// listings: R.listings with type "Branded apartment". The only other facts
+// are worded as the site already states them: the /services glossary
+// definitions (branded residence, rental pool, holiday let), the Al Marjan
+// Island sentence used on /can-foreigners-buy-property-in-ras-al-khaimah
+// and the investment guide (incl. its one Wynn clause), the CBRE supply
+// line from /market, the Mina Al Arab Ritz-Carlton line from /mina-al-arab,
+// and the freehold, buying-from-abroad and fee lines from
+// /can-foreigners-buy-property-in-ras-al-khaimah. No Golden Visa lines on
+// this page (a decision on that wording is pending), and never the word
+// "studio" next to an Al Marjan price.
+// The FAQ is rendered into the page and FAQPage JSON-LD is built from that
+// rendered HTML (faqFromHtml), so the two are identical.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../branded-residences-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref, ORG_WEBSITE, BRANDED, BRANDED_PATH } from "../project-pages.js";
+import { handoverKey } from "../payment-plans.js";
+import { faqFromHtml, projectPagesItemList } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = BRANDED_PATH;
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Branded Residences in Ras Al Khaimah: Projects & Prices | RFR";
+const H1 = "Branded residences in Ras Al Khaimah";
+const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
+const PUBLISHED = "2026-12-02";
+const MODIFIED = "2026-12-02";
+const PUBLISHED_TXT = "2 December 2026";
+if (PATH !== "/branded-residences-ras-al-khaimah") throw new Error("branded page: BRANDED_PATH does not match this file");
+if (TITLE.length > 65) throw new Error(`branded page: title is ${TITLE.length} chars`);
+
+// ---- Guard: no hand-typed figures or project names in the HTML partial -------
+const handTyped = [
+  [/\b\d{2}\s?\/\s?\d{2}\b/, "a plan split"],
+  [/\b(?:Q[1-4]|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s20\d\d\b/, "a handover date"],
+  [/AED\s?(?!200\b)\d[\d,.]*\s?[MK]?/, "an AED amount"],
+];
+for (const [re, what] of handTyped) {
+  const m = rawHtml.match(re);
+  if (m) throw new Error(`branded page: ${what} ("${m[0]}") is hand-typed in the HTML partial; render it from data.js`);
+}
+for (const p of R.projects) if (rawHtml.includes(p.name)) throw new Error(`branded page: project name "${p.name}" is hand-typed in the HTML partial`);
+
+// ---- Guard: the branded list is the one the site already states -------------
+const marjanHtml = readFileSync(path.join(process.cwd(), "src/al-marjan-island-main.html"), "utf8");
+if (!/Most of Ras Al Khaimah&rsquo;s branded residences are being built here/.test(marjanHtml)) throw new Error("branded page: /al-marjan-island no longer says most branded residences are being built there; re-check this page");
+for (const [slug, brand] of Object.entries(BRANDED))
+  if (!marjanHtml.includes(`href="${projectHref(slug)}">${brand}</a>`)) throw new Error(`branded page: /al-marjan-island does not name ${brand} (${slug}) as branded; re-check BRANDED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const nd = (s) => String(s).replace(/–/g, "&ndash;");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const n = (k) => NUM[k] ?? String(k);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const planOf = (x) => String(x.plan).replace(/\s*\/\s*/, "/");
+const projLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const marjan = areaBy("al-marjan-island");
+if (!marjan) throw new Error("branded page: Al Marjan Island missing from data.js");
+
+// ---- Branded projects and listings (data.js) --------------------------------
+const projects = Object.keys(BRANDED).map((slug) => {
+  const p = R.projects.find((x) => x.slug === slug);
+  if (!p) throw new Error(`branded page: branded project "${slug}" missing from data.js`);
+  for (const k of ["name", "dev", "from", "fromTxt", "plan", "handover", "mix", "note"])
+    if (p[k] == null || p[k] === "") throw new Error(`branded page: project ${slug} has no ${k} in data.js`);
+  return p;
+});
+const byPrice = [...projects].sort((a, b) => a.from - b.from || a.name.localeCompare(b.name));
+const total = projects.length;
+const pLow = byPrice[0];
+const pHigh = byPrice[byPrice.length - 1];
+// Every project in data.js is on Al Marjan Island (as /off-plan and the project pages state).
+const AREA_NAME = marjan.name;
+
+const sale = R.listings.filter((l) => l.type === "Branded apartment" && l.cat === "buy").sort((a, b) => a.price - b.price || a.slug.localeCompare(b.slug));
+for (const l of sale) {
+  if (!BRANDED[l.project]) throw new Error(`branded page: listing ${l.slug} is a branded apartment but its project "${l.project}" is not in BRANDED`);
+  if (l.price == null) throw new Error(`branded page: listing ${l.slug} has no price; update the copy`);
+  if (l.area !== "al-marjan-island") throw new Error(`branded page: listing ${l.slug} is not on Al Marjan Island; update the copy`);
+}
+const sLo = sale.length ? sale[0].price : null;
+const sHi = sale.length ? sale[sale.length - 1].price : null;
+const saleRange = sale.length ? (sLo === sHi ? aed(sLo) : `${aed(sLo)} to ${aed(sHi)}`) : "";
+const projectBy = (slug) => R.projects.find((p) => p.slug === slug);
+
+const plans = [...new Set(projects.map(planOf))].sort((a, b) => parseInt(b, 10) - parseInt(a, 10));
+const onPlan = (pl) => projects.filter((p) => planOf(p) === pl);
+const planRange = plans.length > 1 ? `from ${plans[plans.length - 1]} to ${plans[0]}` : plans[0];
+const byHandover = [...projects].sort((a, b) => handoverKey(a.handover) - handoverKey(b.handover) || a.from - b.from);
+const firstH = byHandover[0].handover;
+const lastH = byHandover[byHandover.length - 1].handover;
+const handoverRange = firstH === lastH ? firstH : `${firstH} to ${lastH}`;
+
+// The branded range for 1–2 bed homes on the island, from data.js areas[].buy
+// (the studio segment is left out on purpose).
+const marjanBranded = marjan.buy.split(" · ").map((x) => x.trim()).find((x) => /branded/i.test(x));
+const bm = marjanBranded && marjanBranded.match(/^AED ([\d.]+)–([\d.]+)M for (.+)$/);
+if (!bm) throw new Error(`branded page: cannot read the Al Marjan Island branded range in data.js ("${marjan.buy}")`);
+const brandedRangeTxt = `${nd(esc(bm[3]))} homes on ${esc(AREA_NAME)} run about AED ${bm[1]}&ndash;${bm[2]}M (indicative)`;
+
+// ---- Short answer (40–60 words) ----------------------------------------------
+const shortAnswer = `RFR lists ${n(total)} branded residence projects in Ras Al Khaimah, all off-plan on <a class="ulink" href="/al-marjan-island">${esc(AREA_NAME)}</a>: ${listPhrase(projects.map((p) => esc(p.name)))}. Prices run from ${price(pLow.from, aed(pLow.from))} (${esc(pLow.name)}) to ${price(pHigh.from, aed(pHigh.from))} (${esc(pHigh.name)})${sale.length ? `; our ${n(sale.length)} branded apartment${sale.length === 1 ? "" : "s"} for sale cost${sale.length === 1 ? "s" : ""} ${saleRange}` : ""}.`;
+const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, "'").split(/\s+/).filter(Boolean).length;
+const saWords = words(shortAnswer);
+if (saWords < 40 || saWords > 60) throw new Error(`branded page: short answer is ${saWords} words; keep it 40-60`);
+// llms.txt and llms-full.txt quote this short answer verbatim; if data.js
+// changes it, the build fails until those files (and their figure lines) are updated.
+const saPlain = shortAnswer.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&");
+for (const f of ["public/llms.txt", "public/llms-full.txt"])
+  if (!readFileSync(path.join(process.cwd(), f), "utf8").includes(saPlain)) throw new Error(`branded page: ${f} does not quote the current short answer; update its branded-residences lines: ${saPlain}`);
+
+// ---- Section 01: comparison table --------------------------------------------
+const compareLede = `All ${n(total)} branded residence projects RFR lists, with brand, developer, area, unit types, starting price, payment plan and handover. Each project name opens its own page.`;
+const compareRows = byPrice
+  .map((p) => `              <tr><th scope="row">${projLink(p)}</th><td>${esc(BRANDED[p.slug])}</td><td>${esc(p.dev)}</td><td><a href="/al-marjan-island">${esc(AREA_NAME)}</a></td><td class="mix">${nd(esc(p.mix))}</td><td>${price(p.from, p.fromTxt)}</td><td>${planOf(p)}</td><td>${esc(p.handover)}</td></tr>`)
+  .join("\n");
+const compareNote = `Starting prices run from ${aed(pLow.from)} (${projLink(pLow, "ulink")}) to ${aed(pHigh.from)} (${projLink(pHigh, "ulink")}). Payment plans run ${planRange}: ${plans.map((pl) => `${listPhrase(onPlan(pl).map((p) => esc(p.name)))} ${onPlan(pl).length > 1 ? "are" : "is"} on ${pl}`).join("; ")}. Handovers run ${esc(handoverRange)}. For unit-level prices and availability, <a href="#contact">ask us</a>.`;
+
+// ---- Section 02: notes and rental pool ----------------------------------------
+const notes = projects.map((p) => `            <li>${projLink(p, "ulink")} (${esc(BRANDED[p.slug])}, by ${esc(p.dev)}): ${esc(p.note)}</li>`).join("\n");
+const pool = projects.filter((p) => /rental pool/i.test(p.note));
+const poolText = pool.length
+  ? `Of the branded projects we list, our notes mention a rental pool at ${listPhrase(pool.map((p) => projLink(p, "ulink")))}; ask for its terms before you rely on the income.`
+  : `Ask for the letting terms of the exact building before you rely on the income.`;
+
+// ---- Section 03: listings ----------------------------------------------------
+const sizeTxt = (l) => [l.beds ? `${l.beds} bed` : null, l.baths ? `${l.baths} bath` : null, l.sqft ? `${Number(l.sqft).toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" &middot; ");
+const saleRows = sale.length
+  ? sale
+      .map((l) => {
+        const p = projectBy(l.project);
+        return `              <tr><th scope="row"><a href="/listings#${esc(l.slug)}">${esc(l.title)}</a></th><td>${projLink(p)}</td><td>${sizeTxt(l)}</td><td>${esc(l.view)}</td><td>${l.offplan ? `Off-plan, handover ${esc(l.handover)}, ${esc(planOf(l))} plan` : esc(l.status)}</td><td>${price(l.price)}</td></tr>`;
+      })
+      .join("\n")
+  : `              <tr><td colspan="6">None listed right now. Ask RFR.</td></tr>`;
+const saleLede = sale.length
+  ? `${cap(n(sale.length))} branded apartment${sale.length === 1 ? "" : "s"} for sale on ${esc(AREA_NAME)}${sale.every((l) => l.offplan) ? (sale.length === 2 ? ", both off-plan" : sale.length > 2 ? ", all off-plan" : ", off-plan") : ""}, ${sLo === sHi ? `at ${aed(sLo)}` : `from ${aed(sLo)} to ${aed(sHi)}`}. Each opens its listing.`
+  : `We have no branded apartment listed for sale right now; tell us what you want and we shortlist.`;
+
+// ---- Section 04: where --------------------------------------------------------
+const whereLede = `All ${n(total)} branded residence projects we list are on ${esc(AREA_NAME)}${sale.length ? `, and so ${sale.length === 1 ? "is the branded apartment" : `are the ${n(sale.length)} branded apartments`} we list for sale` : ""}. On our figures, ${brandedRangeTxt}.`;
+const BEACH_RE = /beachfront|(?:on|by) the (?:southern beach|beach|shore|water|sea)\b/i;
+const beachP = projects.filter((p) => BEACH_RE.test(p.note) || BEACH_RE.test(p.alt || ""));
+const seaViewOnly = projects.filter((p) => !beachP.includes(p) && R.listings.some((l) => l.project === p.slug && /^sea\b/i.test(l.view || "")));
+const beachText = `Our own descriptions place ${listPhrase(beachP.map((p) => projLink(p, "ulink")))} on the beach, the shore or the water.${seaViewOnly.length ? ` ${listPhrase(seaViewOnly.map((p) => { const l = R.listings.find((x) => x.project === p.slug && /^sea\b/i.test(x.view || "")); return `The unit we list at ${projLink(p, "ulink")} has a ${esc(l.view.toLowerCase())} view`; }))}.` : ""}`;
+
+// ---- Section 05: foreign buyers -------------------------------------------------
+const foreignLede = `Yes. All ${n(total)} branded residence projects we list are on ${esc(AREA_NAME)}, a designated freehold area, so foreign buyers can own a branded home there outright, the same as a UAE buyer.`;
+
+const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v / 1e3).toFixed(0)}K`);
+const DESCRIPTION = `Branded residences in Ras Al Khaimah: ${n(total)} ${AREA_NAME} projects (${listPhrase(projects.map((p) => BRANDED[p.slug]))}) compared, from ${aedShort(pLow.from)} to ${aedShort(pHigh.from)}.`;
+if (DESCRIPTION.length > 160) throw new Error(`branded page: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ (6) -----------------------------------------------------------------
+const faq = [
+  ["What branded residences are there in Ras Al Khaimah?", `RFR lists ${n(total)}, all off-plan on ${esc(AREA_NAME)}: ${listPhrase(byPrice.map((p) => `${projLink(p, "ulink")} (${esc(BRANDED[p.slug])}, by ${esc(p.dev)}, from ${esc(p.fromTxt)})`))}. They are compared side by side <a href="#branded-compared">above</a>.`],
+  ["How much do branded apartments in Ras Al Khaimah cost?", `Starting prices on the branded projects we list run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}). On our figures, ${brandedRangeTxt}.${sale.length ? ` The branded apartment${sale.length === 1 ? "" : "s"} we list for sale now cost${sale.length === 1 ? "s" : ""} ${saleRange}.` : ""} Prices are indicative, not a valuation. More in our <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.`],
+  ["Are there branded residences on Al Marjan Island?", `Yes. Most of Ras Al Khaimah&rsquo;s branded residences are being built on ${esc(AREA_NAME)}, and all ${n(total)} branded projects we list are there: ${listPhrase(projects.map((p) => esc(p.name)))}. Full guide: <a class="ulink" href="/al-marjan-island">Al Marjan Island apartments and prices</a>.`],
+  ["What is a branded residence?", `A home managed under a hotel or hospitality brand, such as Nobu or Marriott, often with access to hotel-style services. You buy and own the apartment itself; the brand&rsquo;s terms and the service charges are set out in the developer&rsquo;s SPA and the building&rsquo;s management terms.`],
+  ["What payment plans do branded residences in Ras Al Khaimah offer?", `On the ${n(total)} branded projects we list, plans run ${planRange}: ${plans.map((pl) => `${listPhrase(onPlan(pl).map((p) => esc(p.name)))} ${onPlan(pl).length > 1 ? "are" : "is"} on ${pl}`).join("; ")}. The first share is paid during construction and the rest on or after handover; handovers run ${esc(handoverRange)}. Every plan in dirhams: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`],
+  ["Can foreigners buy branded residences in Ras Al Khaimah?", `Yes. ${esc(AREA_NAME)}, where all ${n(total)} branded projects we list are, is a designated freehold area, so foreigners and expats, living in the UAE or overseas, can own a branded home there outright, on a title deed. You don&rsquo;t need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+];
+if (faq.length < 5 || faq.length > 6) throw new Error(`branded page: FAQ should have 5-6 questions, has ${faq.length}`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DATE-->", PUBLISHED_TXT)
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:COMPARE_LEDE-->", compareLede)
+  .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
+  .replace("<!--RFR:COMPARE_NOTE-->", compareNote)
+  .replace("<!--RFR:POOL_TEXT-->", poolText)
+  .replace("<!--RFR:NOTES-->", notes)
+  .replace("<!--RFR:SALE_LEDE-->", saleLede)
+  .replace("<!--RFR:SALE_ROWS-->", saleRows)
+  .replace("<!--RFR:WHERE_LEDE-->", whereLede)
+  .replace("<!--RFR:BEACH_TEXT-->", beachText)
+  .replace("<!--RFR:FOREIGN_LEDE-->", foreignLede)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+
+// ---- Guards on the rendered page ---------------------------------------------
+const plain = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/\s+/g, " ");
+if (mainHtml.includes("<!--RFR:")) throw new Error("branded page: placeholder not replaced");
+if (!plain(mainHtml).includes(H1)) throw new Error("branded page: H1 in the HTML does not match H1");
+// "studio" only as a unit type in the table's unit-types cells, never next to a price.
+if (/studio/i.test(mainHtml.replace(/<td class="mix">[^<]*<\/td>/g, ""))) throw new Error("branded page: the word studio appears outside the unit-types column");
+// Wynn: only the site's existing Al Marjan Island sentence, once.
+const wynn = mainHtml.match(/wynn/gi) || [];
+if (wynn.length !== 1 || !mainHtml.includes("where the Wynn resort is due to open in 2027")) throw new Error("branded page: Wynn may appear only in the existing Al Marjan Island sentence");
+if (/golden visa/i.test(mainHtml)) throw new Error("branded page: no Golden Visa lines on this page (decision pending)");
+for (const p of projects) if (!mainHtml.includes(`href="${projectHref(p.slug)}"`)) throw new Error(`branded page: ${p.name} is not linked`);
+for (const l of sale) {
+  if (!mainHtml.includes(`href="/listings#${l.slug}"`)) throw new Error(`branded page: listing ${l.slug} is not linked`);
+  if (!mainHtml.includes(`data-aed="${l.price}">${aed(l.price)}<`)) throw new Error(`branded page: listing ${l.slug} price not shown`);
+}
+for (const href of ["/al-marjan-island", "/off-plan-payment-plans-ras-al-khaimah", "/beachfront-property-ras-al-khaimah", "/how-to-buy-property-in-ras-al-khaimah", "/can-foreigners-buy-property-in-ras-al-khaimah", "/off-plan"])
+  if (!mainHtml.includes(`href="${href}"`)) throw new Error(`branded page: no link to ${href}`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("branded page: FAQPage does not match the visible FAQ");
+const itemList = projectPagesItemList(mainHtml, {
+  id: `${PAGE}#itemlist`,
+  name: "Branded residences in Ras Al Khaimah",
+  url: PAGE,
+  pages: byPrice.map((p) => ({ name: p.name, path: projectHref(p.slug) })),
+});
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Off-plan projects","item":`${SITE}/off-plan`},{"@type":"ListItem","position":3,"name":"Branded residences in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"about":{"@type":"Place","name":`${AREA_NAME}, Ras Al Khaimah`,"url":`${SITE}/al-marjan-island`},"mainEntity":{"@id":`${PAGE}#itemlist`}}]},
+  itemList,
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="branded-residences-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

@@ -45,6 +45,18 @@ export const PROJECT_PAGE_KEYS = GENERATED.map((p) => PROJECT_PAGES[p.slug].slic
 
 export const projectHref = (slug) => PROJECT_PAGES[slug];
 
+// Branded residences: data.js has no brand field, so this is the list the
+// site already states. /al-marjan-island says "Most of Ras Al Khaimah's
+// branded residences are being built here, including Address, Nobu, JW
+// Marriott, Nikki Beach and W", each linked to its project page; the brand
+// names below are worded exactly as there (the build of
+// /branded-residences-ras-al-khaimah checks that). Do not add a project here
+// unless the site's own copy calls it branded.
+export const BRANDED = { address: "Address", nobu: "Nobu", jw: "JW Marriott", nikki: "Nikki Beach", w: "W" };
+export const BRANDED_PATH = "/branded-residences-ras-al-khaimah";
+export const BRANDED_LINKED = "2026-12-02"; // the day the branded project pages started linking BRANDED_PATH
+for (const slug of Object.keys(BRANDED)) if (!PROJECT_PAGES[slug]) throw new Error(`project-pages: branded project "${slug}" has no page`);
+
 const AREA = "Al Marjan Island";
 const P = R.projects;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -146,6 +158,12 @@ export function buildProjectPage(slug) {
   const name = esc(p.name);
   const nm = p.name;
   const plan = planOf(p);
+  const isBranded = Boolean(BRANDED[slug]);
+  const MODIFIED = isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED;
+  const brandedCount = Object.keys(BRANDED).length;
+  const brandedPara = isBranded
+    ? `          <p>${name} is one of the ${NUM[brandedCount] || brandedCount} branded residences RFR lists in Ras Al Khaimah, all on ${AREA}. Compare their brands, prices, plans and handovers side by side: <a href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.</p>\n`
+    : "";
   const [during, after] = plan.split("/").map(Number);
   if (!(during + after === 100)) throw new Error(`project-pages: plan "${p.plan}" for ${slug} does not add up to 100`);
   const fromSpan = price(p.from, p.fromTxt);
@@ -249,7 +267,7 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
     <div class="wrap">
       <div class="guide-head rv">
         <div><p class="kicker">( ${name} )</p><h1 class="title sm" id="pp-t">${name}, <em>Ras Al Khaimah.</em></h1></div>
-        <p class="lede">By the <a class="ulink" href="/about#team">RFR Advisory team</a> &middot; Updated ${longDate(PROJECT_PAGES_MODIFIED)}. What ${name} is, who is building it, what it costs, the payment plan and the handover date.</p>
+        <p class="lede">By the <a class="ulink" href="/about#team">RFR Advisory team</a> &middot; Updated ${longDate(MODIFIED)}. What ${name} is, who is building it, what it costs, the payment plan and the handover date.</p>
       </div>
       <div class="ans-grid rv">
         <div class="ans ans-wide" id="in-short">
@@ -295,7 +313,7 @@ ${unitRow}              <tr><th scope="row">Drive times from ${AREA}</th><td>Al 
           <h2>Who is the developer of ${name}?</h2>
           <p>${esc(p.dev)}. ${esc(p.note)}${sameDev.length ? ` ${esc(p.dev)} is also building ${listNames(sameDev.map((x) => nameLink(x)))}.` : ""}</p>
           <p>With any off-plan purchase, check the developer&rsquo;s track record, the payment plan and the exact plot before you sign. We <a href="/services#investment">do that with you</a>.</p>
-        </div>
+${brandedPara}        </div>
 ${unitSection}      </div>
       <p class="ans-note rv">General information, not a valuation, legal or financial advice, and not a recommendation to buy. Facts are from RFR&rsquo;s current off-plan book; ask us to confirm price, availability and the payment schedule for any unit before you commit. Can you own here as a foreigner? <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">Can foreigners buy property in Ras Al Khaimah?</a></p>
     </div>
@@ -405,7 +423,7 @@ ${faq.map(([q, a]) => faqItem(q, a)).join("\n")}
   if (!mainHtml.includes(`data-aed="${p.from}">${esc(p.fromTxt)}<`)) throw new Error(`project-pages: ${slug} starting price not shown`);
   for (const l of units) if (!mainHtml.includes(`data-aed="${l.price}">${aed(l.price)}<`)) throw new Error(`project-pages: listing ${l.slug} price not shown`);
   if (/Wynn|registration fee|\(studio\)/.test(mainHtml)) throw new Error(`project-pages: ${slug} page mentions Wynn, fees or the area studio line`);
-  for (const href of ["/off-plan", "/al-marjan-island", "/ras-al-khaimah-property-prices", "#contact"])
+  for (const href of ["/off-plan", "/al-marjan-island", "/ras-al-khaimah-property-prices", "#contact", ...(isBranded ? [BRANDED_PATH] : [])])
     if (!mainHtml.includes(`href="${href}"`)) throw new Error(`project-pages: ${slug} page has no link to ${href}`);
   const answerSentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/);
   if (answerSentences.length !== 2) throw new Error(`project-pages: ${slug} short answer is ${answerSentences.length} sentences, needs 2`);
@@ -424,7 +442,7 @@ ${faq.map(([q, a]) => faqItem(q, a)).join("\n")}
   const ldJson = {"@context":"https://schema.org","@graph":[
     ...ORG_WEBSITE,
     {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Off-Plan","item":`${SITE}/off-plan`},{"@type":"ListItem","position":3,"name":nm,"item":PAGE}]},
-    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1_TEXT,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/${IMG}`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"description":DESCRIPTION,"datePublished":PROJECT_PAGES_PUBLISHED,"dateModified":PROJECT_PAGES_MODIFIED,"mainEntity":{"@id":`${PAGE}#place`}},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1_TEXT,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/${IMG}`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"description":DESCRIPTION,"datePublished":PROJECT_PAGES_PUBLISHED,"dateModified":MODIFIED,"mainEntity":{"@id":`${PAGE}#place`}},
     {"@type":["Place","Residence"],"@id":`${PAGE}#place`,"name":nm,"alternateName":[`${nm} Ras Al Khaimah`,`${nm} Al Marjan Island`],"description":shortAnswer.replace(/<[^>]+>/g, "").replace(/&ndash;/g, "–").replace(/&amp;/g, "&").split(/(?<=\.)\s+(?=[A-Z])/)[0],"url":PAGE,"image":`${SITE}/${IMG}`,"address":{"@type":"PostalAddress","addressLocality":AREA,"addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"containedInPlace":{"@type":"Place","name":AREA,"url":`${SITE}/al-marjan-island`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}},"additionalProperty":props},
   ]};
 

@@ -128,6 +128,24 @@ export function offPlanItemList(html, hasImage = projectImageExists) {
   };
 }
 
+// Hub pages (/branded-residences-ras-al-khaimah): an ItemList of the project
+// pages the hub links, in the order shown. A project is only included if a
+// link to its page is in the HTML. Items are the projects' own pages (no
+// Product or offer nodes, so no price is claimed here).
+export function projectPagesItemList(html, { id, name, url, pages }) {
+  const items = pages.filter((pg) => html.includes(`href="${pg.path}"`));
+  if (items.length !== pages.length) throw new Error(`seo: ${url} does not link every project in its ItemList`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "@id": id,
+    name,
+    url,
+    numberOfItems: items.length,
+    itemListElement: items.map((pg, i) => ({ "@type": "ListItem", position: i + 1, name: pg.name, url: `${SITE}${pg.path}` })),
+  };
+}
+
 // /areas: one Place per area section on the page. Description is the first
 // sentence of the visible "Living in ..." answer.
 export function areasPlaces(html) {
