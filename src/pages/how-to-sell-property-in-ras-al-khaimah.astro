@@ -1,0 +1,85 @@
+---
+// "How to sell property in Ras Al Khaimah" answer page (3 Dec 2026). Copy lives
+// in ../how-to-sell-property-in-ras-al-khaimah-main.html and only restates what
+// the site already publishes in the /buy-sell-lease selling guide, fee table and
+// resale documents list (steps, 48-hour free review, 2% + VAT agency fee, the
+// seller's 2% registration fee, AED 200 issuance fees, no capital gains tax,
+// management from 5%). Rents and yields are rendered here from data.js
+// (areas[].rent / yield) at build time, never hand-typed in the partial.
+// No sale-price claims, timelines or market forecasts.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../how-to-sell-property-in-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/how-to-sell-property-in-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "How to Sell Property in Ras Al Khaimah: Steps & Fees | RFR";
+const H1 = "How to sell property in Ras Al Khaimah, step by step";
+const DESCRIPTION = "How to sell property in Ras Al Khaimah: free review, pricing, viewings and the transfer, the seller's 2% fee, agency commission, documents, and sell or let.";
+const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
+const PUBLISHED = "2026-12-03";
+const MODIFIED = "2026-12-03";
+if (TITLE.length > 65) throw new Error(`how-to-sell: title is ${TITLE.length} chars`);
+if (DESCRIPTION.length > 160) throw new Error(`how-to-sell: meta description is ${DESCRIPTION.length} chars`);
+
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`how-to-sell: no area page for ${a.slug}`);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/(\d)–(\d)/g, "$1&ndash;$2");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const yNums = (a) => (a.yield.match(/[\d.]+/g) || []).map(Number);
+if (R.areas.some((a) => yNums(a).length !== 2)) throw new Error("how-to-sell: unexpected yield format in data.js");
+const yRange = (a) => `${yNums(a)[0]}&ndash;${yNums(a)[1]}%`;
+const byYield = [...R.areas].sort((x, y) => yNums(y)[1] - yNums(x)[1] || yNums(y)[0] - yNums(x)[0]);
+const yieldLo = Math.min(...R.areas.map((a) => yNums(a)[0]));
+const yieldHi = Math.max(...R.areas.map((a) => yNums(a)[1]));
+
+const shortAnswer = `To sell property in Ras Al Khaimah, start with a valuation, set an asking price from recent sales, take viewings and offers, then transfer at RAK Municipality, with the developer&rsquo;s no-objection certificate in freehold areas. The seller pays a 2% registration fee plus agency commission (RFR&rsquo;s is 2% + VAT). There is no capital gains tax on UAE property.`;
+const saWords = shortAnswer.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "'").split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 60) throw new Error(`how-to-sell: short answer is ${saWords} words`);
+
+const holdText = `If you hold and let instead, indicative gross yields across the four areas we cover run from ${yieldLo}% to ${yieldHi}%, highest in ${listPhrase(byYield.slice(0, 2).map((a) => `${areaLink(a)} (${yRange(a)})`))}.`;
+const areaRows = byYield
+  .map((a) => `              <tr><th scope="row">${areaLink(a)}</th><td>${nd(a.rent)}</td><td>${nd(a.yield)}</td></tr>`)
+  .join("\n");
+
+const faq = [
+  ["How do I sell my property in Ras Al Khaimah?", `In four steps: a free review of sale value and achievable rent (back within 48 hours), an asking price based on recent sales with photos and a listing, viewings and offers, then the transfer at RAK Municipality, with a no-objection certificate (NOC) from the developer in freehold areas. See <a class="ulink" href="#steps">the four steps of a sale</a>.`],
+  ["What are the fees for selling property in Ras Al Khaimah?", `The seller pays a registration fee of 2% of market value, plus agency commission, which is agreed with the agent and not set by the authorities; RFR&rsquo;s is 2% + VAT on sale, in writing up front. The buyer pays their own 2% registration fee and AED 200 each for plan issuance and the title deed.`],
+  ["Is there capital gains tax when you sell property in Ras Al Khaimah?", `There is no income tax or capital gains tax on property in the UAE; the registration fees still apply. This is general information, not tax advice.`],
+  ["What documents do I need to sell property in Ras Al Khaimah?", `For a resale: the seller&rsquo;s original title deed, Emirates ID or passport, a no-objection certificate (NOC) from the developer for freehold areas, and a power of attorney if an agent acts for either party.`],
+  ["Should I sell or rent out my property in Ras Al Khaimah?", `Start with both numbers. RFR&rsquo;s free review gives the sale value, the achievable rent and honest advice on whether to sell, hold or re-let, with no need to list with us. If you hold, we let and manage from 5% of the annual rent; indicative gross yields by area run from ${yieldLo}% to ${yieldHi}% (<a class="ulink" href="/rental-yield-ras-al-khaimah">rental yields in Ras Al Khaimah</a>).`],
+  ["How much does RFR charge to sell a property?", `2% + VAT on sale, in writing up front. The review before you decide is free, and the same advisor stays with you from review to transfer.`],
+];
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq
+  .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
+  .join("\n");
+
+if (/\d+(?:\.\d+)?\s*%\s*gross|AED\s*[\d,.]+\s*[KM]\b/i.test(rawHtml)) throw new Error("how-to-sell: a yield or AED price is hand-typed in the HTML partial; render it from data.js");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:HOLD_TEXT-->", holdText)
+  .replace("<!--RFR:AREA_ROWS-->", areaRows)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("how-to-sell: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("how-to-sell: H1 in the HTML does not match H1");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Buy, sell or lease property in Ras Al Khaimah","item":`${SITE}/buy-sell-lease`},{"@type":"ListItem","position":3,"name":"How to sell property in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Selling property in Ras Al Khaimah: the steps, the seller's costs, the documents for a resale, and selling versus letting"}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+];
+---
+<BaseLayout page="how-to-sell-property-in-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
