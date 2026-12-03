@@ -8,7 +8,7 @@
 //
 // Wynn: only what the site already says. "Wynn Al Marjan Island is scheduled
 // to open in 2027" (/market, /al-marjan-island), "nobody knows yet what prices
-// or rents will do once Wynn opens", the Q4 2026 "tenanted for a full year
+// or rents will do once Wynn opens", the Q4 2026 "tenanted before the scheduled 2027 Wynn opening
 // before Wynn opens" line (/market ch. 03) and the "competing for tenants at
 // the same time" line (/manta-bay). Each is checked below against the page it
 // comes from. No distances, walking times, room counts, casino, investment
@@ -146,7 +146,7 @@ const tableNote = `Starting prices run from ${aed(pLow.from)} (${projLink(pLow, 
 // ---- Section 02: before Wynn opens -------------------------------------------------
 const group = (arr) => listPhrase(arr.map((p) => `${projLink(p, "ulink")} (${esc(p.handover)})`));
 const beforeLede = `Of the ${n(total)} launches we list, ${n(before.length)} hand over before Wynn&rsquo;s scheduled ${WYNN_YEAR} opening: ${group(before)}.${sameYear.length ? ` ${group(sameYear)} hand${sameYear.length === 1 ? "s" : ""} over in ${WYNN_YEAR}, the year Wynn is scheduled to open.` : ""}${after.length ? ` The other ${n(after.length)} hand over after it.` : ""}`;
-const TENANTED = beforeH ? `a unit handing over in ${beforeH} can be tenanted for a full year before Wynn opens` : null;
+const TENANTED = beforeH ? `a unit handing over in ${beforeH} can be tenanted before the scheduled 2027 Wynn opening` : null;
 if (TENANTED && !marketHtml.includes(TENANTED)) throw new Error(`near-wynn: /market no longer says "${TENANTED}"`);
 const longPlan = projects.filter((p) => planOf(p) === "60/40" && p.handover === "Q4 2028");
 const LONG_PLAN = "a 60/40 plan on a Q4 2028 handover means most of your capital stays with you until the resort is already open";
