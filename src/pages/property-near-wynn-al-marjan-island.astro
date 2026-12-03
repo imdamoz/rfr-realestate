@@ -1,0 +1,234 @@
+---
+// "Property near Wynn Al Marjan Island" answer page (3 Dec 2026), also for
+// "wynn ras al khaimah real estate" and "Wynn Al Marjan Island apartments for
+// sale". Copy lives in ../property-near-wynn-al-marjan-island-main.html.
+// Every project, developer, price, plan, handover, rent, yield and listing is
+// rendered here from data.js at build time, so it cannot drift from /off-plan,
+// /al-marjan-island and /rental-yield-ras-al-khaimah.
+//
+// Wynn: only what the site already says. "Wynn Al Marjan Island is scheduled
+// to open in 2027" (/market, /al-marjan-island), "nobody knows yet what prices
+// or rents will do once Wynn opens", the Q4 2026 "tenanted for a full year
+// before Wynn opens" line (/market ch. 03) and the "competing for tenants at
+// the same time" line (/manta-bay). Each is checked below against the page it
+// comes from. No distances, walking times, room counts, casino, investment
+// amounts, other dates or forecasts; a guard fails the build if any appear.
+// The CBRE/ValuStrat lines, the risks paragraph and the what-to-check list
+// are quoted verbatim from /market (checked below), with the same source line.
+// RFR is independent and does not sell Wynn's own resort; the page says so.
+// The FAQ is rendered into the page and FAQPage JSON-LD is built from that
+// rendered HTML (faqFromHtml), so the two are identical.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../property-near-wynn-al-marjan-island-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref, ORG_WEBSITE } from "../project-pages.js";
+import { handoverKey } from "../payment-plans.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/property-near-wynn-al-marjan-island";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Property Near Wynn Al Marjan Island: Prices 2026 | RFR";
+const H1 = "Buying property near Wynn Al Marjan Island";
+const IMAGE = `${SITE}/media/rak/rak-wynn-sunset.jpg`;
+const PUBLISHED = "2026-12-03";
+const MODIFIED = "2026-12-03";
+const PUBLISHED_TXT = "3 December 2026";
+const WYNN_YEAR = 2027;
+if (TITLE.length > 60) throw new Error(`near-wynn: title is ${TITLE.length} chars`);
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const marketHtml = read("src/market-main.html");
+const marjanHtml = read("src/al-marjan-island-main.html");
+const mantaHtml = read("src/manta-bay-main.html");
+
+// ---- Guard: Wynn wording is the site's own -------------------------------------
+const WYNN_OPEN = `Wynn Al Marjan Island is scheduled to open in ${WYNN_YEAR}`;
+for (const [f, html] of [["/market", marketHtml], ["/al-marjan-island", marjanHtml]])
+  if (!html.includes(WYNN_OPEN)) throw new Error(`near-wynn: ${f} no longer says "${WYNN_OPEN}"; re-check this page`);
+if (!/nobody knows yet what prices or rents will do once Wynn opens/.test(marjanHtml)) throw new Error("near-wynn: /al-marjan-island no longer carries the 'nobody knows' caveat");
+if (!/nobody knows yet what Wynn will do to prices/.test(marketHtml)) throw new Error("near-wynn: /market no longer carries the 'nobody knows' caveat");
+if (!/so new homes will be competing for tenants at the same time/.test(mantaHtml)) throw new Error("near-wynn: /manta-bay no longer carries the 'competing for tenants' line");
+
+// ---- Guard: quoted risk/data/check blocks match /market verbatim ----------------
+const quoted = [];
+for (const id of ["published-2026-data", "what-to-check"]) {
+  const block = (rawHtml.match(new RegExp(`<div class="ans[^"]*" id="${id}">([\\s\\S]*?)</div>`)) || [])[1];
+  if (!block) throw new Error(`near-wynn: #${id} missing from the partial`);
+  for (const m of block.matchAll(/<(li|p)>([\s\S]*?)<\/\1>/g)) {
+    if (m[1] === "p" && /<a /.test(m[2])) continue; // our own link lines
+    if (!marketHtml.includes(m[2])) throw new Error(`near-wynn: "${m[2].slice(0, 60)}..." is not on /market word for word`);
+    quoted.push(m[2]);
+  }
+}
+const RISKS = "Slower price growth than earlier in 2026, a large supply pipeline (more than 34,000 units expected between 2026 and 2030, per CBRE), handover dates that can slip, service charges that vary by building, and rental demand around the new resort that is not yet known.";
+if (!marketHtml.includes(RISKS) || !rawHtml.includes(RISKS)) throw new Error("near-wynn: the risks paragraph no longer matches /market");
+quoted.push(RISKS);
+const SOURCES = "Sources: CBRE Middle East, Ras Al Khaimah Real Estate Market Review &ndash; H1 2026 (published 21 September 2026); ValuStrat Price Index Q2 2026, as reported on 4 August 2026; Ras Al Khaimah Municipality, Lands &amp; Properties Sector, published service information (freehold areas and fees)";
+if (!marketHtml.includes(SOURCES) || !rawHtml.includes(SOURCES)) throw new Error("near-wynn: the source line no longer matches /market");
+quoted.push(SOURCES);
+
+// ---- Guard: no hand-typed figures or project names elsewhere in the partial -----
+let own = rawHtml;
+for (const q of quoted) own = own.split(q).join("");
+const handTyped = [
+  [/\b\d{2}\s?\/\s?\d{2}\b/, "a plan split"],
+  [/\b(?:Q[1-4]|Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s20\d\d\b/, "a handover date"],
+  [/AED\s?(?!200\b)\d[\d,.]*\s?[MK]?/, "an AED amount"],
+  [/\d+(?:\.\d+)?\s*%/, "a percentage"],
+];
+for (const [re, what] of handTyped) {
+  const m = own.match(re);
+  if (m) throw new Error(`near-wynn: ${what} ("${m[0]}") is hand-typed in the HTML partial; render it from data.js`);
+}
+for (const p of R.projects) if (rawHtml.includes(p.name)) throw new Error(`near-wynn: project name "${p.name}" is hand-typed in the HTML partial`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const num = (v) => Number(v).toLocaleString("en-US");
+const aed = (v) => `AED ${num(v)}`;
+const price = (v, txt) => `<span class="price" data-aed="${v}">${esc(txt ?? aed(v))}</span>`;
+const nd = (s) => esc(s).replace(/(\d)–(\d)/g, "$1&ndash;$2");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const n = (k) => NUM[k] ?? String(k);
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const planOf = (x) => String(x.plan).replace(/\s*\/\s*/, "/");
+const projLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
+const plain = (s) => s.replace(/~/g, "about ").replace(/ · /g, "; ").replace(/ \/ yr/g, " a year");
+const marjan = R.areas.find((a) => a.slug === "al-marjan-island");
+if (!marjan) throw new Error("near-wynn: Al Marjan Island missing from data.js");
+const AREA = esc(marjan.name);
+
+// ---- Projects (every launch in data.js is on Al Marjan Island, as /off-plan states)
+const projects = [...R.projects].sort((a, b) => handoverKey(a.handover) - handoverKey(b.handover) || a.from - b.from || a.name.localeCompare(b.name));
+for (const p of projects) for (const k of ["name", "dev", "from", "fromTxt", "plan", "handover"]) if (p[k] == null || p[k] === "") throw new Error(`near-wynn: project ${p.slug} has no ${k}`);
+const total = projects.length;
+const byPrice = [...projects].sort((a, b) => a.from - b.from || a.name.localeCompare(b.name));
+const pLow = byPrice[0], pHigh = byPrice[byPrice.length - 1];
+const firstH = projects[0].handover, lastH = projects[projects.length - 1].handover;
+const hYear = (p) => Number(String(p.handover).match(/(\d{4})$/)[1]);
+const before = projects.filter((p) => hYear(p) < WYNN_YEAR);
+const sameYear = projects.filter((p) => hYear(p) === WYNN_YEAR);
+const after = projects.filter((p) => hYear(p) > WYNN_YEAR);
+if (!before.length) throw new Error("near-wynn: no launch hands over before the Wynn year; rewrite section 02");
+const beforeHs = [...new Set(before.map((p) => p.handover))];
+const beforeH = beforeHs.length === 1 ? beforeHs[0] : null;
+const wynnCol = (p) => (hYear(p) < WYNN_YEAR ? `Yes, ${esc(p.handover)}` : hYear(p) === WYNN_YEAR ? `Same year (${WYNN_YEAR})` : "No, after");
+
+const yNums = (marjan.yield.match(/[\d.]+/g) || []).map(Number);
+if (yNums.length !== 2) throw new Error("near-wynn: unexpected yield format in data.js");
+const yRange = `${yNums[0]}&ndash;${yNums[1]}%`;
+
+// Homes RFR lists for sale and to rent on the island.
+const sale = R.listings.filter((l) => l.area === "al-marjan-island" && l.cat === "buy" && l.price != null).sort((a, b) => a.price - b.price);
+const rentals = R.listings.filter((l) => l.area === "al-marjan-island" && l.cat === "rent" && l.price != null).sort((a, b) => a.price - b.price);
+if (!rentals.length) throw new Error("near-wynn: no Al Marjan Island rentals in data.js; rewrite section 03");
+const saleRange = sale.length ? (sale[0].price === sale[sale.length - 1].price ? aed(sale[0].price) : `${aed(sale[0].price)} to ${aed(sale[sale.length - 1].price)}`) : "";
+
+// ---- Short answer (40-60 words) ----------------------------------------------
+const shortAnswer = `${WYNN_OPEN}. The nearest homes for sale are the ${n(total)} off-plan launches RFR lists on the same islands, from ${price(pLow.from, aed(pLow.from))} to ${price(pHigh.from, aed(pHigh.from))}, handing over ${esc(firstH)} to ${esc(lastH)}. Indicative gross yields on ${AREA} are ${yRange}. Nobody knows yet what Wynn will do to prices.`;
+const words = (html) => html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, "-").split(/\s+/).filter(Boolean).length;
+const saWords = words(shortAnswer);
+if (saWords < 40 || saWords > 60) throw new Error(`near-wynn: short answer is ${saWords} words; keep it 40-60`);
+const saPlain = shortAnswer.replace(/<[^>]+>/g, "").replace(/&ndash;/g, "–").replace(/&amp;/g, "&");
+for (const f of ["public/llms.txt", "public/llms-full.txt"])
+  if (!read(f).includes(saPlain)) throw new Error(`near-wynn: ${f} does not quote the current short answer; update its lines: ${saPlain}`);
+
+// ---- Section 01: table -----------------------------------------------------------
+const tableLede = `All ${n(total)} off-plan launches RFR lists on ${AREA}, the same islands where the Wynn resort is being built, with developer, starting price, handover and payment plan. Each project name opens its own page.`;
+const projectRows = projects
+  .map((p) => `              <tr><th scope="row">${projLink(p)}</th><td>${esc(p.dev)}</td><td>${price(p.from, p.fromTxt)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td><td>${wynnCol(p)}</td></tr>`)
+  .join("\n");
+const tableNote = `Starting prices run from ${aed(pLow.from)} (${projLink(pLow, "ulink")}) to ${aed(pHigh.from)} (${projLink(pHigh, "ulink")}); handovers run ${esc(firstH)} to ${esc(lastH)}. &ldquo;Before Wynn opens&rdquo; compares each handover with the scheduled ${WYNN_YEAR} opening; no month for the opening is published on our site.${sale.length ? ` We also list ${n(sale.length)} homes for sale in these launches, from ${saleRange}: see <a href="/al-marjan-island#apartments-for-sale">Al Marjan Island apartments for sale</a>.` : ""}`;
+
+// ---- Section 02: before Wynn opens -------------------------------------------------
+const group = (arr) => listPhrase(arr.map((p) => `${projLink(p, "ulink")} (${esc(p.handover)})`));
+const beforeLede = `Of the ${n(total)} launches we list, ${n(before.length)} hand over before Wynn&rsquo;s scheduled ${WYNN_YEAR} opening: ${group(before)}.${sameYear.length ? ` ${group(sameYear)} hand${sameYear.length === 1 ? "s" : ""} over in ${WYNN_YEAR}, the year Wynn is scheduled to open.` : ""}${after.length ? ` The other ${n(after.length)} hand over after it.` : ""}`;
+const TENANTED = beforeH ? `a unit handing over in ${beforeH} can be tenanted for a full year before Wynn opens` : null;
+if (TENANTED && !marketHtml.includes(TENANTED)) throw new Error(`near-wynn: /market no longer says "${TENANTED}"`);
+const longPlan = projects.filter((p) => planOf(p) === "60/40" && p.handover === "Q4 2028");
+const LONG_PLAN = "a 60/40 plan on a Q4 2028 handover means most of your capital stays with you until the resort is already open";
+if (longPlan.length && !marketHtml.includes(LONG_PLAN)) throw new Error("near-wynn: /market no longer carries the 60/40 plan line");
+const beforePoints = [
+  `An off-plan home earns no rent until handover.${TENANTED ? ` For owners: ${TENANTED}. That is the window the earliest buyers are playing for.` : ""}`,
+  `${listPhrase(before.map((p) => esc(p.name)))} hand over in the same ${beforeH ? "quarter" : "year"}, so new homes will be competing for tenants at the same time, and nobody knows yet how quickly they will let or what prices and rents will do once Wynn opens. Watch how quickly they let, and at what furnished premium. That is the first real data the island will produce.`,
+  ...(longPlan.length ? [`Buying a later launch instead? On ${listPhrase(longPlan.map((p) => projLink(p, "ulink")))}, ${LONG_PLAN}.`] : []),
+].map((t) => `            <li>${t}</li>`).join("\n");
+
+// ---- Section 03: rents and yields --------------------------------------------------
+const rentLede = `Indicative gross yields on ${AREA} are ${yRange}. Indicative rents: ${nd(plain(marjan.rent))}. Those are area ranges before costs, not figures for a unit.`;
+const sizeTxt = (l) => [l.beds ? `${l.beds} bed` : null, l.baths ? `${l.baths} bath` : null, l.sqft ? `${num(l.sqft)} sq ft` : null].filter(Boolean).join(" &middot; ");
+const rentalRows = rentals
+  .map((l) => `              <tr><th scope="row"><a href="/listings#${esc(l.slug)}">${esc(l.title)}</a></th><td>${sizeTxt(l)}</td><td>${num(l.price)}</td><td>${esc(l.status)}</td></tr>`)
+  .join("\n");
+const DEEPEST = "remains the deepest rental market in the Emirate and the natural home for the resort workforce";
+if (!marketHtml.includes(DEEPEST)) throw new Error("near-wynn: /market no longer carries the Al Hamra Village rental line");
+const rentNote = `${cap(n(rentals.length))} home${rentals.length === 1 ? "" : "s"} we list to rent on the island ask${rentals.length === 1 ? "s" : ""} ${rentals.length === 1 ? aed(rentals[0].price) : `${aed(rentals[0].price)} to ${aed(rentals[rentals.length - 1].price)}`} a year. Off the island, <a href="/al-hamra-village">Al Hamra Village</a> ${DEEPEST}.`;
+
+// ---- Meta description ----------------------------------------------------------------
+const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v / 1e3).toFixed(0)}K`);
+const DESCRIPTION = `Property near Wynn Al Marjan Island: ${total} launches on the island from ${aedShort(pLow.from)} to ${aedShort(pHigh.from)}, which hand over before Wynn opens, rents, yields and risks.`;
+if (DESCRIPTION.length > 160) throw new Error(`near-wynn: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ (6) ---------------------------------------------------------------------------
+const faq = [
+  ["When does Wynn Al Marjan Island open?", `${WYNN_OPEN}. Almost every current launch on the island is priced against that date. RFR is an independent agency and does not sell Wynn&rsquo;s own resort; it lists other developers&rsquo; homes on ${AREA}.`],
+  ["Can I buy property near Wynn Al Marjan Island?", `Yes. RFR lists ${n(total)} off-plan launches on ${AREA}, the same islands where the Wynn resort is being built: ${listPhrase(byPrice.map((p) => projLink(p, "ulink")))}. They are compared <a href="#launches-near-wynn">above</a>. RFR does not sell Wynn&rsquo;s own resort.`],
+  ["How much are apartments near Wynn Al Marjan Island?", `Starting prices on the ${n(total)} launches we list on ${AREA} run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}).${sale.length ? ` The ${n(sale.length)} homes we list for sale there cost ${saleRange}.` : ""} Prices are indicative, not a valuation; floor, view and the payment plan move the final figure.`],
+  ["Which projects near Wynn hand over before it opens?", `${listPhrase(before.map((p) => `${esc(p.name)} (${esc(p.handover)})`))} hand over before Wynn&rsquo;s scheduled ${WYNN_YEAR} opening.${sameYear.length ? ` ${listPhrase(sameYear.map((p) => `${esc(p.name)} (${esc(p.handover)})`))} hand${sameYear.length === 1 ? "s" : ""} over in ${WYNN_YEAR}.` : ""}${after.length ? ` The other ${n(after.length)} hand over after it.` : ""} New homes handing over in the same quarter will be competing for tenants at the same time.`],
+  ["Will Wynn raise property prices on Al Marjan Island?", `Nobody knows yet what prices or rents will do once Wynn opens, and RFR makes no forecast. CBRE reported Al Marjan Island apartment values up 23.1% year on year in H1 2026, but CBRE also says pricing and absorption moderated after the end of February 2026. Past price changes are not a forecast. More in our <a class="ulink" href="/market">market note</a>.`],
+  ["Can foreigners buy property near Wynn Al Marjan Island?", `Yes. ${AREA} is a designated freehold area, so foreigners and expats, living in the UAE or overseas, can own a home there outright, on a title deed. You don&rsquo;t need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+];
+if (faq.length < 5 || faq.length > 6) throw new Error(`near-wynn: FAQ should have 5-6 questions, has ${faq.length}`);
+if (!marjanHtml.includes("CBRE reported apartment values up 23.1% year on year in H1 2026")) throw new Error("near-wynn: /al-marjan-island CBRE figure changed; re-check the FAQ");
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DATE-->", PUBLISHED_TXT)
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:TABLE_LEDE-->", tableLede)
+  .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:TABLE_NOTE-->", tableNote)
+  .replace("<!--RFR:BEFORE_LEDE-->", beforeLede)
+  .replace("<!--RFR:BEFORE_POINTS-->", beforePoints)
+  .replace("<!--RFR:RENT_LEDE-->", rentLede)
+  .replace("<!--RFR:RENTAL_ROWS-->", rentalRows)
+  .replace("<!--RFR:RENT_NOTE-->", rentNote)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+
+// ---- Guards on the rendered page --------------------------------------------------------
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ");
+if (mainHtml.includes("<!--RFR:")) throw new Error("near-wynn: placeholder not replaced");
+if (!text(mainHtml).includes(H1)) throw new Error("near-wynn: H1 in the HTML does not match H1");
+// No invented Wynn facts: distances, walking times, rooms, casino, money, other dates.
+const banned = text(mainHtml).match(/casino|gaming|\brooms?\b|\bkeys\b|billion|\bkm\b|kilomet|\bminutes?\b|\bmins?\b|walk|metres|meters|\$\s?\d|USD/i);
+if (banned) throw new Error(`near-wynn: "${banned[0]}" on the page; no Wynn facts, distances or amounts beyond the site's own`);
+for (const s of text(mainHtml.replace(/<\/(p|li|h[1-6]|tr|td|th|summary|div)>/g, ". ")).split(/(?<=[.?!])\s+/)) {
+  if (!/wynn/i.test(s)) continue;
+  for (const y of s.match(/\b20\d\d\b/g) || []) if (Number(y) !== WYNN_YEAR && !/hand(s)? over|handover|Q[1-4] 20|Dec 20/i.test(s)) throw new Error(`near-wynn: a Wynn sentence carries the year ${y}: "${s}"`);
+  if (/will (rise|increase|grow|double)|expected to (rise|increase|grow)|forecast to/i.test(s)) throw new Error(`near-wynn: forecast-like Wynn sentence: "${s}"`);
+}
+if (/studio/i.test(mainHtml.replace(/<tr>[\s\S]*?<\/tr>/g, ""))) throw new Error("near-wynn: the word studio appears next to a price");
+for (const p of projects) if (!mainHtml.includes(`href="${projectHref(p.slug)}"`)) throw new Error(`near-wynn: ${p.name} is not linked`);
+for (const l of rentals) if (!mainHtml.includes(`href="/listings#${l.slug}"`)) throw new Error(`near-wynn: rental ${l.slug} is not linked`);
+for (const href of ["/al-marjan-island", "/rental-yield-ras-al-khaimah", "/market", "/off-plan", "/branded-residences-ras-al-khaimah", "/can-foreigners-buy-property-in-ras-al-khaimah"])
+  if (!mainHtml.includes(`href="${href}"`)) throw new Error(`near-wynn: no link to ${href}`);
+if (!/independent agency/.test(mainHtml) || !/does not sell Wynn&rsquo;s own resort/.test(mainHtml)) throw new Error("near-wynn: the independence line is missing");
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("near-wynn: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Al Marjan Island","item":`${SITE}/al-marjan-island`},{"@type":"ListItem","position":3,"name":"Property near Wynn Al Marjan Island","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"about":{"@type":"Place","name":`${marjan.name}, Ras Al Khaimah`,"url":`${SITE}/al-marjan-island`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"The off-plan homes for sale on Al Marjan Island, where Wynn Al Marjan Island is scheduled to open in 2027: prices, handovers, payment plans, rents, yields and risks"}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="property-near-wynn-al-marjan-island" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

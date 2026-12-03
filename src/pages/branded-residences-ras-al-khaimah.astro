@@ -35,8 +35,9 @@ const TITLE = "Branded Residences in Ras Al Khaimah: Projects & Prices | RFR";
 const H1 = "Branded residences in Ras Al Khaimah";
 const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
 const PUBLISHED = "2026-12-02";
-const MODIFIED = "2026-12-02";
+const MODIFIED = "2026-12-03";
 const PUBLISHED_TXT = "2 December 2026";
+const MODIFIED_TXT = "3 December 2026";
 if (PATH !== "/branded-residences-ras-al-khaimah") throw new Error("branded page: BRANDED_PATH does not match this file");
 if (TITLE.length > 65) throw new Error(`branded page: title is ${TITLE.length} chars`);
 
@@ -180,6 +181,7 @@ const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="
 
 const mainHtml = rawHtml
   .replace("<!--RFR:DATE-->", PUBLISHED_TXT)
+  .replace("<!--RFR:UPDATED-->", MODIFIED_TXT)
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
   .replace("<!--RFR:COMPARE_LEDE-->", compareLede)
   .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
@@ -199,8 +201,11 @@ if (mainHtml.includes("<!--RFR:")) throw new Error("branded page: placeholder no
 if (!plain(mainHtml).includes(H1)) throw new Error("branded page: H1 in the HTML does not match H1");
 // "studio" only as a unit type in the table's unit-types cells, never next to a price.
 if (/studio/i.test(mainHtml.replace(/<td class="mix">[^<]*<\/td>/g, ""))) throw new Error("branded page: the word studio appears outside the unit-types column");
-// Wynn: only the site's existing Al Marjan Island sentence, once.
-const wynn = mainHtml.match(/wynn/gi) || [];
+// Wynn: only the site's existing Al Marjan Island sentence, once (plus the
+// link to /property-near-wynn-al-marjan-island, whose anchor names the resort).
+const NEAR_WYNN_LINK = `<a class="ulink" href="/property-near-wynn-al-marjan-island">property near Wynn Al Marjan Island</a>`;
+if (!mainHtml.includes(NEAR_WYNN_LINK)) throw new Error("branded page: no link to /property-near-wynn-al-marjan-island");
+const wynn = mainHtml.split(NEAR_WYNN_LINK).join("").match(/wynn/gi) || [];
 if (wynn.length !== 1 || !mainHtml.includes("where the Wynn resort is due to open in 2027")) throw new Error("branded page: Wynn may appear only in the existing Al Marjan Island sentence");
 if (/golden visa/i.test(mainHtml)) throw new Error("branded page: no Golden Visa lines on this page (decision pending)");
 for (const p of projects) if (!mainHtml.includes(`href="${projectHref(p.slug)}"`)) throw new Error(`branded page: ${p.name} is not linked`);
