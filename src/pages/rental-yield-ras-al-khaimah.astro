@@ -1,0 +1,136 @@
+---
+// "Rental yield Ras Al Khaimah" answer page (3 Dec 2026). Copy lives in
+// ../rental-yield-ras-al-khaimah-main.html. Every yield, rent, price, project
+// and listing figure is rendered here from data.js at build time
+// (areas[].yield / rent / buy, projects[], listings[] with cat "rent"), so it
+// stays identical to /ras-al-khaimah-property-prices, /areas and the area
+// guides. Never hand-type a yield, rent or price into the HTML partial. No
+// growth percentages, forecasts or per-home yields: the homes RFR lists to rent
+// are not the homes it lists for sale, so no listing yield is computed. The
+// worked example is arithmetic on round numbers, labelled as such.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../rental-yield-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref } from "../project-pages.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/rental-yield-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Rental Yield in Ras Al Khaimah 2026: By Area | RFR";
+const H1 = "Rental yields in Ras Al Khaimah, area by area";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-03";
+const MODIFIED = "2026-12-03";
+if (TITLE.length > 65) throw new Error(`rental-yield: title is ${TITLE.length} chars`);
+
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`rental-yield: no area page for ${a.slug}`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const num = (n) => Number(n).toLocaleString("en-US");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const nd = (s) => esc(s).replace(/(\d)–(\d)/g, "$1&ndash;$2");
+const plain = (s) => s.replace(/~/g, "about ").replace(/ · /g, "; ").replace(/ \/ yr/g, " a year");
+
+// Gross yields, from areas[].yield ("7–9% gross (indicative)").
+const yNums = (a) => (a.yield.match(/[\d.]+/g) || []).map(Number);
+if (R.areas.some((a) => yNums(a).length !== 2)) throw new Error("rental-yield: unexpected yield format in data.js");
+const yRange = (a) => `${yNums(a)[0]}&ndash;${yNums(a)[1]}%`;
+const yieldLo = Math.min(...R.areas.map((a) => yNums(a)[0]));
+const yieldHi = Math.max(...R.areas.map((a) => yNums(a)[1]));
+const byYield = [...R.areas].sort((x, y) => yNums(y)[1] - yNums(x)[1] || yNums(y)[0] - yNums(x)[0]);
+const top2 = byYield.slice(0, 2);
+const rest = byYield.slice(2);
+
+const DESCRIPTION = `Rental yields in Ras Al Khaimah: ${yieldLo}–${yieldHi}% gross on RFR's figures. ${byYield[0].name} ${yNums(byYield[0])[0]}–${yNums(byYield[0])[1]}%, ${byYield[1].name} ${yNums(byYield[1])[0]}–${yNums(byYield[1])[1]}%. Rents, costs, net yield.`;
+if (DESCRIPTION.length > 158) throw new Error(`rental-yield: meta description is ${DESCRIPTION.length} chars`);
+
+// Short answer (quotable, 40-60 words).
+const shortAnswer = `On RFR&rsquo;s indicative figures, gross rental yields in Ras Al Khaimah run from ${yieldLo}% to ${yieldHi}%. ${listPhrase(top2.map((a) => `${esc(a.name)} (${yRange(a)})`))} show the highest, ahead of ${listPhrase(rest.map((a) => `${esc(a.name)} (${yRange(a)})`))}. Gross yield is annual rent divided by purchase price, before service charges and management fees, so net yields are lower.`;
+const saWords = shortAnswer.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "-").split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 60) throw new Error(`rental-yield: short answer is ${saWords} words`);
+
+const rankText = `On our indicative figures, ${areaLink(byYield[0])} has the highest gross rental yield of the four areas we cover, at ${yRange(byYield[0])}, followed by ${areaLink(byYield[1])} at ${yRange(byYield[1])}. ${listPhrase(rest.map((a) => `${areaLink(a)} is ${yRange(a)}`))}.`;
+const yieldRows = byYield
+  .map((a) => `              <tr><th scope="row">${areaLink(a)}</th><td>${nd(a.yield)}</td><td>${nd(a.rent)}</td></tr>`)
+  .join("\n");
+
+// Worked example: arithmetic only.
+const EX_PRICE = 1000000, EX_RENT = 70000, EX_COSTS = 15000;
+const exGross = +((EX_RENT / EX_PRICE) * 100).toFixed(1);
+const exNet = +(((EX_RENT - EX_COSTS) / EX_PRICE) * 100).toFixed(1);
+const example = `An illustration of the sum only, not a figure for any home: a home bought for ${aed(EX_PRICE)} and let for ${aed(EX_RENT)} a year has a gross yield of ${exGross}% (${num(EX_RENT)} &divide; ${num(EX_PRICE)}). If its running costs came to ${aed(EX_COSTS)} a year, the net yield would be ${exNet}% ((${num(EX_RENT)} &minus; ${num(EX_COSTS)}) &divide; ${num(EX_PRICE)}). Ask for the real service charge and rents achieved before you run the sum on a unit.`;
+
+// Off-plan projects, earliest handover first.
+const hKey = (h) => {
+  const q = String(h).match(/Q(\d)\s+(\d{4})/);
+  if (q) return Number(q[2]) * 12 + Number(q[1]) * 3;
+  const m = String(h).match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\s+(\d{4})/);
+  if (m) return Number(m[2]) * 12 + ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[1]) + 1;
+  throw new Error(`rental-yield: cannot read handover "${h}"`);
+};
+const projects = [...R.projects].sort((a, b) => hKey(a.handover) - hKey(b.handover) || a.from - b.from || a.name.localeCompare(b.name));
+const firstKey = hKey(projects[0].handover);
+const firstWave = projects.filter((p) => hKey(p.handover) === firstKey);
+const projectName = (p) => `<a href="${projectHref(p.slug)}">${esc(p.name)}</a>`;
+const projectRows = projects
+  .map((p) => `              <tr><th scope="row">${projectName(p)}</th><td>${esc(p.handover)}</td><td>${price(p.from, p.fromTxt)}</td><td>${esc(p.plan)}</td></tr>`)
+  .join("\n");
+const offplanLede = `An off-plan home earns no rent until handover. Of the ${projects.length} launches we list, ${listPhrase(firstWave.map((p) => esc(p.name)))} hand over first, in ${esc(projects[0].handover)}, so new homes there will be competing for tenants at the same time.`;
+
+// Rental listings.
+const rentals = R.listings.filter((l) => l.cat === "rent" && l.price != null).sort((a, b) => a.price - b.price);
+if (!rentals.length) throw new Error("rental-yield: no rental listings in data.js");
+const rentalRows = rentals
+  .map((l) => `              <tr><th scope="row"><a href="/listings#${esc(l.slug)}">${esc(l.title)}</a></th><td>${areaLink(areaBy(l.area))}</td><td>${num(l.price)}</td><td>${esc(l.status)}</td></tr>`)
+  .join("\n");
+const rentLo = rentals[0], rentHi = rentals[rentals.length - 1];
+
+const marjan = areaBy("al-marjan-island");
+const faq = [
+  ["What is the average rental yield in Ras Al Khaimah?", `RFR publishes no single average. On our indicative figures, gross rental yields across the four areas we cover run from ${yieldLo}% to ${yieldHi}%: ${listPhrase(byYield.map((a) => `${esc(a.name)} ${yRange(a)}`))}. Yields are gross, before service charges and management fees, and are not a forecast.`],
+  ["Which area of Ras Al Khaimah has the highest rental yield?", `On our indicative figures, ${areaLink(byYield[0], "ulink")} at ${yRange(byYield[0])}, then ${areaLink(byYield[1], "ulink")} at ${yRange(byYield[1])}. ${listPhrase(rest.map((a) => `${areaLink(a, "ulink")} is ${yRange(a)}`))}. Yields are indicative and gross, not a forecast.`],
+  ["What is the rental yield on Al Marjan Island?", `Indicative gross yields on Al Marjan Island are ${yRange(marjan)}. Rents run ${nd(plain(marjan.rent))}. Those are area ranges before costs, not figures for a unit. See <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`],
+  ["How do you calculate rental yield?", `Gross yield is annual rent divided by purchase price, before costs like service charges and management fees. Net yield is annual rent minus running costs, divided by purchase price. For example, ${aed(EX_RENT)} a year on a ${aed(EX_PRICE)} home is ${exGross}% gross.`],
+  ["What costs reduce rental yield in Ras Al Khaimah?", `Service charges, which vary from building to building; letting and management (our leasing fee is 5% + VAT and management starts from 5% of the annual rent); and, on the price side, the 2% registration fee, agency commission, furnishing and any developer charges. More on <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
+  ["Is there tax on rental income from property in Ras Al Khaimah?", `There is no income tax or capital gains tax on property in the UAE; the registration fees still apply. This is general information, not tax advice.`],
+  ["How much rent can you get in Ras Al Khaimah?", `Indicative yearly rents by area: ${esc(R.areas.map((a) => `${a.name}: ${plain(a.rent)}`).join(". "))}. The homes RFR lists to rent now ask from ${aed(rentLo.price)} to ${aed(rentHi.price)} a year.`],
+];
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq
+  .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
+  .join("\n");
+
+if (/\d+(?:\.\d+)?\s*%\s*gross|AED\s*[\d,.]+\s*[KM]?\b(?![^<]*plan issuance)/i.test(rawHtml.replace(/AED 200 for (plan issuance|the title deed)/g, "")))
+  throw new Error("rental-yield: a yield or AED figure is hand-typed in the HTML partial; render it from data.js");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:RANK_TEXT-->", rankText)
+  .replace("<!--RFR:YIELD_ROWS-->", yieldRows)
+  .replace("<!--RFR:EXAMPLE-->", example)
+  .replace("<!--RFR:OFFPLAN_LEDE-->", offplanLede)
+  .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:RENTAL_ROWS-->", rentalRows)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("rental-yield: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("rental-yield: H1 in the HTML does not match H1");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"},
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Ras Al Khaimah property prices","item":`${SITE}/ras-al-khaimah-property-prices`},{"@type":"ListItem","position":3,"name":"Rental yields in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Indicative gross rental yields in Ras Al Khaimah by area, how gross and net yield are worked out, and the costs between them"}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+];
+---
+<BaseLayout page="rental-yield-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
