@@ -1,0 +1,217 @@
+---
+// "Cheapest area to buy property in Ras Al Khaimah" answer page (4 Dec 2026),
+// also for "affordable property ras al khaimah", "cheapest apartments for sale
+// ras al khaimah" and "where is the cheapest place to buy property in ras al
+// khaimah". Copy lives in ../cheapest-area-to-buy-property-in-ras-al-khaimah-main.html.
+// Every price, rent, yield, listing and project figure is rendered here from
+// data.js at build time (areas[].buy / rent / yield / tag, listings[] with cat
+// "buy" and a price, projects[]), so it stays identical to
+// /ras-al-khaimah-property-prices, /areas, /rental-yield-ras-al-khaimah and the
+// area guides. Never hand-type an AED amount, a percentage or a handover into
+// the HTML partial: a guard below fails the build if one appears.
+// The freehold sentence is quoted from /ras-al-khaimah-property-prices and the
+// buying-costs sentence and its source line from /how-to-buy-property-in-ras-al-khaimah,
+// read from those partials at build time, so the wording cannot drift.
+// The off-plan-vs-ready line is the site's own, from the /how-to-buy FAQ.
+// Only the four areas RFR covers; no forecasts, growth figures or other communities.
+// The FAQ is rendered into the page and FAQPage JSON-LD is built from that
+// rendered HTML (faqFromHtml), so the two are identical.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../cheapest-area-to-buy-property-in-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref, ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/cheapest-area-to-buy-property-in-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Cheapest Area to Buy Property in Ras Al Khaimah 2026 | RFR";
+const H1 = "The cheapest areas to buy property in Ras Al Khaimah";
+const IMAGE = `${SITE}/media/rfr/community-pool.jpg`;
+const PUBLISHED = "2026-12-04";
+const MODIFIED = "2026-12-04";
+if (TITLE.length > 60) throw new Error(`cheapest-area: title is ${TITLE.length} chars`);
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const pricesHtml = read("src/ras-al-khaimah-property-prices-main.html");
+const howToBuyHtml = read("src/how-to-buy-property-in-ras-al-khaimah-main.html");
+const howToBuyAstro = read("src/pages/how-to-buy-property-in-ras-al-khaimah.astro");
+
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`cheapest-area: no area page for ${a.slug}`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n, txt) => `<span class="price" data-aed="${n}">${esc(txt ?? aed(n))}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const nd = (s) => esc(s).replace(/(\d)–(\d)/g, "$1&ndash;$2");
+const plain = (s) => s.replace(/~/g, "about ").replace(/ · /g, "; ").replace(/ \/ yr/g, " a year");
+const listOr = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} or ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const words = (n) => NUM_WORDS[n] ?? String(n);
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + a.name;
+
+// Entry ("from") price per area, parsed from areas[].buy, as on /ras-al-khaimah-property-prices
+// ("Apartments from ~AED 400K", "From ~AED 920K (studio)").
+function entry(a) {
+  const m = a.buy.match(/from ~AED ([\d.]+)K/i);
+  if (!m) throw new Error(`cheapest-area: cannot read a "from" price for ${a.slug} in data.js`);
+  const [first, ...rest] = a.buy.split(" · ");
+  if (!first.includes(m[0])) throw new Error(`cheapest-area: the "from" price for ${a.slug} is not the first part of areas[].buy`);
+  return { area: a, k: Number(m[1]), studio: /\(studio\)/i.test(first), first, rest: rest.join(" · ") };
+}
+const byPrice = R.areas.map(entry).sort((x, y) => x.k - y.k);
+const cheapest = byPrice[0];
+const kind = (f) => (f.studio ? "studios" : "apartments");
+const fromTxt = (f) => `${kind(f)} from about AED ${f.k}K`;
+
+// Gross yields, from areas[].yield ("7–9% gross (indicative)").
+const yNums = (a) => (a.yield.match(/[\d.]+/g) || []).map(Number);
+if (R.areas.some((a) => yNums(a).length !== 2)) throw new Error("cheapest-area: unexpected yield format in data.js");
+const yRange = (a) => `${yNums(a)[0]}&ndash;${yNums(a)[1]}%`;
+const byYield = [...R.areas].sort((x, y) => yNums(y)[1] - yNums(x)[1] || yNums(y)[0] - yNums(x)[0]);
+
+const DESCRIPTION = `Cheapest area to buy property in Ras Al Khaimah: ${cheapest.area.name}, ${kind(cheapest)} from ~AED ${cheapest.k}K, then ${byPrice[1].area.name} ~AED ${byPrice[1].k}K. Prices, rents, yields by area.`;
+if (DESCRIPTION.length > 158) throw new Error(`cheapest-area: meta description is ${DESCRIPTION.length} chars`);
+
+// Short answer (quotable, 50-70 words).
+const restRank = byPrice.slice(1).map((f) => `${esc(f.area.name)} (${fromTxt(f)})`);
+const shortAnswer = `Of the four areas RFR covers, ${esc(cheapest.area.name)} is the cheapest to buy into, with ${fromTxt(cheapest)}, followed by ${listPhrase(restRank)}. ${esc(cheapest.area.name)}&rsquo;s indicative gross yield is ${yRange(cheapest.area)}. These are indicative entry prices for the areas we cover, not every community in the emirate.`;
+
+// Areas table, cheapest first.
+const rankText = `On our indicative figures, ${areaLink(cheapest.area)} is the cheapest area to buy property in Ras Al Khaimah, with ${fromTxt(cheapest)}, followed by ${listPhrase(byPrice.slice(1).map((f) => `${areaLink(f.area)} (${fromTxt(f)})`))}.`;
+const areaRows = byPrice
+  .map((f) => `              <tr><th scope="row">${areaLink(f.area)}</th><td>${nd(f.first)}</td><td>${f.rest ? nd(f.rest) : "&mdash;"}</td><td>${nd(f.area.rent)}</td><td>${nd(f.area.yield)}</td><td>${esc(f.area.tag)}</td></tr>`)
+  .join("\n");
+
+// Freehold: quoted from /ras-al-khaimah-property-prices (#cheapest-area).
+const FREEHOLD = "Al Marjan Island, Mina Al Arab and Al Hamra Village are designated freehold areas, so foreign buyers can own property there. In Downtown RAK, freehold is limited to designated projects such as Julphar Towers and RAK Central.";
+if (!pricesHtml.includes(FREEHOLD)) throw new Error("cheapest-area: /ras-al-khaimah-property-prices no longer carries the freehold sentence; re-check this page");
+
+// Homes RFR lists for sale (cat "buy" with a published price), cheapest first.
+const forSale = R.listings.filter((l) => l.cat === "buy" && l.price != null).sort((a, b) => a.price - b.price || a.title.localeCompare(b.title));
+const unpriced = R.listings.filter((l) => l.cat === "buy" && l.price == null);
+const homeRows = forSale
+  .map((l) => {
+    const home = `<a href="/listings#${esc(l.slug)}">${esc(l.title)}</a>`;
+    return `              <tr><th scope="row">${home}</th><td>${areaLink(areaBy(l.area))}</td><td>${price(l.price)}</td><td>${l.offplan ? `Off-plan, handover ${esc(l.handover)}` : esc(l.status)}</td></tr>`;
+  })
+  .join("\n");
+const saleAreas = [...new Set(forSale.map((l) => l.area))].map(areaBy);
+const noSaleAreas = R.areas.filter((a) => !saleAreas.includes(a));
+const allOffplan = forSale.length && forSale.every((l) => l.offplan);
+let homesLede, homesNote;
+if (forSale.length) {
+  homesLede = `The ${words(forSale.length)} homes we list for sale with a published price, cheapest first, from ${price(forSale[0].price)} to ${price(forSale[forSale.length - 1].price)}.`;
+  homesNote = `${saleAreas.length === 1 ? `All ${words(forSale.length)} are ${allOffplan ? "off-plan homes " : ""}${esc(onIn(saleAreas[0]))}, the area with ${saleAreas[0] === byPrice[byPrice.length - 1].area ? "the highest" : "a higher"} entry price of the four` : `They are in ${listPhrase(saleAreas.map((a) => esc(a.name)))}`}${noSaleAreas.length ? `; we have no priced home for sale listed in ${listOr(noSaleAreas.map((a) => esc(a.name)))} right now, so ask us what is available there` : ""}.${unpriced.length ? ` Left out, because no asking price is published: ${listPhrase(unpriced.map((l) => `<a href="/listings#${esc(l.slug)}">${esc(l.title.charAt(0).toLowerCase() + l.title.slice(1))}</a>`))}.` : ""}`;
+} else {
+  homesLede = "We have no home for sale with a published price listed right now; ask us what is available in your budget.";
+  homesNote = "";
+}
+
+// Lowest off-plan entry price, from projects[].
+const projects = [...R.projects].sort((a, b) => a.from - b.from || a.name.localeCompare(b.name));
+const pLow = projects[0];
+const pHigh = projects[projects.length - 1];
+const pLowLink = (cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(pLow.slug)}">${esc(pLow.name)}</a>`;
+const offplanText = `Of the ${words(projects.length)} off-plan launches we list, all on ${areaLink(areaBy("al-marjan-island"))}, ${pLowLink()} by ${esc(pLow.dev)} has the lowest starting price, ${price(pLow.from, aed(pLow.from))}, for ${esc(pLow.mix.replace(/–/g, " to ").toLowerCase())}, on a ${esc(String(pLow.plan).replace(/\s+/g, ""))} payment plan with handover in ${esc(pLow.handover)}. Starting prices across the launches run to ${price(pHigh.from, aed(pHigh.from))} (${esc(pHigh.name)}).`;
+
+// Value: entry price against yield.
+const twoCheapest = byPrice.slice(0, 2).map((f) => f.area);
+const twoTopYield = byYield.slice(0, 2);
+const lowYield = byYield[byYield.length - 1];
+const lowYieldF = byPrice.find((f) => f.area === lowYield);
+const sameTop = twoCheapest.every((a) => twoTopYield.includes(a));
+let valueText = sameTop
+  ? `On our indicative figures, the two cheapest areas to buy into, ${listPhrase(twoCheapest.map((a) => areaLink(a)))}, also show the highest gross yields: ${listPhrase(twoCheapest.map((a) => `${yRange(a)} ${esc(onIn(a))}`))}.`
+  : `On our indicative figures, the highest gross yields are ${listPhrase(twoTopYield.map((a) => `${yRange(a)} ${esc(onIn(a))}`))}, and the lowest entry prices are ${listPhrase(twoCheapest.map((a) => `${esc(onIn(a))}`))}.`;
+if (byPrice.indexOf(lowYieldF) > 0 && lowYieldF !== byPrice[byPrice.length - 1])
+  valueText += ` ${areaLink(lowYield)} costs more to buy into than ${listPhrase(byPrice.slice(0, byPrice.indexOf(lowYieldF)).map((f) => esc(f.area.name)))}, yet has the lowest yield range of the four, ${yRange(lowYield)}.`;
+// The goal-to-area line is quoted from /rental-yield-ras-al-khaimah.
+const GOAL_LINE = "Match the goal to the area: yield in Downtown RAK or Al Hamra Village, space in Mina Al Arab, resort-led off-plan on Al Marjan Island.";
+if (!read("src/rental-yield-ras-al-khaimah-main.html").includes(GOAL_LINE)) throw new Error("cheapest-area: /rental-yield goal line changed; re-check this page");
+valueText += ` Price is not the only reason to choose an area. ${GOAL_LINE}`;
+const valueList = byPrice
+  .map((f) => `            <li>${areaLink(f.area)}: ${fromTxt(f)}; gross yield ${yRange(f.area)}</li>`)
+  .join("\n");
+
+// Buying costs: quoted from /how-to-buy-property-in-ras-al-khaimah, with its source line.
+const BUYING_COSTS = (howToBuyHtml.match(/<div class="ans" id="budget-the-total">[\s\S]*?<p>([\s\S]*?)<\/p>/) || [])[1];
+if (!BUYING_COSTS || !/^Add the 2% registration fee, AED 200 for plan issuance, AED 200 for the title deed/.test(BUYING_COSTS)) throw new Error("cheapest-area: /how-to-buy buying-costs sentence changed; re-check this page");
+const COSTS_SOURCE = (howToBuyHtml.match(/<p class="ans-note rv">(Fees as published by Ras Al Khaimah Municipality[^<]*?\.)/) || [])[1];
+if (!COSTS_SOURCE) throw new Error("cheapest-area: /how-to-buy fee source line missing; re-check this page");
+
+// Off-plan vs ready: the site's own line from the /how-to-buy FAQ.
+const OFFPLAN_LINE = "Off-plan means paying in instalments for a home that isn&rsquo;t finished yet, usually at a lower entry price; a ready home costs more upfront, but you can view it and move into it straight away.";
+if (!howToBuyAstro.includes(OFFPLAN_LINE)) throw new Error("cheapest-area: /how-to-buy off-plan line changed; re-check this page");
+const belowOffplan = byPrice.filter((f) => f.k * 1000 < pLow.from).map((f) => f.area);
+
+// ---- FAQ (6) -------------------------------------------------------------------
+const marjan = areaBy("al-marjan-island");
+const marjanF = byPrice.find((f) => f.area === marjan);
+if (marjanF !== byPrice[byPrice.length - 1]) throw new Error("cheapest-area: Al Marjan Island is no longer the highest entry price in data.js; reword the FAQ");
+const twoCheapF = byPrice.slice(0, 2);
+const bestOfTwo = [...twoCheapF].sort((x, y) => yNums(y.area)[1] - yNums(x.area)[1] || yNums(y.area)[0] - yNums(x.area)[0])[0];
+const faq = [
+  ["What is the cheapest area to buy property in Ras Al Khaimah?", `Of the four areas RFR covers, it is ${areaLink(cheapest.area, "ulink")}, with ${fromTxt(cheapest)}. Then ${listPhrase(byPrice.slice(1).map((f) => `${areaLink(f.area, "ulink")} (${fromTxt(f)})`))}. These are indicative entry prices for the areas we cover, not every community in the emirate, and not a valuation.`],
+  ["How much is the cheapest apartment in Ras Al Khaimah?", `On the indicative entry prices RFR tracks, ${fromTxt(cheapest)} ${esc(onIn(cheapest.area))}, the lowest of the four areas we cover.${forSale.length ? ` The cheapest home we list for sale right now is the ${esc(forSale[0].title.charAt(0).toLowerCase() + forSale[0].title.slice(1))}, ${aed(forSale[0].price)}${forSale[0].offplan ? `, off-plan` : ""} ${esc(onIn(areaBy(forSale[0].area)))}.` : ""} We send exact figures for any unit.`],
+  ["Is Al Marjan Island expensive?", `It has the highest entry price of the four areas we cover, on our indicative figures: ${fromTxt(marjanF)}${marjanF.rest ? `, and ${nd(marjanF.rest.replace(/~/g, "about "))}` : ""}. The off-plan launches we list there start from ${aed(pLow.from)} (${esc(pLow.name)}) and run to ${aed(pHigh.from)} (${esc(pHigh.name)}). Indicative gross yields are ${yRange(marjan)}. See <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`],
+  ["Which cheap area in Ras Al Khaimah has the best rental yield?", `Of the two cheapest areas we cover, ${areaLink(bestOfTwo.area, "ulink")} has the higher top yield: ${listPhrase(twoCheapF.map((f) => `${esc(f.area.name)} ${yRange(f.area)} gross, with ${fromTxt(f)}`))}. Yields are indicative and gross, not a forecast. More on <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yields in Ras Al Khaimah</a>.`],
+  ["Can foreigners buy in the cheaper areas?", `${FREEHOLD} Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Is off-plan cheaper than ready property in Ras Al Khaimah?", `${OFFPLAN_LINE} On our book, every off-plan launch we list is on Al Marjan Island, from ${aed(pLow.from)} (${esc(pLow.name)})${belowOffplan.length ? `, above the indicative entry prices we publish for ${listPhrase(belowOffplan.map((a) => esc(a.name)))}` : ""}. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Compare the payment plans</a>.`],
+];
+const faqHtml = faq
+  .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
+  .join("\n");
+
+// ---- Guards ----------------------------------------------------------------------
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+// The partial must not hand-type figures that live in data.js or on other pages.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,]+/.test(partialText)) throw new Error("cheapest-area: an AED amount is hand-typed in the partial; render it from data.js");
+if (/\d\s*%/.test(partialText)) throw new Error("cheapest-area: a percentage is hand-typed in the partial; render it from data.js");
+if (/\bQ[1-4] \d{4}\b|\b\d{2}\s*\/\s*\d{2}\b/.test(partialText)) throw new Error("cheapest-area: a handover or payment plan is hand-typed in the partial");
+const saWords = text(shortAnswer).split(/\s+/).filter(Boolean).length;
+if (saWords < 50 || saWords > 70) throw new Error(`cheapest-area: short answer is ${saWords} words; keep it 50-70`);
+if (/forecast to|will (rise|increase|grow|double)|expected to (rise|increase|grow)|growth of/i.test(text(shortAnswer + rankText + valueText + faq.flat().join(" ")))) throw new Error("cheapest-area: forecast-like wording");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:RANK_TEXT-->", rankText)
+  .replace("<!--RFR:AREA_ROWS-->", areaRows)
+  .replace("<!--RFR:FREEHOLD-->", FREEHOLD)
+  .replace("<!--RFR:HOMES_LEDE-->", homesLede)
+  .replace("<!--RFR:HOME_ROWS-->", homeRows)
+  .replace("<!--RFR:HOMES_NOTE-->", homesNote)
+  .replace("<!--RFR:OFFPLAN_TEXT-->", offplanText)
+  .replace("<!--RFR:VALUE_TEXT-->", valueText)
+  .replace("<!--RFR:VALUE_LIST-->", valueList)
+  .replace("<!--RFR:BUYING_COSTS-->", BUYING_COSTS)
+  .replace("<!--RFR:COSTS_SOURCE-->", `${COSTS_SOURCE} Full fee table: <a href="/how-to-buy-property-in-ras-al-khaimah#buyer-costs">what the buyer pays in Ras Al Khaimah</a>.`)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("cheapest-area: placeholder not replaced");
+if (!text(mainHtml).includes(H1)) throw new Error("cheapest-area: H1 in the HTML does not match H1");
+for (const a of R.areas) if (!mainHtml.includes(`href="${AREA_PAGES[a.slug]}"`)) throw new Error(`cheapest-area: ${a.name} is not linked`);
+for (const l of forSale) if (!mainHtml.includes(`href="/listings#${l.slug}"`)) throw new Error(`cheapest-area: listing ${l.slug} is not linked`);
+for (const href of ["/rental-yield-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/areas", "/can-foreigners-buy-property-in-ras-al-khaimah", "/how-to-buy-property-in-ras-al-khaimah", "/off-plan-payment-plans-ras-al-khaimah", projectHref(pLow.slug)])
+  if (!mainHtml.includes(`href="${href}`)) throw new Error(`cheapest-area: no link to ${href}`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("cheapest-area: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Ras Al Khaimah property prices","item":`${SITE}/ras-al-khaimah-property-prices`},{"@type":"ListItem","position":3,"name":"Cheapest area to buy property in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Indicative entry prices, rents and gross yields for the four areas of Ras Al Khaimah RFR covers, cheapest first, and the cheapest homes RFR lists for sale"}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="cheapest-area-to-buy-property-in-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
