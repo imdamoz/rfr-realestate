@@ -25,9 +25,11 @@ const TITLE = "Off-Plan Payment Plans in Ras Al Khaimah (2026) | RFR Real Estate
 const H1 = "Off-plan payment plans in Ras Al Khaimah: every project compared";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2026-12-01";
+const MODIFIED = "2026-12-06";
 if (TITLE.length > 65) throw new Error(`payment-plans page: title is ${TITLE.length} chars`);
-if (PLANS_AS_OF !== MODIFIED) throw new Error("payment-plans page: PLANS_AS_OF and MODIFIED differ; re-check the page and set both");
+// The page may be edited after the plans were last checked (6 Dec 2026: FAQ
+// items added, plan data unchanged), but never dated before that check.
+if (MODIFIED < PLANS_AS_OF) throw new Error("payment-plans page: MODIFIED is earlier than PLANS_AS_OF; re-check the page and set both");
 
 // ---- Guard: no hand-typed figures in the HTML partial ------------------------
 // Plan splits, handover dates, starting prices and project names must come
@@ -106,17 +108,25 @@ const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v
 const DESCRIPTION = `Off-plan payment plans in Ras Al Khaimah, ${lowest} to ${highest}: all ${n(total)} launches compared, with AED due before handover (${aedShort(cheapestBefore.duringAed)}–${aedShort(dearestBefore.duringAed)}) and handover dates.`;
 if (DESCRIPTION.length > 160) throw new Error(`payment-plans page: meta description is ${DESCRIPTION.length} chars`);
 
-// ---- FAQ (6) ----------------------------------------------------------------
+// ---- FAQ (9) ----------------------------------------------------------------
+// Items 2, 3 and 9 answer Google "People also ask" questions seen on 5 Dec 2026
+// for "off-plan payment plans Ras Al Khaimah". The financing answer states only
+// the ICP loan rule the site already publishes; data.js says nothing about
+// which banks lend on off-plan units, so the answer says so.
+const byFrom = [...planRows].sort((a, b) => a.p.from - b.p.from);
 const sixty = onPlan("60/40");
 const faq = [
   ["What payment plans do off-plan projects in Ras Al Khaimah offer?", `On the ${n(total)} off-plan launches RFR lists, all on ${esc(marjan.name)}, plans run from ${lowest} to ${highest}: ${loDuring}% to ${hiDuring}% of the price is paid during construction and the rest on or after handover. ${listPhrase(plans.map((pl) => `${plainNames(onPlan(pl))} ${isAre(onPlan(pl))} on ${pl}`))}.`],
+  ["What does off-plan mean in the UAE?", `Off-plan means buying a home from the developer before it is finished: you sign the developer&rsquo;s sale and purchase agreement and pay in instalments, part during construction and the rest on or after handover. RFR&rsquo;s ${n(total)} launches in Ras Al Khaimah, all on ${esc(marjan.name)}, run on plans from ${lowest} to ${highest}, handing over ${esc(firstQ)} to ${esc(lastQ)}.`],
+  ["What are some off-plan projects in Ras Al Khaimah?", `The ${n(total)} off-plan launches RFR lists in Ras Al Khaimah, all on ${esc(marjan.name)}, are ${names(byHandover, "ulink")}. Starting prices run from ${aed(byFrom[0].p.from)} to ${aed(byFrom[byFrom.length - 1].p.from)}, and handovers from ${esc(firstQ)} to ${esc(lastQ)}.`],
   ["Which off-plan project in Ras Al Khaimah asks for the least before handover?", `By share, ${names(leastShare, "ulink")} (${lowest}): ${loDuring}% during construction. By amount at the starting price, ${projLink(cheapestBefore.p, "ulink")}: ${cheapestBefore.plan} on ${aed(cheapestBefore.p.from)}, so ${aed(cheapestBefore.duringAed)} during construction. ${names(mostShare, "ulink")} (${highest}) ${isAre(mostShare)} the one asking for the most before handover.`],
   ["Do off-plan projects in Ras Al Khaimah offer post-handover payment plans?", `RFR&rsquo;s figures describe the balance on every launch we list as paid on or after handover; they do not say how much of it, if any, falls after handover. A post-handover plan spreads part of the price over a period after you receive the keys, and the developer&rsquo;s SPA sets it, so ask us for the SPA schedule of the unit you want.`],
   ...(sixty.length ? [["What does a 60/40 payment plan mean?", `60% of the price is paid during construction and 40% on or after handover. ${cap(n(sixty.length))} of the launches we list are on 60/40: ${listPhrase(sixty.map((r) => `${projLink(r.p, "ulink")} (from ${aed(r.p.from)}: ${aed(r.duringAed)} during construction, ${aed(r.afterAed)} on or after handover in ${esc(r.p.handover)})`))}.`]] : []),
   ["Can foreigners buy off-plan property in Ras Al Khaimah on a payment plan?", `Yes. ${esc(marjan.name)}, where all ${n(total)} launches we list are, is a designated freehold area, so foreign buyers can own the unit outright. You sign the developer&rsquo;s SPA and pay against its schedule, and you don&rsquo;t necessarily need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
   ["Does off-plan property in Ras Al Khaimah count for a UAE Golden Visa?", `It can. ICP counts off-plan units with a total value of at least AED 2,000,000, bought from an approved local real estate company.${gvRows.length ? ` Of the launches we list, ${plainNames(gvRows)} start at AED 2,000,000 or more.` : ""} RFR helps you find qualifying property; ICP issues the visa. Details: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+  ["Can I get off-plan home financing in the UAE?", `RFR cannot confirm it: our figures do not say which UAE banks lend on off-plan units, so ask the bank before you sign the developer&rsquo;s SPA. What we can confirm: the launches we list are paid on plans from ${lowest} to ${highest}, and ICP allows Golden Visa property to be financed by a loan from an approved local bank.`],
 ];
-if (faq.length < 4 || faq.length > 6) throw new Error(`payment-plans page: FAQ should have 4-6 questions, has ${faq.length}`);
+if (faq.length < 4 || faq.length > 9) throw new Error(`payment-plans page: FAQ should have 4-9 questions, has ${faq.length}`);
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");

@@ -22,7 +22,7 @@ const H1 = "How to buy property in Ras Al Khaimah";
 const DESCRIPTION = "How to buy property in Ras Al Khaimah: who can buy, freehold areas, the 7 steps to the title deed, the 2% fee, AED 200 charges, prices and buying from abroad.";
 const IMAGE = `${SITE}/media/rak/rak-dream-island.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2026-12-05";
+const MODIFIED = "2026-12-06";
 if (TITLE.length > 65) throw new Error(`how-to-buy: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-buy: meta description is ${DESCRIPTION.length} chars`);
 
@@ -73,13 +73,16 @@ const offPlanPlain = `${count[0].toUpperCase()}${count.slice(1)} off-plan launch
 const SHORT_ANSWER = `Foreigners can buy freehold in Ras Al Khaimah&rsquo;s designated freehold areas, such as Al Marjan Island, Mina Al Arab and Al Hamra Village. View a home, sign an MOU (resale) or developer SPA (off-plan), get the developer&rsquo;s NOC, then register the transfer at RAK Municipality. Buyers pay ${REG_PCT}% registration, AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} for the title deed.`;
 const WORKED = `As a worked example, on an AED ${num(EXAMPLE)} apartment bought without a mortgage the buyer&rsquo;s government fees come to AED ${num(exampleFees)}: AED ${num((EXAMPLE * REG_PCT) / 100)} for registration and AED ${num(PLAN_FEE + DEED_FEE)} for the plan and title deed.`;
 
-// ---- FAQ (6) ----------------------------------------------------------------
+// ---- FAQ (7) ----------------------------------------------------------------
 const faq = [
   ["How do I buy property in Ras Al Khaimah?", `Set your budget and goal, shortlist an area, and view the property in person or on video. Then agree the price and sign a memorandum of understanding (MOU) for a resale, or the developer&rsquo;s sale and purchase agreement (SPA) for off-plan, get the developer&rsquo;s no-objection certificate (NOC), and complete the transfer at RAK Municipality, where you pay the ${REG_PCT}% registration fee and receive the title deed. Foreigners can buy in the designated freehold areas.`],
   ["What fees do buyers pay in Ras Al Khaimah?", `The buyer pays a registration fee of ${REG_PCT}% of the market value to RAK Municipality, plus AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed. If you use a mortgage, its registration costs 0.1% of the loan. Agency commission and developer charges are separate; ours is 2% + VAT, in writing before we start. ${WORKED}`],
   ["Can I buy property in Ras Al Khaimah without living in the UAE?", `Yes. Foreign nationals can buy freehold in the designated freehold areas whether they are UAE residents or live overseas. We run video viewings for buyers abroad, a power of attorney can be used if someone acts for you at the transfer, and we can <a class="ulink" href="/property-management-ras-al-khaimah">manage the property</a> once you own it.`],
   ["Where can foreigners buy property in Ras Al Khaimah?", `In the designated freehold areas. Ras Al Khaimah Municipality lists them as Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District. UAE and GCC nationals can buy anywhere in the Emirate. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
   ["Do I need a mortgage to buy property in Ras Al Khaimah?", `No. The fees are the same either way, apart from mortgage registration: if you borrow, it costs 0.1% of the loan; if you pay without a mortgage, there is none. For off-plan you sign the developer&rsquo;s SPA and pay against its schedule, on plans from ${lowest} to ${highest} on the launches we list. If the property is for a Golden Visa, ICP allows it to be financed through a loan from an approved local bank.`],
+  // Google "People also ask" question seen on 5 Dec 2026 for "buy property Ras Al Khaimah".
+  // The site states the comparison only in words ("prices are well below Dubai"); it has no Dubai figures.
+  ["Is RAK cheaper than Dubai?", `Yes, for property: prices in Ras Al Khaimah are well below Dubai, and the same branded-residence brands cost a lot more per square foot in Dubai. RFR publishes Ras Al Khaimah prices only, not Dubai ones, so we don&rsquo;t quote a percentage gap. Indicative prices by area and project are in our <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.`],
   ["Should I buy ready or off-plan property in Ras Al Khaimah?", `It depends on the goal. Off-plan means paying in instalments for a home that isn&rsquo;t finished yet, usually at a lower entry price; a ready home costs more upfront, but you can view it and move into it straight away. On our book: ${offPlanPlain} <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Compare the payment plans</a>.`],
 ];
 
