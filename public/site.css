@@ -509,7 +509,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ================= Footer ================= */
 .foot { position: relative; z-index: 2; background: var(--navy-deep); color: var(--cream); padding-top: clamp(80px, 10vw, 140px); overflow: hidden; }
-.foot-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr)); gap: clamp(24px, 4vw, 64px); padding-bottom: clamp(56px, 7vw, 96px); }
+.foot-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(0, 0.7fr)); gap: clamp(24px, 4vw, 64px); padding-bottom: clamp(56px, 7vw, 96px); }
 .foot-brand img { height: 56px; width: auto; display: block; }
 .foot-brand p { margin-top: 18px !important; font-family: var(--display); font-style: italic; font-size: 26px; color: var(--gold); }
 .foot h4 { margin: 0 0 18px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(243, 239, 231, 0.5); }

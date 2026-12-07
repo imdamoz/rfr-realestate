@@ -1,6 +1,6 @@
 ---
 // Shared site footer. `page` marks the matching link in the Navigate list
-// with aria-current="page" (home and buy-sell-lease have no match, same as
+// with aria-current="page", and the Guides list the same way (home and buy-sell-lease have no match, same as
 // the original markup).
 const { page } = Astro.props;
 const current = (slug) => (page === slug ? { "aria-current": "page" } : {});
@@ -25,6 +25,19 @@ const projectRenders = ["listings", "off-plan", "manta-bay", "address-residences
           <li><a class="ulink" href="about.html" {...current("about")}>About</a></li>
           <li><a class="ulink" href="market.html" {...current("market")}>Market Note</a></li>
           <li><a class="ulink" href="#contact">Contact</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4>Guides</h4>
+        <ul>
+          <li><a class="ulink" href="/real-estate-agency-ras-al-khaimah" {...current("real-estate-agency-ras-al-khaimah")}>Real estate agency in Ras Al Khaimah</a></li>
+          <li><a class="ulink" href="/how-to-buy-property-in-ras-al-khaimah" {...current("how-to-buy-property-in-ras-al-khaimah")}>How to buy property in Ras Al Khaimah</a></li>
+          <li><a class="ulink" href="/apartments-for-sale-ras-al-khaimah" {...current("apartments-for-sale-ras-al-khaimah")}>Apartments for sale in Ras Al Khaimah</a></li>
+          <li><a class="ulink" href="/al-marjan-island" {...current("al-marjan-island")}>Al Marjan Island apartments</a></li>
+          <li><a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah" {...current("off-plan-payment-plans-ras-al-khaimah")}>Off-plan payment plans</a></li>
+          <li><a class="ulink" href="/golden-visa-property-ras-al-khaimah" {...current("golden-visa-property-ras-al-khaimah")}>Golden Visa through property</a></li>
+          <li><a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah" {...current("can-foreigners-buy-property-in-ras-al-khaimah")}>Can foreigners buy in RAK?</a></li>
+          <li><a class="ulink" href="/ras-al-khaimah-property-prices" {...current("ras-al-khaimah-property-prices")}>Property prices by area</a></li>
         </ul>
       </div>
       <div>
