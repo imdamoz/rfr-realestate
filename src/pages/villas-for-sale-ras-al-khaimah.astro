@@ -148,7 +148,7 @@ const rents = villaAreas.filter((v) => v.rent);
 const rLo = Math.min(...rents.map((v) => v.rent.lo));
 const rHi = Math.max(...rents.map((v) => v.rent.hi));
 const villaCase = `More space, in the two most family-led areas we cover, with schools, villas and townhouses nearby: ${areaLink(hamra.area)} adds a golf course and marina, and ${areaLink(mina.area)} is a quieter, low-rise lagoon community. Townhouses and villas there run about AED ${vLo}&ndash;${vHi}M (indicative)${rents.length ? `, and a three-bedroom villa rents for about AED ${rLo}&ndash;${rHi}K a year` : ""}.${villaProjects.length ? ` Off-plan, the only villa-type homes in our book are the sky villas at ${listPhrase(villaProjects.map((p) => esc(p.name)))}.` : ""}`;
-const aptCase = `A lower entry price and the most off-plan choice. Apartments start from about AED ${aptFrom[0].k}K ${onIn(aptFrom[0].area)} (indicative), and all ${n(R.projects.length)} off-plan launches in our book are on ${esc(projectArea.name)}, with payment plans ${planRange}. Indicative gross yields across the areas we cover run from ${Math.min(...yields)}% to ${Math.max(...yields)}%.`;
+const aptCase = `A lower entry price and the most off-plan choice. Apartments start from about AED ${aptFrom[0].k}K ${onIn(aptFrom[0].area)} (indicative), and all ${n(R.projects.length)} off-plan launches in our book are on ${esc(projectArea.name)}, with payment plans ${planRange}. <a href="/rental-yield-ras-al-khaimah">Indicative gross yields</a> across the areas we cover run from ${Math.min(...yields)}% to ${Math.max(...yields)}%.`;
 
 // FAQ. [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
