@@ -5,7 +5,7 @@
 // rendered here from data.js at build time (areas[].buy / rent / yield and
 // projects[]), so it stays identical to /areas, /off-plan and the area guides.
 // Do not add growth percentages, transaction volumes or fee percentages here.
-// Per-sq-ft figures appear only in #price-per-square-foot and its FAQ, and only
+// Per-sq-ft figures appear only in #price-per-square-foot and its two FAQs, and only
 // as computed by ../price-per-sqft.js from data.js listings (asking price ÷
 // size); never hand-type one. The Golden Visa line reuses the ICP wording from
 // /golden-visa-property-ras-al-khaimah; link that guide for the detail.
@@ -14,7 +14,7 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../ras-al-khaimah-property-prices-main.html?raw";
 import { RFR as R } from "../data.js";
 import { projectHref } from "../project-pages.js";
-import { PSF_AS_OF, PSF_CAVEAT, num, psfHomes, psfSkipped, psfRange, psfSentence, psfExtremes } from "../price-per-sqft.js";
+import { PSF_AS_OF, PSF_DATE, PSF_CAVEAT, num, psfHomes, psfSkipped, psfRange, psfSentence, psfExtremes } from "../price-per-sqft.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PATH = "/ras-al-khaimah-property-prices";
@@ -23,7 +23,7 @@ const TITLE = "Ras Al Khaimah Property Prices 2026: By Area & Project | RFR";
 const H1 = "Ras Al Khaimah property prices, area by area";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-11-29";
-const MODIFIED = "2026-12-04";
+const MODIFIED = "2026-12-08";
 if (TITLE.length > 65) throw new Error(`property-prices: title is ${TITLE.length} chars`);
 
 // Area guide pages.
@@ -144,9 +144,15 @@ const buyByArea = R.areas.map((a) => `${a.name}: ${plain(a.buy)}`).join(". ");
 // also ask"). The repo states no single average, so the answer gives the
 // per-area "from" figures and ranges from data.js and says so.
 const fromPhrase = listPhrase(fromByArea.map((f, i) => `${i ? "" : "about "}AED ${f.k}K ${esc(onIn(f.area))}${f.studio ? " (studio)" : ""}`));
+// "What are the current property rates in Ras Al Khaimah?" (Google "People also
+// ask" for "buy property Ras Al Khaimah", seen 8 Dec 2026). Per-sq-ft range and
+// date from ../price-per-sqft.js, per-area "from" prices and villa range from
+// data.js, exactly as in the other answers; nothing hand-typed.
+const ratesAnswer = `On RFR&rsquo;s current figures, property rates in Ras Al Khaimah run from about AED ${num(psf.min)} to AED ${num(psf.max)} per square foot for the ${psf.n} homes RFR lists for sale (asking price &divide; size, ${PSF_DATE}). By area, apartments start from ${fromPhrase}, and villas and townhouses run AED ${villaLo}&ndash;${villaHi}M. These are asking prices of RFR&rsquo;s own listings and indicative ranges, not a market average or a valuation. See the <a class="ulink" href="#price-per-square-foot">price per square foot table</a> and <a class="ulink" href="#prices-by-area">prices by area</a>.`;
 const faq = [
   ["What is the average price of a property in Ras Al Khaimah?", `Property in Ras Al Khaimah starts from about AED ${cheapest.k}K for an apartment, while villas and townhouses run AED ${villaLo}&ndash;${villaHi}M, on RFR&rsquo;s indicative figures; RFR publishes no single average price. By area, apartments start from ${fromPhrase}; 1&ndash;2 bed branded homes on Al Marjan Island run AED 1.7&ndash;3.5M. RFR quotes unit-level prices on request. Compare the <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a>.`],
   ["What is the price per square foot in Ras Al Khaimah?", `${psfSentenceHtml} ${psfWhere} ${esc(psfExtremes(psfHomes))} ${esc(PSF_CAVEAT)} Each home is in the <a class="ulink" href="#price-per-square-foot">price per square foot table</a>.`],
+  ["What are the current property rates in Ras Al Khaimah?", ratesAnswer],
   ["What is the cheapest area to buy property in Ras Al Khaimah?", `${cheapestText} These are starting points, not a valuation.`],
   ["How much is an apartment in Ras Al Khaimah?", `Indicative prices by area: ${esc(buyByArea)}. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
   ["What are property prices on Al Marjan Island?", `${cap(kind(marjanFrom))} start from about AED ${marjanFrom.k}K and 1&ndash;2 bed branded homes run AED 1.7&ndash;3.5M. Starting prices on the off-plan launches we list there run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}). Indicative gross yields are ${esc(yieldTxt(marjan).replace(/\s*gross$/i, ""))}. See <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`],
@@ -156,7 +162,7 @@ const faq = [
 ];
 function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
 
-const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&divide;/g, "÷").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
   .join("\n");
