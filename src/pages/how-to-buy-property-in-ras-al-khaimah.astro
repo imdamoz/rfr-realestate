@@ -67,7 +67,7 @@ const count = NUM_WORDS[projects.length] ?? String(projects.length);
 const hFirst = byHandover[0].p.handover;
 const hLast = byHandover[byHandover.length - 1].p.handover;
 const hLastYear = hLast.slice(-4);
-const offPlanText = `Our current book carries ${count} off-plan launches on Al Marjan Island, with developer entry prices from ${price(pLow.from)} to ${price(pHigh.from)}, on plans from ${lowest} to ${highest}: ${parseInt(lowest, 10)}% to ${parseInt(highest, 10)}% paid during construction and the rest on or after handover. Handovers run from ${hFirst} to ${hLastYear}.`;
+const offPlanText = `Our current book carries ${count} off-plan launches on Al Marjan Island, with <a href="/cheapest-area-to-buy-property-in-ras-al-khaimah">developer entry prices</a> from ${price(pLow.from)} to ${price(pHigh.from)}, on plans from ${lowest} to ${highest}: ${parseInt(lowest, 10)}% to ${parseInt(highest, 10)}% paid during construction and the rest on or after handover. Handovers run from ${hFirst} to ${hLastYear}.`;
 const offPlanPlain = `${count[0].toUpperCase()}${count.slice(1)} off-plan launches on Al Marjan Island, from ${aedShort(pLow.from)} to ${aedShort(pHigh.from)}, on plans from ${lowest} to ${highest}, with handovers from ${hFirst} to ${hLastYear}.`;
 
 const SHORT_ANSWER = `Foreigners can buy freehold in Ras Al Khaimah&rsquo;s designated freehold areas, such as Al Marjan Island, Mina Al Arab and Al Hamra Village. View a home, sign an MOU (resale) or developer SPA (off-plan), get the developer&rsquo;s NOC, then register the transfer at RAK Municipality. Buyers pay ${REG_PCT}% registration, AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} for the title deed.`;
