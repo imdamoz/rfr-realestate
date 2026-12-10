@@ -311,8 +311,8 @@ ${unitRow}              <tr><th scope="row">Drive times from ${AREA}</th><td>Al 
         </div>
         <div class="ans" id="developer">
           <h2>Who is the developer of ${name}?</h2>
-          <p>${esc(p.dev)}. ${esc(p.note)}${sameDev.length ? ` ${esc(p.dev)} is also building ${listNames(sameDev.map((x) => nameLink(x)))}.` : ""}</p>
-          <p>With any off-plan purchase, check the developer&rsquo;s track record, the payment plan and the exact plot before you sign. We <a href="/services#investment">do that with you</a>.</p>
+          <p>${esc(p.dev)}. ${esc(p.note).replace(/\b(beachfront|southern beach)\b/, (m) => `<a href="/beachfront-property-ras-al-khaimah">${m}</a>`)}${sameDev.length ? ` ${esc(p.dev)} is also building ${listNames(sameDev.map((x) => nameLink(x)))}.` : ""}</p>
+          <p>With any <a href="/how-to-buy-property-in-ras-al-khaimah">off-plan purchase</a>, check the developer&rsquo;s track record, the payment plan and the exact plot before you sign. We <a href="/services#investment">do that with you</a>.</p>
 ${brandedPara}        </div>
 ${unitSection}      </div>
       <p class="ans-note rv">General information, not a valuation, legal or financial advice, and not a recommendation to buy. Facts are from RFR&rsquo;s current off-plan book; ask us to confirm price, availability and the payment schedule for any unit before you commit. Can you own here as a foreigner? <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">Can foreigners buy property in Ras Al Khaimah?</a></p>
