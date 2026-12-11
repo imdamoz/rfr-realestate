@@ -111,11 +111,18 @@ if (!toText(mainHtml).includes(H1)) throw new Error("how-to-buy: H1 in the HTML 
 const words = toText(mainHtml).split(/\s+/).length;
 if (words < 400) throw new Error(`how-to-buy: only ${words} words; too thin`);
 
+// HowTo (added 11 Dec 2026): the seven visible steps in #steps-to-buy, read from the
+// partial at build time so the structured steps always match the page word for word.
+const stepsBlock = (rawHtml.match(/id="steps-to-buy"[\s\S]*?<ol>([\s\S]*?)<\/ol>/) || [])[1] || "";
+const steps = [...stepsBlock.matchAll(/<li><b>([\s\S]*?)<\/b>\s*([\s\S]*?)<\/li>/g)].map((m) => [toText(m[1]).replace(/\.$/, ""), toText(m[2].replace(/\.\s+<a href="#[^"]*">[^<]*<\/a>\.\s*$/, ".")) ]);
+if (steps.length !== 7) throw new Error(`how-to-buy: expected 7 HowTo steps in #steps-to-buy, found ${steps.length}`);
+
 const ldJson = [
   {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
     {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Buy Property in Ras Al Khaimah","item":`${SITE}/buy-sell-lease`},{"@type":"ListItem","position":3,"name":"How to Buy Property in Ras Al Khaimah","item":PAGE}]},
     {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}},
     {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"How to buy property in Ras Al Khaimah: who can buy, the seven steps to the title deed, the buyer's government fees, where to buy with indicative prices, ready or off-plan, and buying from abroad.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Buying property in Ras Al Khaimah, UAE"}]},
+  {"@context":"https://schema.org","@type":"HowTo","@id":`${PAGE}#how-to-buy`,"name":"How to buy property in Ras Al Khaimah, step by step","description":"Seven steps from budget to title deed, the same for foreign buyers and for buyers who live in the UAE.","url":`${PAGE}#steps-to-buy`,"image":IMAGE,"inLanguage":"en","isPartOf":{"@id":`${PAGE}#webpage`},"step":steps.map(([name, text], i) => ({"@type":"HowToStep","position":i + 1,"name":name,"text":text,"url":`${PAGE}#steps-to-buy`}))},
   {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
 ];
 ---
