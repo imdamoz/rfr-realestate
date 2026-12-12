@@ -29,9 +29,9 @@ const projects = R.projects; // every launch in data.js is on Al Marjan Island (
 // figures were last checked; it is printed on the page.
 const SALE_AS_OF = "2026-12-01";
 const SALE_DATE = "1 December 2026";
-// Last change to the page copy (3 Dec: link to /property-near-wynn-al-marjan-island);
+// Last change to the page copy (12 Dec: FAQ "Who owns Al Marjan Island?");
 // used for dateModified. The figures date above is unchanged.
-const MODIFIED = "2026-12-03";
+const MODIFIED = "2026-12-12";
 const NUMW = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 const numw = (n) => NUMW[n] ?? String(n);
 const lcFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
@@ -195,6 +195,14 @@ const psfAnswer = `${esc(psfSentence(psfMarjan, ` on ${area.name}`).replace(PSF_
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
 const psfFaqHtml = `        <details><summary>${PSF_Q}<span class="pm" aria-hidden="true"></span></summary><p>${psfAnswer}</p></details>`;
 
+// Google "People also ask" question seen on 11 Dec 2026 for "al marjan island apartments"
+// and "al marjan island apartments for sale". Only Marjan's own description of itself
+// (marjan.ae About page and site menu, checked 12 Dec 2026) plus facts already on the
+// site. No ownership claim beyond that, and no figures from marjan.ae.
+const OWNER_Q = "Who owns Al Marjan Island?";
+const ownerAnswer = `Al Marjan Island is a Marjan destination. Marjan describes itself on marjan.ae as the master developer of Ras Al Khaimah, and says it plans, develops and manages the emirate’s large-scale master-planned destinations. The island is four man-made, coral-shaped islands off the Al Hamra coast, and the homes on it are built by other developers, among them Emaar (<a class="ulink" href="/address-residences-al-marjan-island">Address Residences</a>), Aldar (<a class="ulink" href="/nikki-beach-residences-ras-al-khaimah">Nikki Beach Residences</a>) and Ellington (<a class="ulink" href="/costa-mare-al-marjan-island">Costa Mare</a>), next to branded residences such as <a class="ulink" href="/nobu-residences-ras-al-khaimah">Nobu</a> and <a class="ulink" href="/jw-marriott-residences-al-marjan-island">JW Marriott</a>; the Wynn resort is due to open there in 2027. It is a designated freehold area, so foreign buyers can own their home outright.`;
+if (/government|AED|\d{4,}/i.test(ownerAnswer.replace("2027", ""))) throw new Error("al-marjan-island: owner FAQ must not name the government or give figures");
+
 const faqItem = (q, a) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`;
 const saleFaq = [[SALE_Q, saleAnswerFaq], [COST_Q, costAnswer], [FOREIGN_Q, foreignAnswer]];
 
@@ -203,6 +211,7 @@ const mainHtml = rawHtml
   .replace("<!--RFR:SALE_SECTIONS-->", saleSectionsHtml)
   .replace("<!--RFR:SALE_FAQ-->", saleFaq.map(([q, a]) => faqItem(q, a)).join("\n"))
   .replace("<!--RFR:PSF_FAQ-->", psfFaqHtml)
+  .replace("<!--RFR:OWNER_FAQ-->", faqItem(OWNER_Q, ownerAnswer))
   .replace("<!--RFR:LISTING_CARDS-->", listings.map(listingCard).join("\n"))
   .replace("<!--RFR:LAUNCH_CARDS-->", projects.map(launchCard).join("\n"));
 if (mainHtml.includes("<!--RFR:")) throw new Error("al-marjan-island: placeholder not replaced");
@@ -217,6 +226,7 @@ const ldJson = [
   {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
     ...saleFaq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":toText(a)}})),
     {"@type":"Question","name":"Where is Al Marjan Island?","acceptedAnswer":{"@type":"Answer","text":"In Ras Al Khaimah, UAE: a group of four man-made, coral-shaped islands off the Al Hamra coast. It is about 35 minutes from RAK Airport and 55 minutes from Dubai airport (DXB)."}},
+    {"@type":"Question","name":OWNER_Q,"acceptedAnswer":{"@type":"Answer","text":toText(ownerAnswer)}},
     {"@type":"Question","name":"Is Marjan Island freehold?","acceptedAnswer":{"@type":"Answer","text":"Yes. Al Marjan Island is a designated freehold area, one of those listed by Ras Al Khaimah Municipality. Freehold means full ownership in your own name, recorded on a title deed, and on the island it covers off-plan units as well as ready homes. Before you pay a deposit, confirm that the exact plot or building sits inside the freehold area. Full guide: can foreigners buy property in Ras Al Khaimah?"}},
     {"@type":"Question","name":"Is it good to invest in Al Marjan Island?","acceptedAnswer":{"@type":"Answer","text":"It can be, for buyers who want a resort-led, branded home and accept the risks. Al Marjan Island is a designated freehold area and home to the Wynn resort project; indicative gross yields are 6–8%, and CBRE reported apartment values up 23.1% year on year in H1 2026. But CBRE also says pricing and absorption moderated after the end of February 2026, and nobody knows yet what prices or rents will do once Wynn opens. More in our market note."}},
     {"@type":"Question","name":PSF_Q,"acceptedAnswer":{"@type":"Answer","text":toText(psfAnswer)}},
