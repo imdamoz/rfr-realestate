@@ -1,0 +1,119 @@
+---
+// "Real estate agency Al Marjan Island" answer page (published 14 Dec 2026):
+// what RFR Real Estate lists and markets on the island, what it charges and
+// how it helps. Copy lives in ../real-estate-agency-al-marjan-island-main.html.
+// Counts, prices, plans and handovers are computed from data.js (same source
+// as /al-marjan-island and /off-plan), so they cannot drift. Every fact about
+// RFR comes from /about, /services and /real-estate-agency-ras-al-khaimah.
+// RFR does not publish a street address: never say it has an office on the
+// island. Do not add licence numbers, years, team sizes, deal counts, reviews,
+// awards or fee rules that are not already on the site; do not name other
+// agencies. The FAQ is rendered into the page AND into FAQPage JSON-LD from
+// the same array.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../real-estate-agency-al-marjan-island-main.html?raw";
+import { RFR as R } from "../data.js";
+import { projectHref } from "../project-pages.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/real-estate-agency-al-marjan-island";
+const PAGE = `${SITE}${PATH}`;
+const AREA = "al-marjan-island";
+const TITLE = "Real Estate Agency on Al Marjan Island | RFR Real Estate";
+const H1 = "Real Estate Agency on Al Marjan Island: What RFR Does There.";
+const DESCRIPTION = "RFR Real Estate, a licensed Ras Al Khaimah agency, on Al Marjan Island: the homes and off-plan launches we list there, our fees, and how we help.";
+const PUBLISHED = "2026-12-14";
+const MODIFIED = "2026-12-14";
+const AS_OF = "1 December 2026"; // same figures date as /al-marjan-island (SALE_AS_OF)
+if (TITLE.length > 60) throw new Error("agency-al-marjan: title over 60 chars");
+if (DESCRIPTION.length > 160) throw new Error("agency-al-marjan: meta description over 160 chars");
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const NUMW = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const numw = (n) => NUMW[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const plan = (s) => String(s).replace(/\s*\/\s*/, "/");
+const minBy = (arr, f) => arr.reduce((a, b) => (f(b) < f(a) ? b : a), arr[0]);
+const maxBy = (arr, f) => arr.reduce((a, b) => (f(b) > f(a) ? b : a), arr[0]);
+
+const area = R.areas.find((a) => a.slug === AREA);
+const listings = R.listings.filter((l) => l.area === AREA);
+const forSale = listings.filter((l) => l.cat === "buy" && l.price != null);
+const toRent = listings.filter((l) => l.cat === "rent" && l.price != null);
+const projects = R.projects; // every launch in data.js is on Al Marjan Island (see /off-plan)
+if (forSale.length < 2 || toRent.length < 1 || projects.length < 2) throw new Error("agency-al-marjan: listing counts changed; rewrite the copy");
+const saleLow = minBy(forSale, (l) => l.price), saleHigh = maxBy(forSale, (l) => l.price);
+const rentLow = minBy(toRent, (l) => l.price), rentHigh = maxBy(toRent, (l) => l.price);
+const projLow = minBy(projects, (p) => p.from), projHigh = maxBy(projects, (p) => p.from);
+const rentRange = toRent.length > 1 ? `${aed(rentLow.price)} to ${aed(rentHigh.price)} a year` : `${aed(rentLow.price)} a year`;
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+
+// Short answer: 40-70 words; opens by naming RFR Real Estate.
+const shortAnswer = `RFR Real Estate (RFR Real Estate &amp; Advisory FZ-LLC) is a licensed Ras Al Khaimah real estate agency, and Al Marjan Island is one of the four areas we cover. We market ${numw(projects.length)} off-plan launches on the island, from ${aed(projLow.from)} to ${aed(projHigh.from)}, list ${numw(forSale.length)} apartments for sale and ${numw(toRent.length)} to rent, and let and manage homes for owners.`;
+const words = toText(shortAnswer).split(/\s+/).filter(Boolean).length;
+if (words < 40 || words > 70) throw new Error(`agency-al-marjan: short answer is ${words} words, needs 40-70`);
+if (!/^RFR Real Estate\b/.test(toText(shortAnswer))) throw new Error("agency-al-marjan: short answer must open by naming RFR Real Estate");
+
+const lede = `What we list and market on the island as of ${AS_OF}, what we charge, and how we help buyers, tenants, landlords and overseas investors there.`;
+const listLede = `The ${numw(forSale.length)} apartments RFR lists for sale and the ${numw(toRent.length)} we have to rent on ${area.name}, and the ${numw(projects.length)} off-plan projects we market there, as of ${AS_OF}.`;
+
+const glanceRows = [
+  `              <tr><th scope="row">Off-plan launches</th><td>${cap(numw(projects.length))} on the island, from ${aed(projLow.from)} (${esc(projLow.name)}) to ${aed(projHigh.from)} (${esc(projHigh.name)}). <a href="/off-plan#off-plan-projects-list">All launches</a></td></tr>`,
+  `              <tr><th scope="row">For sale</th><td>${cap(numw(forSale.length))} apartments, ${aed(saleLow.price)} to ${aed(saleHigh.price)}. <a href="/al-marjan-island#apartments-for-sale">Al Marjan Island apartments for sale</a></td></tr>`,
+  `              <tr><th scope="row">To rent</th><td>${cap(numw(toRent.length))} ${toRent.length === 1 ? "home" : "homes"}, ${rentRange}. <a href="/al-marjan-island#listings">Homes we list on the island</a></td></tr>`,
+].join("\n");
+
+const projectBy = (slug) => R.projects.find((p) => p.slug === slug);
+const dash = "&mdash;";
+const listingRows = [...forSale, ...toRent].map((l) => {
+  const p = l.project ? projectBy(l.project) : null;
+  const projLink = p ? ` &middot; <a href="${projectHref(p.slug)}">${esc(p.name)}</a>` : "";
+  const what = l.cat === "rent" ? "To rent" : l.offplan ? "Off-plan, for sale" : "For sale";
+  const price = `<span class="price" data-aed="${l.price}">${aed(l.price)}</span>${l.cat === "rent" ? " / yr" : ""}`;
+  return `              <tr><td><a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a>${projLink}</td><td>${what}</td><td>${price}</td><td>${l.plan ? esc(plan(l.plan)) : dash}</td><td>${l.handover ? esc(l.handover) : dash}</td></tr>`;
+});
+const projectRows = projects.map((p) => `              <tr><td><a href="${projectHref(p.slug)}">${esc(p.name)}</a> (${esc(p.dev)})</td><td>Off-plan project</td><td>From <span class="price" data-aed="${p.from}">${aed(p.from)}</span></td><td>${esc(plan(p.plan))}</td><td>${esc(p.handover)}</td></tr>`);
+
+const projNames = projects.map((p) => esc(p.name));
+const projList = projNames.slice(0, -1).join(", ") + " and " + projNames[projNames.length - 1];
+
+// FAQ: the visible list and the FAQPage JSON-LD come from this one array.
+const faq = [
+  ["Is RFR a real estate agency on Al Marjan Island?", `Yes. RFR Real Estate &amp; Advisory FZ-LLC is a licensed real estate agency that works only in Ras Al Khaimah, and Al Marjan Island is one of the four areas we cover, with Mina Al Arab, Al Hamra Village and Downtown RAK. We list homes to buy and rent on the island and market its off-plan launches. <a class="ulink" href="/about">About RFR Real Estate</a>.`],
+  ["Which off-plan projects on Al Marjan Island does RFR market?", `${cap(numw(projects.length))}: ${projList}. Starting prices run from ${aed(projLow.from)} to ${aed(projHigh.from)}, as of ${AS_OF}. <a class="ulink" href="/off-plan">Off-plan projects in Ras Al Khaimah</a>.`],
+  ["How much does a real estate agent charge on Al Marjan Island?", `Agency commission is agreed with the agent; it is not set by the authorities. RFR charges sales 2%, leasing 5% and property management from 5% of the annual rent, + VAT, in writing before we start. Government fees, such as the 2% registration fee, are separate: <a class="ulink" href="/property-registration-fees-ras-al-khaimah">property registration fees in Ras Al Khaimah</a>.`],
+  ["Can foreigners buy property on Al Marjan Island?", `Yes. Al Marjan Island is one of the designated freehold areas listed by Ras Al Khaimah Municipality, so foreigners can buy there whether they live in the UAE or overseas. Before you pay a deposit, confirm that the exact plot or building sits inside the freehold area. <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">Can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Can I rent an apartment on Al Marjan Island through RFR?", `Yes. We have ${numw(toRent.length)} ${toRent.length === 1 ? "home" : "homes"} to rent on the island, at ${rentRange}, as of ${AS_OF}, and arrange viewings in person or on video. <a class="ulink" href="/apartments-for-rent-ras-al-khaimah">Apartments for rent in Ras Al Khaimah</a>.`],
+  ["Can RFR manage my apartment on Al Marjan Island?", `Yes. We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter, from 5% of the annual rent + VAT. <a class="ulink" href="/property-management-ras-al-khaimah">Property management in Ras Al Khaimah</a>.`],
+  ["Can I buy on Al Marjan Island from abroad?", `Yes, many of our clients live overseas. We view properties for you on video, a power of attorney can be used if someone acts for you at the transfer, and we can manage the place once you own it. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+];
+const faqHtml = faq
+  .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
+  .join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:LEDE-->", lede)
+  .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:LIST_LEDE-->", listLede)
+  .replace("<!--RFR:ROWS-->", [...listingRows, ...projectRows].join("\n"))
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("agency-al-marjan: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("agency-al-marjan: H1 in the HTML does not match H1");
+if (/\(studio\)|920K/i.test(mainHtml)) throw new Error("agency-al-marjan: use listing prices, not the area summary strings");
+
+const listItem = (i, name, url) => ({ "@type": "ListItem", position: i + 1, name, url });
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"},
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Al Marjan Island","item":`${SITE}/al-marjan-island`},{"@type":"ListItem","position":3,"name":"Real estate agency on Al Marjan Island","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1.replace(/\.$/, ""),"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/media/island/island-v52-1880.webp`},"about":[{"@id":`${SITE}/#business`},{"@type":"Place","name":"Al Marjan Island","url":`${SITE}/al-marjan-island`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}],"mainEntity":{"@id":`${SITE}/#business`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}}]},
+  {"@context":"https://schema.org","@type":"FAQPage","@id":`${PAGE}#faq`,"mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":toText(q),"acceptedAnswer":{"@type":"Answer","text":toText(a)}}))},
+  {"@context":"https://schema.org","@type":"ItemList","@id":`${PAGE}#off-plan-launches`,"name":"Off-plan launches RFR markets on Al Marjan Island","numberOfItems":projects.length,"itemListElement":projects.map((p, i) => listItem(i, p.name, `${SITE}${projectHref(p.slug)}`))},
+];
+---
+<BaseLayout page="real-estate-agency-al-marjan-island" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
