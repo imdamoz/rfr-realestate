@@ -34,7 +34,8 @@ const TITLE = "Property Near Wynn Al Marjan Island: Prices 2026 | RFR";
 const H1 = "Buying property near Wynn Al Marjan Island";
 const IMAGE = `${SITE}/media/rak/rak-wynn-sunset.jpg`;
 const PUBLISHED = "2026-12-03";
-const MODIFIED = "2026-12-03";
+const MODIFIED = "2026-12-14";
+const MODIFIED_TXT = "14 December 2026";
 const PUBLISHED_TXT = "3 December 2026";
 const WYNN_YEAR = 2027;
 if (TITLE.length > 60) throw new Error(`near-wynn: title is ${TITLE.length} chars`);
@@ -175,18 +176,19 @@ if (DESCRIPTION.length > 160) throw new Error(`near-wynn: meta description is ${
 // ---- FAQ (6) ---------------------------------------------------------------------------
 const faq = [
   ["When does Wynn Al Marjan Island open?", `${WYNN_OPEN}. Almost every current launch on the island is priced against that date. RFR is an independent agency and does not sell Wynn&rsquo;s own resort; it lists other developers&rsquo; homes on ${AREA}.`],
+  ["Is Wynn Ras Al Khaimah the same as Wynn Al Marjan Island?", `Yes. Wynn Al Marjan Island is the Wynn resort being built on ${AREA}, in Ras Al Khaimah, so people often search for it as Wynn Ras Al Khaimah or Wynn RAK. ${WYNN_OPEN}. Wynn Ras Al Khaimah real estate, in practice, means the homes around it: the ${n(total)} off-plan launches RFR lists on the island, from ${aed(pLow.from)} to ${aed(pHigh.from)}. RFR is not connected to Wynn and does not sell Wynn&rsquo;s own resort.`],
   ["Can I buy property near Wynn Al Marjan Island?", `Yes. RFR lists ${n(total)} off-plan launches on ${AREA}, the same islands where the Wynn resort is being built: ${listPhrase(byPrice.map((p) => projLink(p, "ulink")))}. They are compared <a href="#launches-near-wynn">above</a>. RFR does not sell Wynn&rsquo;s own resort.`],
   ["How much are apartments near Wynn Al Marjan Island?", `Starting prices on the ${n(total)} launches we list on ${AREA} run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}).${sale.length ? ` The ${n(sale.length)} homes we list for sale there cost ${saleRange}.` : ""} Prices are indicative, not a valuation; floor, view and the payment plan move the final figure.`],
   ["Which projects near Wynn hand over before it opens?", `${listPhrase(before.map((p) => `${esc(p.name)} (${esc(p.handover)})`))} hand over before Wynn&rsquo;s scheduled ${WYNN_YEAR} opening.${sameYear.length ? ` ${listPhrase(sameYear.map((p) => `${esc(p.name)} (${esc(p.handover)})`))} hand${sameYear.length === 1 ? "s" : ""} over in ${WYNN_YEAR}.` : ""}${after.length ? ` The other ${n(after.length)} hand over after it.` : ""} New homes handing over in the same quarter will be competing for tenants at the same time.`],
   ["Will Wynn raise property prices on Al Marjan Island?", `Nobody knows yet what prices or rents will do once Wynn opens, and RFR makes no forecast. CBRE reported Al Marjan Island apartment values up 23.1% year on year in H1 2026, but CBRE also says pricing and absorption moderated after the end of February 2026. Past price changes are not a forecast. More in our <a class="ulink" href="/market">market note</a>.`],
   ["Can foreigners buy property near Wynn Al Marjan Island?", `Yes. ${AREA} is a designated freehold area, so foreigners and expats, living in the UAE or overseas, can own a home there outright, on a title deed. You don&rsquo;t need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
 ];
-if (faq.length < 5 || faq.length > 6) throw new Error(`near-wynn: FAQ should have 5-6 questions, has ${faq.length}`);
+if (faq.length < 5 || faq.length > 7) throw new Error(`near-wynn: FAQ should have 5-7 questions, has ${faq.length}`);
 if (!marjanHtml.includes("CBRE reported apartment values up 23.1% year on year in H1 2026")) throw new Error("near-wynn: /al-marjan-island CBRE figure changed; re-check the FAQ");
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
 
 const mainHtml = rawHtml
-  .replace("<!--RFR:DATE-->", PUBLISHED_TXT)
+  .replace("<!--RFR:DATE-->", `${PUBLISHED_TXT}, updated ${MODIFIED_TXT}`)
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
   .replace("<!--RFR:TABLE_LEDE-->", tableLede)
   .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
