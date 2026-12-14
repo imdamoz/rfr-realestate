@@ -89,25 +89,26 @@
 /listings/masa-1bed /listings 301
 /listings/masa-1bed.html /listings 301
 
+# Old per-project URLs (crawlable 13-16 Nov) go to each project's own page (since 14 Dec; was /off-plan).
 /off-plan/ /off-plan 301
-/off-plan/address /off-plan 301
-/off-plan/address.html /off-plan 301
-/off-plan/nobu /off-plan 301
-/off-plan/nobu.html /off-plan 301
-/off-plan/jw /off-plan 301
-/off-plan/jw.html /off-plan 301
-/off-plan/nikki /off-plan 301
-/off-plan/nikki.html /off-plan 301
-/off-plan/w /off-plan 301
-/off-plan/w.html /off-plan 301
-/off-plan/costa /off-plan 301
-/off-plan/costa.html /off-plan 301
-/off-plan/manta /off-plan 301
-/off-plan/manta.html /off-plan 301
-/off-plan/sora /off-plan 301
-/off-plan/sora.html /off-plan 301
-/off-plan/masa /off-plan 301
-/off-plan/masa.html /off-plan 301
+/off-plan/address /address-residences-al-marjan-island 301
+/off-plan/address.html /address-residences-al-marjan-island 301
+/off-plan/nobu /nobu-residences-ras-al-khaimah 301
+/off-plan/nobu.html /nobu-residences-ras-al-khaimah 301
+/off-plan/jw /jw-marriott-residences-al-marjan-island 301
+/off-plan/jw.html /jw-marriott-residences-al-marjan-island 301
+/off-plan/nikki /nikki-beach-residences-ras-al-khaimah 301
+/off-plan/nikki.html /nikki-beach-residences-ras-al-khaimah 301
+/off-plan/w /w-residences-al-marjan-island 301
+/off-plan/w.html /w-residences-al-marjan-island 301
+/off-plan/costa /costa-mare-al-marjan-island 301
+/off-plan/costa.html /costa-mare-al-marjan-island 301
+/off-plan/manta /manta-bay 301
+/off-plan/manta.html /manta-bay 301
+/off-plan/sora /sora-beach-residences-ras-al-khaimah 301
+/off-plan/sora.html /sora-beach-residences-ras-al-khaimah 301
+/off-plan/masa /masa-residence-al-marjan-island 301
+/off-plan/masa.html /masa-residence-al-marjan-island 301
 /offplan /off-plan 301
 
 /guides/ / 301
