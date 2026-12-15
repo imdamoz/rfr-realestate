@@ -243,7 +243,7 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
 
   const faq = [
     [`Where is ${name}?`, `On <a class="ulink" href="/al-marjan-island">${AREA}</a> in Ras Al Khaimah, a group of four man-made islands off the Al Hamra coast. It is in Ras Al Khaimah, not Dubai; Dubai airport (DXB) is about 55 minutes from the island.`],
-    [`Who is the developer of ${name}?`, `${esc(p.dev)}. ${name} is one of ${nine} off-plan launches on ${AREA} that RFR Real Estate currently lists.`],
+    [`Who is the developer of ${name}?`, `${esc(p.dev)}. ${name} is one of ${nine} off-plan launches on ${AREA} that RFR Real Estate currently lists; how we work as a <a class="ulink" href="/real-estate-agency-al-marjan-island">real estate agency on Al Marjan Island</a>.`],
     [`How much does ${name} cost?`, `Starting prices are from ${esc(p.fromTxt)}, ${priceRank.replace(/<[^>]+>/g, "")}.${units.length ? ` ${units.map((l) => `The ${esc(lcFirst(l.title))} we currently list is ${aed(l.price)}.`).join(" ")}` : ""} Floor, view and payment plan move the final figure; we send exact unit-level pricing on request.`],
     [`What is the ${name} payment plan and handover date?`, `The payment plan is ${plan}: ${during}% is paid during construction and ${after}% on or after handover. Handover is ${esc(p.handover)}.`],
     [`Can foreigners buy at ${name}?`, `Yes. ${AREA} is freehold, so foreign buyers can own off-plan units there outright.`],
