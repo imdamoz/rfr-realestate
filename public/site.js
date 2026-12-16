@@ -86,14 +86,14 @@
       $("#o-yield").textContent = (gy * 100).toFixed(1) + "%";
       $("#o-size").textContent = size.toLocaleString("en-US") + " sq ft";
       $("#o-sc").textContent = "AED " + sc.toFixed(sc % 1 ? 1 : 0) + " / sq ft";
-      var deposit = price * depPct, transfer = price * 0.04, agency = price * 0.02 * 1.05;
+      var deposit = price * depPct, loan = price - deposit, transfer = price * 0.02 + 400 + loan * 0.001, agency = price * 0.02 * 1.05;
       var total = deposit + transfer + agency;
-      var loan = price - deposit, r = rate / 12, n = term * 12;
+      var r = rate / 12, n = term * 12;
       var monthly = loan > 0 ? (r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n) : 0;
       var rent = price * gy, service = size * sc, mort = monthly * 12, net = rent - service - mort;
       $("#r-total").textContent = f(total);
       $("#r-dep").textContent = f(deposit);
-      $("#r-transfer").textContent = f(transfer) + " + admin";
+      $("#r-transfer").textContent = f(transfer);
       $("#r-agency").textContent = f(agency);
       $("#r-rent").textContent = f(rent);
       $("#r-sc").textContent = "− " + f(service);

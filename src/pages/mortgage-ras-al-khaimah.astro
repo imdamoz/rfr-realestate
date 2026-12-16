@@ -1,0 +1,192 @@
+---
+// "Mortgage Ras Al Khaimah" answer page (published 16 Dec 2026), also for
+// "can foreigners / expats get a mortgage in Ras Al Khaimah", "how much deposit
+// to buy property in Ras Al Khaimah", "mortgage on off-plan property" and
+// "can non-residents get a mortgage in the UAE".
+// Copy lives in ../mortgage-ras-al-khaimah-main.html.
+// Lending limits come ONLY from the Central Bank of the UAE (Financial
+// Stability page, Borrower Based Measures table, and the Rulebook's
+// Regulations Regarding Mortgage Loans, Circular 31/2013 as amended by
+// 96/2019 and 31/2/2020), checked 16 Dec 2026. Fees, the off-plan law line
+// and the Golden Visa line are read from the site's own pages at build time
+// and must still be there, or the build fails. Worked examples are computed
+// from the constants below and the asking prices in data.js.
+// Never name a bank, an interest rate or a mortgage product; never say RFR
+// arranges or brokers mortgages (the site does not say so).
+// The FAQ is rendered into the page and FAQPage JSON-LD is built from the
+// rendered HTML (faqFromHtml), so the two are identical.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../mortgage-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/mortgage-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Mortgage in Ras Al Khaimah 2026: How Much Can You Borrow? | RFR";
+const H1 = "Mortgages in Ras Al Khaimah: how much can you borrow? (2026)";
+const IMAGE = `${SITE}/media/rfr/villa-pool.jpg`;
+const PUBLISHED = "2026-12-16";
+const MODIFIED = "2026-12-16";
+const CHECKED = "16 December 2026";
+if (TITLE.length > 65) throw new Error(`mortgage: title is ${TITLE.length} chars`);
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const cfHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const gvHtml = read("src/golden-visa-property-ras-al-khaimah-main.html");
+const need = (html, s, where) => { if (!html.includes(s)) throw new Error(`mortgage: ${where} no longer carries "${s.slice(0, 60)}..."; re-check this page`); return s; };
+
+// ---- Central Bank of the UAE limits (checked 16 Dec 2026) -----------------------------
+const CAP_VALUE = 5000000;            // first-home band boundary
+const LTV = {
+  expatFirstLow: 80, expatFirstHigh: 70, expatNext: 60,
+  natFirstLow: 85, natFirstHigh: 75, natNext: 65,
+  offPlan: 50,                        // any buyer, any purpose, any value
+};
+const MAX_TERM = 25;                  // years
+const DBR = 50;                       // % of gross salary and regular income
+const STRESS = "2 to 4";              // percentage points above the loan rate
+const INCOME_X = { expat: 7, national: 8 }; // max financing, years of annual income
+const IO_YEARS = 5;                   // interest-only, investment loans only
+
+// ---- Site's own published fees (/buy-sell-lease#buying-costs) -------------------------
+const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200, MORT_PCT = 0.1;
+need(bslHtml, `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Plan issuance</td><td>AED ${PLAN_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Title deed issuance</td><td>AED ${DEED_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Mortgage registration</td><td>${MORT_PCT}% of the loan</td><td>Only where there is a mortgage</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, "Ours is 2% + VAT, in writing before we start.", "/buy-sell-lease fee table");
+const AGENCY_PCT = 2, VAT_PCT = 5;
+const MORT_LINE = need(bslHtml, `If you use a mortgage, its registration costs ${MORT_PCT}% of the loan.`, "/buy-sell-lease FAQ");
+const OFFPLAN_LAW = need(cfHtml, "The same law lets off-plan units recorded on the initial (off-plan) register be sold or mortgaged before handover.", "/can-foreigners");
+need(cfHtml, "Law No. 11 of 2021", "/can-foreigners");
+const GV_LINE = need(gvHtml, "Yes, according to ICP: the property may be financed through a loan, provided the financing comes from an approved local bank. The property must still be registered in your name.", "/golden-visa#mortgage");
+need(gvHtml, 'id="mortgage"', "/golden-visa#mortgage anchor");
+const GV_TOTAL = need(bslHtml, "Property worth AED 2M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply.", "/buy-sell-lease");
+
+const num = (n) => Math.round(n).toLocaleString("en-US");
+const aed = (n) => `AED ${num(n)}`;
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const pct = (v, p) => (v * p) / 100;
+const govFees = (v) => pct(v, REG_PCT) + PLAN_FEE + DEED_FEE;
+const mortReg = (loan) => pct(loan, MORT_PCT);
+const agency = (v) => pct(v, AGENCY_PCT) * (1 + VAT_PCT / 100);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const words = (n) => NUM_WORDS[n] ?? String(n);
+
+// ---- Short answer (40-70 words) ---------------------------------------------------------
+const SHORT = `Yes. Expats can borrow up to ${LTV.expatFirstLow}% of the value of a first home worth up to ${aed(CAP_VALUE)} (${LTV.expatFirstHigh}% above that), so the deposit starts at ${100 - LTV.expatFirstLow}%. A second home allows ${LTV.expatNext}%, and an off-plan home ${LTV.offPlan}% for any buyer. These are the Central Bank of the UAE&rsquo;s maximums; each bank decides what it will lend. A mortgage adds ${MORT_PCT}% of the loan to the fees.`;
+const DESCRIPTION = `Mortgages in Ras Al Khaimah: expats can borrow up to ${LTV.expatFirstLow}% on a first home, ${LTV.offPlan}% off-plan. Deposits, income rules, fees and worked examples (2026).`;
+if (DESCRIPTION.length > 160) throw new Error(`mortgage: meta description is ${DESCRIPTION.length} chars`);
+
+const LTV_LEDE = `The Central Bank of the UAE sets the most a bank may lend as a share of the property&rsquo;s value (the loan-to-value, or LTV). The rest is your deposit, which must come from your own money, not from other borrowing. Banks may lend less than these maximums.`;
+const row = (who, l) => `              <tr><th scope="row">${who}</th><td>${l}% of the value</td><td>${100 - l}%</td></tr>`;
+const LTV_ROWS = [
+  row(`Expat, first home, up to ${aed(CAP_VALUE)}`, LTV.expatFirstLow),
+  row(`Expat, first home, over ${aed(CAP_VALUE)}`, LTV.expatFirstHigh),
+  row("Expat, second home or investment property", LTV.expatNext),
+  row(`UAE national, first home, up to ${aed(CAP_VALUE)}`, LTV.natFirstLow),
+  row(`UAE national, first home, over ${aed(CAP_VALUE)}`, LTV.natFirstHigh),
+  row("UAE national, second home or investment property", LTV.natNext),
+  row("Any buyer, property bought off-plan", LTV.offPlan),
+].join("\n");
+const FIRST_HOME_LINE = `Each borrower can claim only one property as a first home (owner-occupier). The off-plan limit applies whatever the buyer&rsquo;s nationality, the property&rsquo;s value or the purpose.`;
+
+// ---- Worked example: the site's own AED 1,000,000 example price ------------------------
+const EXAMPLE = 1000000;
+const exRow = (who, l) => {
+  const loan = pct(EXAMPLE, l), dep = EXAMPLE - loan;
+  const cash = dep + govFees(EXAMPLE) + mortReg(loan) + agency(EXAMPLE);
+  return { html: `              <tr><th scope="row">${who} (${l}%)</th><td>${aed(loan)}</td><td>${aed(dep)}</td><td>${aed(govFees(EXAMPLE))}</td><td>${aed(mortReg(loan))}</td><td>${aed(agency(EXAMPLE))}</td><td><b>${aed(cash)}</b></td></tr>`, loan, dep, cash };
+};
+const exA = exRow("Expat, first home", LTV.expatFirstLow), exB = exRow("Expat, second home or investment", LTV.expatNext), exC = exRow("UAE national, first home", LTV.natFirstLow);
+const EXAMPLE_ROWS = [exA, exB, exC].map((r) => r.html).join("\n");
+const EXAMPLE_LEDE = `On a ready ${aed(EXAMPLE)} apartment, the largest loan the Central Bank allows, and the cash you need on top: the deposit, the buyer&rsquo;s government fees (${REG_PCT}% registration, ${aed(PLAN_FEE)} plan and ${aed(DEED_FEE)} title deed), mortgage registration at ${MORT_PCT}% of the loan, and our agency fee of ${AGENCY_PCT}% + VAT.`;
+const minIncome = exA.loan / INCOME_X.expat;
+const EXAMPLE_NOTE = `Illustration only: the bank may lend less, and its own arrangement and valuation fees, insurance and any developer charges are extra. On the expat first-home loan of ${aed(exA.loan)}, the Central Bank&rsquo;s ${INCOME_X.expat}-times-income cap alone means an income of at least ${aed(minIncome)} a year; the ${DBR}% debt-burden test may require more.`;
+
+// ---- Off-plan: homes RFR lists for sale (all off-plan as of the data date) ---------------
+const forSale = R.listings.filter((l) => l.cat === "buy" && l.price != null).sort((a, b) => a.price - b.price || a.title.localeCompare(b.title));
+if (forSale.length < 2) throw new Error("mortgage: fewer than two priced homes for sale; rewrite the off-plan table");
+if (forSale.some((l) => l.offplan !== true)) throw new Error("mortgage: a listed home is no longer off-plan; the 50% table no longer applies to every row");
+const OFFPLAN_ROWS = forSale.map((l) => { const loan = pct(l.price, LTV.offPlan); return `              <tr><th scope="row"><a href="/listings#${esc(l.slug)}">${esc(l.title)}</a></th><td>${price(l.price)}</td><td>${aed(loan)}</td><td>${aed(l.price - loan)}</td><td>${aed(mortReg(loan))}</td></tr>`; }).join("\n");
+const OFFPLAN_LEDE = `For any home bought off-plan, the Central Bank caps the loan at ${LTV.offPlan}% of the value, for every buyer. The ${words(forSale.length)} homes we list for sale with a published price are all off-plan, from ${price(forSale[0].price)} to ${price(forSale[forSale.length - 1].price)}.`;
+const OFFPLAN_LAW_P = `Yes. Ras Al Khaimah&rsquo;s Law No. 11 of 2021, as published by Ras Al Khaimah Municipality, lets off-plan units recorded on the initial (off-plan) register be sold or mortgaged before handover. The ${LTV.offPlan}% cap still applies, and whether a bank finances a given project is the bank&rsquo;s decision.`;
+
+// ---- Other rules ----------------------------------------------------------------------------
+const RULES_LIST = [
+  `<b>Repayments:</b> all your debt repayments together may not exceed ${DBR}% of your gross salary and regular income (the debt burden ratio), and the bank must test the loan at ${STRESS} percentage points above its interest rate.`,
+  `<b>Loan size against income:</b> at most ${INCOME_X.expat} years&rsquo; annual income for expats and ${INCOME_X.national} years&rsquo; for UAE nationals.`,
+  `<b>Term:</b> at most ${MAX_TERM} years. The age by which the loan must be repaid is set by each bank.`,
+  `<b>Deposit:</b> must come from your own resources, not from a personal loan or a credit card.`,
+  `<b>Repaid from:</b> salary, or verifiable business or rental income; end-of-service benefits cannot be used.`,
+  `<b>Interest-only:</b> allowed only on investment loans, and for no more than ${IO_YEARS} years from the first drawdown.`,
+  `<b>Valuation:</b> an independent, qualified valuer must value the property before the bank commits, and the bank lends against that value.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+
+const NONRES = `The Central Bank&rsquo;s limits divide borrowers into UAE nationals and expatriates; they do not set separate limits for buyers who live abroad. Whether a bank lends to a non-resident, and how much within those limits, is that bank&rsquo;s own policy, and banks can set tighter limits than the Central Bank&rsquo;s maximums. We run video viewings for overseas buyers, and a power of attorney can be used at the transfer.`;
+need(bslHtml, "We run viewings over video for buyers abroad", "/buy-sell-lease (video viewings)");
+const GOLDEN_VISA = `${GV_LINE} ${GV_TOTAL}`;
+
+// ---- FAQ (8) ---------------------------------------------------------------------------------
+const faq = [
+  ["Can foreigners get a mortgage in Ras Al Khaimah?", `Yes. The Central Bank of the UAE lets banks lend expats up to ${LTV.expatFirstLow}% of the value of a first home worth up to ${aed(CAP_VALUE)}, ${LTV.expatFirstHigh}% above that, ${LTV.expatNext}% on a second home and ${LTV.offPlan}% on an off-plan home. These are maximums; each bank decides whether and how much to lend. Foreigners can own freehold in the designated freehold areas: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["How much deposit do I need to buy property in Ras Al Khaimah?", `With a mortgage, at least ${100 - LTV.expatFirstLow}% for an expat&rsquo;s first home up to ${aed(CAP_VALUE)}, ${100 - LTV.expatFirstHigh}% above that, ${100 - LTV.expatNext}% for a second home and ${100 - LTV.offPlan}% off-plan (${100 - LTV.natFirstLow}% for a UAE national&rsquo;s first home up to ${aed(CAP_VALUE)}). Fees come on top: on a ready ${aed(EXAMPLE)} apartment an expat first-time buyer needs about ${aed(exA.cash)} in cash in total.`],
+  ["Can non-residents get a mortgage in the UAE?", `The Central Bank&rsquo;s rules set limits for UAE nationals and expatriates but no separate category for people who live abroad. Whether a bank lends to a non-resident, and how much within the limits, is the bank&rsquo;s own policy, and it can be stricter than the Central Bank&rsquo;s maximums.`],
+  ["Can you get a mortgage on an off-plan property?", `Yes, up to ${LTV.offPlan}% of the value for any buyer, under the Central Bank&rsquo;s rules. In Ras Al Khaimah, Law No. 11 of 2021 lets off-plan units on the initial register be mortgaged before handover. You can also pay the developer&rsquo;s schedule instead: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`],
+  ["What is the maximum mortgage term in the UAE?", `${MAX_TERM} years, under the Central Bank of the UAE&rsquo;s mortgage regulations. The age by which the loan must be fully repaid is set by each bank.`],
+  ["How much can I borrow on my salary in the UAE?", `All your debt repayments together may not exceed ${DBR}% of your gross salary and regular income, tested at ${STRESS} percentage points above the loan&rsquo;s rate, and the loan may not exceed ${INCOME_X.expat} years&rsquo; annual income for expats (${INCOME_X.national} for UAE nationals). The bank also applies its own checks.`],
+  ["What does a mortgage add to the buying fees in Ras Al Khaimah?", `${MORT_LINE} On an ${aed(exA.loan)} loan that is ${aed(mortReg(exA.loan))}. It comes on top of the ${REG_PCT}% registration fee, ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed. The bank&rsquo;s own fees are separate.`],
+  ["Does a mortgaged property count for the UAE Golden Visa?", `${GV_LINE} ${GV_TOTAL}`],
+];
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// ---- Guards -------------------------------------------------------------------------------------
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,]+/.test(partialText)) throw new Error("mortgage: an AED amount is hand-typed in the partial");
+if (/\d\s*%/.test(partialText)) throw new Error("mortgage: a percentage is hand-typed in the partial");
+const saWords = text(SHORT).split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 70) throw new Error(`mortgage: short answer is ${saWords} words; keep it 40-70`);
+if (exA.loan !== 800000 || exA.dep !== 200000 || govFees(EXAMPLE) !== 20400 || mortReg(exA.loan) !== 800 || agency(EXAMPLE) !== 21000) throw new Error("mortgage: worked example arithmetic changed");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT)
+  .replace("<!--RFR:LTV_LEDE-->", LTV_LEDE)
+  .replace("<!--RFR:LTV_ROWS-->", LTV_ROWS)
+  .replace("<!--RFR:FIRST_HOME_LINE-->", FIRST_HOME_LINE)
+  .replace("<!--RFR:EXAMPLE_LEDE-->", EXAMPLE_LEDE)
+  .replace("<!--RFR:EXAMPLE_ROWS-->", EXAMPLE_ROWS)
+  .replace("<!--RFR:EXAMPLE_NOTE-->", EXAMPLE_NOTE)
+  .replace("<!--RFR:OFFPLAN_LEDE-->", OFFPLAN_LEDE)
+  .replace("<!--RFR:OFFPLAN_ROWS-->", OFFPLAN_ROWS)
+  .replace("<!--RFR:OFFPLAN_LAW-->", OFFPLAN_LAW_P)
+  .replace("<!--RFR:RULES_LIST-->", RULES_LIST)
+  .replace("<!--RFR:NONRES-->", NONRES)
+  .replace("<!--RFR:GOLDEN_VISA-->", GOLDEN_VISA)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("mortgage: placeholder not replaced");
+if (!text(mainHtml).includes(H1)) throw new Error("mortgage: H1 in the HTML does not match H1");
+for (const href of ["/can-foreigners-buy-property-in-ras-al-khaimah", "/property-registration-fees-ras-al-khaimah", "/off-plan-payment-plans-ras-al-khaimah", "/golden-visa-property-ras-al-khaimah", "/buy-sell-lease", "/listings"])
+  if (!mainHtml.includes(`href="${href}`)) throw new Error(`mortgage: no link to ${href}`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("mortgage: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"How to buy property in Ras Al Khaimah","item":`${SITE}/how-to-buy-property-in-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Mortgages in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Mortgage limits for buying property in Ras Al Khaimah under the Central Bank of the UAE's rules: loan-to-value, deposits, income and term limits, off-plan, and what a mortgage adds to the fees","citation":["https://centralbank.ae/en/our-operations/financial-stability/","https://rulebook.centralbank.ae/en/rulebook/regulations-regarding-mortgage-loans"]}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="mortgage-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
