@@ -31,7 +31,7 @@ const TITLE = "Property Registration Fee Ras Al Khaimah 2026: 2% + AED 400 | RFR
 const H1 = "Property registration and transfer fees in Ras Al Khaimah (2026)";
 const IMAGE = `${SITE}/media/rfr/living-ocean.jpg`;
 const PUBLISHED = "2026-12-05";
-const MODIFIED = "2026-12-05";
+const MODIFIED = "2026-12-16";
 if (TITLE.length > 65) throw new Error(`registration-fees: title is ${TITLE.length} chars`);
 
 const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
@@ -131,6 +131,9 @@ const faq = [
   ["Is there a mortgage registration fee in Ras Al Khaimah?", `Yes. Mortgage registration is ${MORT_PCT}% of the loan, only where there is a mortgage. It is added on top of the ${REG_PCT}% registration fee, ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed. How much a bank can lend: <a class="ulink" href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>.`],
   ["Is there property tax in Ras Al Khaimah?", `${TAX_LINE} The buyer pays the ${REG_PCT}% registration fee, plus ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed. Service charges vary from building to building. General information, not tax advice.`],
   ["What is the agency commission in Ras Al Khaimah?", `Agency commission is agreed with the agent; it is not set by the authorities. When you buy through us, ours is ${AGENCY}, in writing before we start. When you sell through us, ours is ${SELL_FEE.replace(/\.$/, "")}.`],
+  // Added 16 Dec 2026: Google "People also ask" "Can I pay DLD in installments?" on the "off-plan payment plans Ras Al Khaimah"
+  // results (15 Dec capture). Only the site's published RAK fees; no instalment option is stated because none is published.
+  ["Is there a DLD fee in Ras Al Khaimah, and can I pay it in instalments?", `DLD is the Dubai Land Department, so its fee applies to property in Dubai, not in Ras Al Khaimah. Here the buyer pays RAK Municipality a ${REG_PCT}% registration fee on the market value, plus ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed. The published fee table gives no instalment option for these fees. ${OFFPLAN_LINE} Check in the SPA when the registration fee is collected before you sign.`],
 ];
 const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
