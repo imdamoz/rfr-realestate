@@ -1,0 +1,206 @@
+---
+// "Ras Al Khaimah vs Dubai property" comparison page (published 17 Dec 2026), also for
+// "is it better to buy property in Ras Al Khaimah or Dubai", "is Ras Al Khaimah cheaper
+// than Dubai" and "RAK vs Dubai property fees". Copy lives in
+// ../ras-al-khaimah-vs-dubai-property-main.html.
+// RAK side: read from the site's own pages at build time (need(...)); if any of them
+// changes, the build fails so this page can never contradict them.
+// DUBAI side: ONLY from official Dubai government sources, checked 17 Dec 2026:
+//  - Dubai Land Department "Property Sale Registration" service page
+//    (dubailand.gov.ae/en/eservices/property-sale-registration): buyer 2% and seller 2% of the sale
+//    value; AED 250 title deed certificate issuance; AED 10 knowledge + AED 10 innovation fee;
+//    service partner (registration trustee) fee AED 4,000 + VAT if the sale value is AED 500,000
+//    or more, AED 2,000 + VAT below that; map fees (AED 225 / AED 100 / AED 250) are not included.
+//  - Executive Council Resolution No. (30) of 2013 (dlp.dubai.gov.ae): registering a sale contract
+//    = 4% of the value; Article 3(1): unless agreed otherwise the sale fee is shared equally.
+//  - Dubai Law No. (7) of 2006 Art. 4 and Regulation No. (3) of 2006 (dlp.dubai.gov.ae) and the
+//    DLD "Know your rights for investors in Dubai" PDF: freehold (no time limit) or usufruct/lease up
+//    to 99 years for non-UAE nationals in areas designated by the Ruler; examples of designated areas.
+// No Dubai price, rent, yield, liquidity or mortgage-fee figure is used: none was verified from an
+// official source. Never add one without an official source and a "checked" date.
+// The FAQ is rendered into the page and FAQPage JSON-LD is built from the rendered HTML
+// (faqFromHtml), so the two are identical.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../ras-al-khaimah-vs-dubai-property-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/ras-al-khaimah-vs-dubai-property";
+const PAGE = `${SITE}${PATH}`;
+const H1 = "Ras Al Khaimah vs Dubai property: fees, rules and which suits you (2026)";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-17";
+const MODIFIED = "2026-12-17";
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const cfHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const mtgSrc = read("src/pages/mortgage-ras-al-khaimah.astro");
+const htbSrc = read("src/pages/how-to-buy-property-in-ras-al-khaimah.astro");
+const marjanHtml = read("src/al-marjan-island-main.html");
+const need = (html, s, where) => { if (!html.includes(s)) throw new Error(`rak-vs-dubai: ${where} no longer carries "${s.slice(0, 60)}..."; re-check this page`); return s; };
+
+// ---- RAK: the site's own published fees (/buy-sell-lease#buying-costs) -------------------
+const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200;
+need(bslHtml, `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Registration fee (seller)</td><td>${REG_PCT}% of market value</td><td>Paid by the seller</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Plan issuance</td><td>AED ${PLAN_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Title deed issuance</td><td>AED ${DEED_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, "on an AED 1,000,000 apartment bought without a mortgage the buyer&rsquo;s government fees come to AED 20,400", "/buy-sell-lease worked example");
+const TAX_LINE = need(bslHtml, "There is no income tax or capital gains tax on property in the UAE.", "/buy-sell-lease tax line");
+const GV_TOTAL = need(bslHtml, "Property worth AED 2M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply.", "/buy-sell-lease");
+need(cfHtml, "Law No. 11 of 2021", "/can-foreigners");
+const RAK_AREAS = need(cfHtml, "Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District", "/can-foreigners freehold areas");
+need(cfHtml, "Foreign buyers", "/can-foreigners");
+need(mtgSrc, "const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200", "/mortgage-ras-al-khaimah fee constants");
+const NO_DUBAI_PRICES = need(htbSrc, "RFR publishes Ras Al Khaimah prices only, not Dubai ones", "/how-to-buy 'Is RAK cheaper than Dubai?'");
+need(htbSrc, "prices in Ras Al Khaimah are well below Dubai", "/how-to-buy 'Is RAK cheaper than Dubai?'");
+need(marjanHtml, "Dubai (DXB) 55 min", "/al-marjan-island travel time");
+need(read("src/pages/buy-sell-lease.astro"), "2026 price growth slowed, more than 34,000 new homes are expected by 2030, and nobody knows yet what the Wynn resort will do to prices", "/buy-sell-lease FAQ Wynn line");
+need(read("src/areas-main.html"), "the Wynn resort is due to open in 2027", "/areas Wynn line");
+
+// ---- Dubai: official sources only (see header), checked 17 Dec 2026 ------------------------
+const D = { pctTotal: 4, pctBuyer: 2, pctSeller: 2, deed: 250, know: 10, innov: 10, trusteeHi: 4000, trusteeLo: 2000, trusteeCut: 500000, vat: 5 };
+const CHECKED = "17 December 2026";
+
+const num = (n) => Math.round(n).toLocaleString("en-US");
+const aed = (n) => `AED ${num(n)}`;
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const pct = (v, p) => (v * p) / 100;
+const rakFees = (v) => pct(v, REG_PCT) + PLAN_FEE + DEED_FEE;
+const trustee = (v) => (v >= D.trusteeCut ? D.trusteeHi : D.trusteeLo);
+const trusteeVat = (v) => trustee(v) * (1 + D.vat / 100);
+const dubaiFees = (v, regPct) => pct(v, regPct) + D.deed + trusteeVat(v) + D.know + D.innov;
+
+const EX = 1000000;
+const rakTot = rakFees(EX), dubSplit = dubaiFees(EX, D.pctBuyer), dubFull = dubaiFees(EX, D.pctTotal);
+if (rakTot !== 20400 || dubSplit !== 24470 || dubFull !== 44470) throw new Error("rak-vs-dubai: worked example arithmetic changed");
+
+const TITLE = "Ras Al Khaimah vs Dubai Property 2026: Fees and Rules | RFR";
+if (TITLE.length > 65) throw new Error(`rak-vs-dubai: title is ${TITLE.length} chars`);
+const DESCRIPTION = `Ras Al Khaimah vs Dubai property: buyer's fees on ${aed(EX)} (${aed(rakTot)} vs ${aed(dubSplit)}), freehold rules, mortgages and the Golden Visa, sourced.`;
+if (DESCRIPTION.length > 160) throw new Error(`rak-vs-dubai: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- Short answer (40-70 words) -------------------------------------------------------------
+const SHORT = `On government fees, Ras Al Khaimah costs a buyer less. On an ${aed(EX)} home the buyer pays ${aed(rakTot)} in Ras Al Khaimah, against ${aed(dubSplit)} in Dubai at the Land Department&rsquo;s ${D.pctBuyer}% buyer share, or ${aed(dubFull)} if the buyer pays the whole ${D.pctTotal}%. Foreigners can own freehold in designated areas of both. Mortgage rules and the Golden Visa are federal.`;
+const FEES_LEDE = `The biggest government cost is the registration fee on the sale. Ras Al Khaimah charges the buyer ${REG_PCT}%. Dubai registers a sale at ${D.pctTotal}%, which its Land Department splits ${D.pctBuyer}% buyer and ${D.pctSeller}% seller.`;
+
+const row3 = (a, b, c) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`;
+const FEES_ROWS = [
+  row3("Registration fee on a sale", `${REG_PCT}% of market value, paid by the buyer (the seller pays a further ${REG_PCT}%)`, `${D.pctTotal}% of the sale value in total: ${D.pctBuyer}% buyer and ${D.pctSeller}% seller on the Land Department&rsquo;s service page, shared equally unless agreed otherwise`),
+  row3("Plan or map fee", `${aed(PLAN_FEE)} plan issuance`, `Map fees are listed by the Land Department by property type and are not included in the example below`),
+  row3("Title deed", `${aed(DEED_FEE)} title deed issuance`, `${aed(D.deed)} title deed certificate issuance`),
+  row3("Registration trustee (service partner)", "Not listed in RAK Municipality&rsquo;s fee table", `${aed(D.trusteeHi)} + VAT if the sale value is ${aed(D.trusteeCut)} or more; ${aed(D.trusteeLo)} + VAT below that`),
+  row3("Knowledge and innovation fees", "Not listed in RAK Municipality&rsquo;s fee table", `${aed(D.know)} knowledge fee and ${aed(D.innov)} innovation fee`),
+].join("\n");
+const FEES_NOTE = `Agency commission, developer charges and any mortgage costs are extra in both emirates and are not set by the authorities. Dubai&rsquo;s mortgage registration fee is not compared here because we did not verify it from an official source today. The full Ras Al Khaimah table: <a class="ulink" href="/property-registration-fees-ras-al-khaimah">property registration fees in Ras Al Khaimah</a>.`;
+
+// ---- Worked example -----------------------------------------------------------------------
+const EXAMPLE_LEDE = `A ready ${aed(EX)} home, bought without a mortgage, using the same example price as our <a class="ulink" href="/buy-sell-lease#buying-costs">fee table</a>. Dubai is shown two ways because the Land Department&rsquo;s page splits the ${D.pctTotal}% between buyer and seller, while a contract can put it all on the buyer.`;
+const exRow = (who, reg, plan, trust, kni, tot) => `              <tr><th scope="row">${who}</th><td>${aed(reg)}</td><td>${plan}</td><td>${trust}</td><td>${kni}</td><td><b>${aed(tot)}</b></td></tr>`;
+const EXAMPLE_ROWS = [
+  exRow("Ras Al Khaimah", pct(EX, REG_PCT), aed(PLAN_FEE + DEED_FEE), "None listed", "None listed", rakTot),
+  exRow(`Dubai, buyer pays ${D.pctBuyer}%`, pct(EX, D.pctBuyer), aed(D.deed), aed(trusteeVat(EX)), aed(D.know + D.innov), dubSplit),
+  exRow(`Dubai, buyer pays the whole ${D.pctTotal}%`, pct(EX, D.pctTotal), aed(D.deed), aed(trusteeVat(EX)), aed(D.know + D.innov), dubFull),
+].join("\n");
+const EXAMPLE_NOTE = `On this price Ras Al Khaimah is ${aed(dubSplit - rakTot)} cheaper than Dubai on the ${D.pctBuyer}% split, and ${aed(dubFull - rakTot)} cheaper if the Dubai buyer pays the whole ${D.pctTotal}%. The percentage part grows with the price; the fixed fees do not. Illustration only: Dubai map fees, agency fees, developer charges and mortgage costs are extra.`;
+
+// ---- Ownership -----------------------------------------------------------------------------
+const OWN_ROWS = [
+  row3("The law", "Law No. 11 of 2021 on the Land Register: foreigners may own only in the areas the Ruler designates", "Law No. (7) of 2006 and Regulation No. (3) of 2006: non-UAE nationals may be granted freehold, or usufruct or lease for up to 99 years, in areas determined by the Ruler"),
+  row3("What a foreign buyer gets", "Freehold in the designated areas", "Freehold ownership without time restriction, or usufruct or leasehold for up to 99 years, in the designated areas"),
+  row3("Designated areas, examples", RAK_AREAS.replace("upcoming ", "upcoming "), "The Land Department&rsquo;s own list includes Palm Jumeirah, Downtown Dubai, Dubai Marina, Business Bay and Jumeirah Lakes Towers, and says others exist"),
+  row3("Check before you pay", "Confirm the exact building or plot is inside a designated area", "Designation is by land plot, so confirm the exact plot with the Land Department"),
+].join("\n");
+
+// ---- What is the same ----------------------------------------------------------------------
+const SAME_MORTGAGE = `Mortgage limits are set by the Central Bank of the UAE and apply in every emirate; each bank decides what it will lend. Our guide has the limits and a worked example: <a class="ulink" href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>.`;
+const SAME_VISA = `${GV_TOTAL} It is a federal scheme, so the threshold is not a reason to pick one emirate. Full guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`;
+const SAME_TAX = `${TAX_LINE} The registration fees above still apply when you buy.`;
+
+// ---- Ras Al Khaimah figures (data.js: the same figures as /areas and the price guides) -------
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`rak-vs-dubai: no area page for ${a.slug}`);
+const RAK_ROWS = R.areas.map((a) => `              <tr><th scope="row"><a href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a></th><td>${esc(a.buy)}</td><td>${esc(a.yield)}</td></tr>`).join("\n");
+const RAK_LEDE = `These are RFR&rsquo;s indicative figures for the four areas we cover, the same ones as on our price and yield guides. We do not publish Dubai prices, rents or yields, so we do not put a percentage on the gap.`;
+const RAK_NOTE = `Indicative, not a valuation or a forecast; gross yield is before service charges and management fees. More: <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a>, <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yields</a>, <a class="ulink" href="/property-near-wynn-al-marjan-island">property near Wynn Al Marjan Island</a>.`;
+
+// ---- Choosing (opinion, no figures) -----------------------------------------------------------
+const li = (s) => `            <li>${s}</li>`;
+const CHOOSE_RAK = [
+  `You want a lower entry price: ${NO_DUBAI_PRICES}, so see our own area figures above.`,
+  `You want lower government fees on the same price (${aed(rakTot)} against ${aed(dubSplit)} on ${aed(EX)}).`,
+  `You are drawn to the beachfront and branded-residence launches on Al Marjan Island, where the Wynn resort is due to open in 2027.`,
+].map(li).join("\n");
+const CHOOSE_DUBAI = [
+  `You want a market you can compare with Dubai-specific data. We publish none, and we do not claim that either market wins on resale demand or rental demand.`,
+  `You want to buy in one of the named Dubai areas, such as Downtown Dubai or Dubai Marina, which the Land Department lists as designated for foreign ownership.`,
+  `You need to live or work in Dubai every day. Al Marjan Island is about 55 minutes from Dubai airport (DXB) by our figures.`,
+].map(li).join("\n");
+const CHOOSE_NOTE = `Wynn changes the picture only if it delivers: nobody knows yet what the resort will do to prices, and 2026 growth in Ras Al Khaimah slowed. See our <a class="ulink" href="/market">market note</a>. We are an agency in Ras Al Khaimah, so ask a Dubai agency for the Dubai side of the comparison.`;
+
+// ---- FAQ (8) ---------------------------------------------------------------------------------
+const faq = [
+  ["Is Ras Al Khaimah cheaper than Dubai?", `Yes, for property: ${NO_DUBAI_PRICES}, so we don&rsquo;t quote a percentage gap. The government fees are lower too: ${aed(rakTot)} in Ras Al Khaimah against ${aed(dubSplit)} in Dubai on an ${aed(EX)} home when the buyer pays the Land Department&rsquo;s ${D.pctBuyer}% share. Prices by area: <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a>.`],
+  ["Is it better to buy property in Ras Al Khaimah or Dubai?", `It depends on what the property is for. Ras Al Khaimah offers lower entry prices and lower fees, and Al Marjan Island is where the Wynn resort is due to open in 2027. We publish no Dubai prices, rents or yields, so we don&rsquo;t say which market returns more. Compare the fees, the freehold areas and your own plans, then see <a class="ulink" href="#choose">how to choose</a>.`],
+  ["What are the RAK vs Dubai property fees for a buyer?", `On a ${aed(EX)} ready home with no mortgage: ${aed(rakTot)} in Ras Al Khaimah (${REG_PCT}% registration, ${aed(PLAN_FEE)} plan, ${aed(DEED_FEE)} title deed). In Dubai, ${aed(dubSplit)} on the Land Department&rsquo;s ${D.pctBuyer}% buyer share, plus ${aed(D.deed)} title deed, the ${aed(D.trusteeHi)} + VAT registration trustee fee and the ${aed(D.know)} knowledge and ${aed(D.innov)} innovation fees, or ${aed(dubFull)} if the buyer pays the whole ${D.pctTotal}%. Agency and developer charges are extra in both.`],
+  ["Who pays Dubai&rsquo;s 4% transfer fee?", `The Dubai Land Department&rsquo;s service page shows ${D.pctBuyer}% for the buyer and ${D.pctSeller}% for the seller, and Executive Council Resolution No. (30) of 2013 says the sale fee is shared equally unless agreed otherwise. So who pays is set by the contract: the buyer may be asked to pay all ${D.pctTotal}%. In Ras Al Khaimah the buyer pays ${REG_PCT}% and the seller a further ${REG_PCT}%.`],
+  ["Can foreigners buy freehold in both Ras Al Khaimah and Dubai?", `Yes, but only in designated areas in both. In Ras Al Khaimah these include ${RAK_AREAS.replace("upcoming Beach District", "upcoming Beach District")}. In Dubai, Law No. (7) of 2006 lets non-UAE nationals own freehold or hold usufruct or lease rights for up to 99 years in areas the Ruler determines, and the designation is by plot. Check the exact unit either way: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Are mortgage rules different in Ras Al Khaimah and Dubai?", `The Central Bank of the UAE&rsquo;s limits on how much a bank can lend apply across the UAE, so they are the same in both emirates; each bank sets its own terms. Registration fees on the mortgage itself are set locally, and we have verified only Ras Al Khaimah&rsquo;s today. Details: <a class="ulink" href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>.`],
+  ["Does buying in Ras Al Khaimah or Dubai qualify for a Golden Visa?", `${GV_TOTAL} The visa is a federal one, so a Ras Al Khaimah home is not at a disadvantage on the AED 2M threshold. Guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+  ["How far is Ras Al Khaimah from Dubai?", `Al Marjan Island is about 55 minutes from Dubai airport (DXB), by the drive times on our <a class="ulink" href="/al-marjan-island">Al Marjan Island guide</a>. Al Hamra Village is about 50 minutes.`],
+];
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+need(read("src/al-hamra-village-main.html"), "Dubai (DXB)</span><b>50 min</b>", "/al-hamra-village travel time");
+
+// ---- Guards ------------------------------------------------------------------------------------
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "").replace(/href="[^"]*"/g, "");
+if (/AED\s*[\d.,]+/.test(partialText)) throw new Error("rak-vs-dubai: an AED amount is hand-typed in the partial");
+if (/\d\s*%/.test(partialText)) throw new Error("rak-vs-dubai: a percentage is hand-typed in the partial");
+const saWords = text(SHORT).split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 70) throw new Error(`rak-vs-dubai: short answer is ${saWords} words; keep it 40-70`);
+if (faq.length < 6 || faq.length > 8) throw new Error("rak-vs-dubai: keep the FAQ at 6-8 questions");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT)
+  .replace("<!--RFR:FEES_LEDE-->", FEES_LEDE)
+  .replace("<!--RFR:FEES_ROWS-->", FEES_ROWS)
+  .replace("<!--RFR:FEES_NOTE-->", FEES_NOTE)
+  .replace("<!--RFR:EXAMPLE_LEDE-->", EXAMPLE_LEDE)
+  .replace("<!--RFR:EXAMPLE_ROWS-->", EXAMPLE_ROWS)
+  .replace("<!--RFR:EXAMPLE_NOTE-->", EXAMPLE_NOTE)
+  .replace("<!--RFR:OWN_ROWS-->", OWN_ROWS)
+  .replace("<!--RFR:SAME_MORTGAGE-->", SAME_MORTGAGE)
+  .replace("<!--RFR:SAME_VISA-->", SAME_VISA)
+  .replace("<!--RFR:SAME_TAX-->", SAME_TAX)
+  .replace("<!--RFR:RAK_LEDE-->", RAK_LEDE)
+  .replace("<!--RFR:RAK_ROWS-->", RAK_ROWS)
+  .replace("<!--RFR:RAK_NOTE-->", RAK_NOTE)
+  .replace("<!--RFR:CHOOSE_RAK-->", CHOOSE_RAK)
+  .replace("<!--RFR:CHOOSE_DUBAI-->", CHOOSE_DUBAI)
+  .replace("<!--RFR:CHOOSE_NOTE-->", CHOOSE_NOTE)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("rak-vs-dubai: placeholder not replaced");
+if (!text(mainHtml).includes(text(H1))) throw new Error("rak-vs-dubai: H1 in the HTML does not match H1");
+for (const href of ["/can-foreigners-buy-property-in-ras-al-khaimah", "/property-registration-fees-ras-al-khaimah", "/mortgage-ras-al-khaimah", "/golden-visa-property-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/buy-sell-lease", "/rental-yield-ras-al-khaimah", "/property-near-wynn-al-marjan-island"])
+  if (!mainHtml.includes(`href="${href}`)) throw new Error(`rak-vs-dubai: no link to ${href}`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("rak-vs-dubai: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"How to buy property in Ras Al Khaimah","item":`${SITE}/how-to-buy-property-in-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Ras Al Khaimah vs Dubai property","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Buying property in Ras Al Khaimah compared with Dubai: the buyer's government fees on the same price, freehold rules for foreigners, and what is the same in both emirates","citation":["https://dubailand.gov.ae/en/eservices/property-sale-registration","https://dlp.dubai.gov.ae/Legislation%20Reference/2013/ECR%2030%20of%202013.html","https://dubailand.gov.ae/media/wlzmuycr/know_your_rights.pdf"]}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="ras-al-khaimah-vs-dubai-property" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
