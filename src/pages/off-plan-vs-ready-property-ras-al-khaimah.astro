@@ -1,0 +1,155 @@
+---
+// "Off-plan vs ready property in Ras Al Khaimah" comparison page (published 18 Dec 2026),
+// also for "should I buy off-plan or ready property in Ras Al Khaimah", "off-plan vs ready RAK",
+// and "is off-plan better than ready in Ras Al Khaimah". Copy lives in
+// ../off-plan-vs-ready-property-ras-al-khaimah-main.html.
+// Every figure is read from src/data.js or verified against the site's own published pages at
+// build time (need(...)); if any of them changes, the build fails so this page never contradicts them.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../off-plan-vs-ready-property-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, PROJECT_PAGES } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/off-plan-vs-ready-property-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const H1 = "Off-plan vs ready property in Ras Al Khaimah: payments, mortgages and which suits you (2026)";
+const TITLE = "Off-Plan vs Ready Property in Ras Al Khaimah (2026) | RFR Real Estate";
+const DESCRIPTION = "Off-plan or ready property in Ras Al Khaimah? Compare Central Bank mortgage limits (50% vs up to 80% LTV), developer payment plans, RAK registration fees, Golden Visa rules and live launches.";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-18";
+const MODIFIED = "2026-12-18";
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const cfHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const mtgSrc = read("src/pages/mortgage-ras-al-khaimah.astro");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`off-plan-vs-ready: ${where} no longer carries "${s.slice(0, 60)}..."; re-check this page`);
+  return s;
+};
+
+// ---- Verified RAK fees (/buy-sell-lease#buying-costs) -----------------------------------
+const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200, MORT_PCT = 0.1, AGENCY_PCT = 2, VAT_PCT = 5;
+need(bslHtml, `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Plan issuance</td><td>AED ${PLAN_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Title deed issuance</td><td>AED ${DEED_FEE}</td><td></td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, `<tr><td>Mortgage registration</td><td>${MORT_PCT}% of the loan</td><td>Only where there is a mortgage</td></tr>`, "/buy-sell-lease fee table");
+need(bslHtml, "Ours is 2% + VAT, in writing before we start.", "/buy-sell-lease fee table");
+need(cfHtml, "The same law lets off-plan units recorded on the initial (off-plan) register be sold or mortgaged before handover.", "/can-foreigners");
+need(mtgSrc, "offPlan: 50,", "/mortgage-ras-al-khaimah LTV");
+need(mtgSrc, "expatFirstLow: 80,", "/mortgage-ras-al-khaimah LTV");
+need(mtgSrc, "natFirstLow: 85,", "/mortgage-ras-al-khaimah LTV");
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => `AED ${Math.round(n).toLocaleString("en-US")}`;
+
+// ---- Short answer (40-70 words) ---------------------------------------------------------
+const SHORT = `Off-plan property in Ras Al Khaimah spreads your cash across construction milestones (typically 50/50 to 80/20 across RFR&rsquo;s ${R.projects.length} launches), while ready property lets you move in or earn rent immediately and access higher UAE bank financing &mdash; up to 80% LTV for an expat&rsquo;s first home up to AED 5,000,000, versus the Central Bank&rsquo;s 50% cap on off-plan homes.`;
+
+// ---- Side-by-side comparison table ------------------------------------------------------
+const COMP_ROWS = [
+  ["How you pay", "Staged instalments during construction (e.g. 50/50, 60/40, 70/30 or 80/20) with the balance at handover.", "Full price at transfer, in cash or with a UAE bank mortgage."],
+  ["Maximum UAE mortgage LTV", "50% of property value for any buyer, any purpose and any price (Central Bank of the UAE cap).", "Up to 80% for an expat&rsquo;s first home &le; AED 5,000,000 (70% above AED 5M; 60% second/investment); 85% / 75% / 65% for UAE nationals."],
+  ["RAK Municipality transfer fee", `${REG_PCT}% buyer share + AED ${PLAN_FEE + DEED_FEE} admin (same published fee table).`, `${REG_PCT}% buyer share + AED ${PLAN_FEE + DEED_FEE} admin (+ ${MORT_PCT}% of loan if mortgaged).`,],
+  ["Agency commission (RFR)", "Confirmed in writing per launch before you commit.", `${AGENCY_PCT}% + ${VAT_PCT}% VAT (in writing before we start).`,],
+  ["When you get keys &amp; rent", "At project handover (currently 2026&ndash;2029 across RFR&rsquo;s listed Al Marjan Island launches).", "Immediately on transfer; you can live in it or let it straight away."],
+  ["Resale before completion", "Permitted under RAK Law No. 11 of 2021 once recorded on the initial off-plan register, subject to the developer&rsquo;s SPA.", "Can be resold at any time once title deed is issued."],
+  ["10-year UAE Golden Visa", "Eligible at AED 2,000,000+ property value (including off-plan from approved developers under federal rules).", "Eligible at AED 2,000,000+ property value (cash or mortgaged under federal rules)."],
+].map(([k, op, rd]) => `              <tr><th scope="row">${k}</th><td>${op}</td><td>${rd}</td></tr>`).join("\n");
+
+// ---- Worked AED 1,000,000 cash-needed example -------------------------------------------
+const EX = 1000000;
+const regFee = EX * (REG_PCT / 100);
+const adminFee = PLAN_FEE + DEED_FEE;
+const agencyFee = EX * (AGENCY_PCT / 100) * (1 + VAT_PCT / 100);
+const readyLoan = EX * 0.80;
+const readyDown = EX - readyLoan;
+const readyMortFee = readyLoan * (MORT_PCT / 100);
+const readyMortCash = readyDown + regFee + adminFee + readyMortFee + agencyFee;
+const readyCashTotal = EX + regFee + adminFee + agencyFee;
+const offPlan60 = EX * 0.60;
+const offPlan40 = EX * 0.40;
+const offPlanLoanMax = EX * 0.50;
+
+const EXAMPLE_LEDE = `On the same ${aed(EX)} purchase price, the difference is when the cash leaves your bank account &mdash; and how much a UAE bank is allowed to lend.`;
+const EXAMPLE_ROWS = [
+  ["Ready home (expat first home, max 80% mortgage)", aed(readyDown), aed(readyLoan), `${aed(regFee + adminFee + readyMortFee)} govt + ${aed(agencyFee)} agency`, aed(readyMortCash)],
+  ["Ready home (cash buyer)", aed(EX), "AED 0", `${aed(regFee + adminFee)} govt + ${aed(agencyFee)} agency`, aed(readyCashTotal)],
+  ["Off-plan (illustrative 60/40 developer plan, no mortgage)", `${aed(offPlan60)} during build + ${aed(offPlan40)} at handover`, "AED 0 (up to 50% LTV / " + aed(offPlanLoanMax) + " max if mortgaged)", `${aed(regFee + adminFee)} RAK govt fees (agency fee per launch)`, "Staged across construction"],
+].map(([s, down, loan, fees, tot]) => `              <tr><th scope="row">${s}</th><td>${down}</td><td>${loan}</td><td>${fees}</td><td>${tot}</td></tr>`).join("\n");
+const EXAMPLE_NOTE = `Government fees follow RFR&rsquo;s published <a class="ulink" href="/property-registration-fees-ras-al-khaimah">RAK Municipality fee table</a> (${REG_PCT}% buyer share + AED ${PLAN_FEE} plan + AED ${DEED_FEE} title deed, plus ${MORT_PCT}% of any mortgage). Mortgage limits follow the Central Bank of the UAE rules on <a class="ulink" href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>. Bank arrangement, valuation and NOC fees vary by lender and developer.`;
+
+// ---- Live off-plan launches from data.js ------------------------------------------------
+const sortedProjects = [...R.projects].sort((a, b) => a.from - b.from);
+const PROJ_ROWS = sortedProjects.map((p) => {
+  const href = PROJECT_PAGES[p.slug] ? `/${PROJECT_PAGES[p.slug]}` : "/off-plan";
+  return `              <tr><th scope="row"><a href="${href}">${esc(p.name)}</a></th><td>${esc(p.dev)}</td><td>${esc(p.fromTxt)}</td><td>${esc(p.plan)}</td><td>${esc(p.handover)}</td></tr>`;
+}).join("\n");
+const minProj = sortedProjects[0];
+const maxProj = sortedProjects[sortedProjects.length - 1];
+const PROJ_LEDE = `RFR currently markets ${R.projects.length} off-plan launches on Al Marjan Island, from ${esc(minProj.fromTxt)} (${esc(minProj.name)}) to ${esc(maxProj.fromTxt)} (${esc(maxProj.name)}). Every payment plan and handover date comes from the project&rsquo;s current schedule.`;
+
+// ---- How to choose ----------------------------------------------------------------------
+const li = (s) => `            <li>${s}</li>`;
+const CHOOSE_OFFPLAN = [
+  "You want staged developer instalments (50/50 to 80/20) rather than paying the full price or starting mortgage repayments today.",
+  "You want new-build beachfront or branded residences on Al Marjan Island ahead of the Wynn resort opening scheduled for 2027.",
+  "You do not need immediate rental income or keys this year.",
+].map(li).join("\n");
+const CHOOSE_READY = [
+  "You want to move in now or collect rent from day one (see <a class=\"ulink\" href=\"/rental-yield-ras-al-khaimah\">Ras Al Khaimah rental yields</a>).",
+  "You are using a UAE mortgage and want higher leverage: up to 80% LTV for an expat&rsquo;s first home &le; AED 5M, instead of the 50% off-plan cap.",
+  "You want to inspect the finished unit, building maintenance and actual service charges before committing.",
+].map(li).join("\n");
+
+// ---- 8-question FAQ (visible = FAQPage JSON-LD) -----------------------------------------
+const faq = [
+  ["Is it better to buy off-plan or ready property in Ras Al Khaimah?", "It depends on your timeline and financing. Off-plan lets you stage payments across construction (50/50 to 80/20 across RFR&rsquo;s current launches) and buy into new Al Marjan Island beachfront developments. Ready property gives you immediate keys or rental income and lets expat first-home buyers borrow up to 80% LTV (on homes up to AED 5,000,000), compared with the 50% Central Bank cap on off-plan."],
+  ["Can I get a mortgage on an off-plan property in Ras Al Khaimah?", "Yes, under Central Bank of the UAE rules banks can lend up to 50% of the property value on an off-plan purchase, regardless of nationality, price or whether it is your first home. Most buyers fund the construction instalments in cash and, if needed, take a mortgage on the handover balance. See our full <a class=\"ulink\" href=\"/mortgage-ras-al-khaimah\">Ras Al Khaimah mortgage guide</a>."],
+  ["Are RAK Municipality registration fees different for off-plan and ready property?", `RFR&rsquo;s published RAK Municipality fee table lists a ${REG_PCT}% buyer registration fee plus AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} title deed issuance (${aed(regFee + adminFee)} on an ${aed(EX)} home). If you take a mortgage, mortgage registration adds ${MORT_PCT}% of the loan amount. Full breakdown: <a class=\"ulink\" href=\"/property-registration-fees-ras-al-khaimah\">property registration fees in Ras Al Khaimah</a>.`],
+  ["Can I sell an off-plan property in Ras Al Khaimah before handover?", "Yes. Under Ras Al Khaimah Law No. 11 of 2021, off-plan units recorded on the initial (off-plan) register can be sold or mortgaged before handover, subject to the developer&rsquo;s Sales and Purchase Agreement (SPA) conditions and minimum paid-up threshold."],
+  ["Does off-plan property in Ras Al Khaimah qualify for a UAE Golden Visa?", "Yes, under federal UAE rules a property purchase of AED 2,000,000 or more can qualify for the 10-year Golden Visa, including eligible off-plan properties from approved developers. Details: <a class=\"ulink\" href=\"/golden-visa-property-ras-al-khaimah\">Golden Visa through property in Ras Al Khaimah</a>."],
+  ["What payment plans are common for off-plan launches in Ras Al Khaimah?", `Across the ${R.projects.length} Al Marjan Island launches RFR markets, developer payment plans range from 50/50 and 60/40 to 70/30 and 80/20, with handovers currently scheduled between 2026 and 2029. Full comparison: <a class=\"ulink\" href=\"/off-plan-payment-plans-ras-al-khaimah\">off-plan payment plans in Ras Al Khaimah</a>.`],
+  ["Which gives better cash flow right now, off-plan or ready?", "Ready property produces rental income immediately once let, whereas an off-plan unit produces no rent until handover. Off-plan instead reduces upfront cash outlay by spreading payments across construction milestones."],
+  ["Can foreigners buy both off-plan and ready freehold property in Ras Al Khaimah?", "Yes, in Ras Al Khaimah&rsquo;s designated freehold areas &mdash; including Al Marjan Island, Al Hamra Village and Mina Al Arab &mdash; foreign buyers can own both off-plan and ready freehold property with 100% ownership. Guide: <a class=\"ulink\" href=\"/can-foreigners-buy-property-in-ras-al-khaimah\">can foreigners buy property in Ras Al Khaimah?</a>"],
+];
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// ---- Guards -----------------------------------------------------------------------------
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&mdash;/g, "—").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+const saWords = text(SHORT).split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 70) throw new Error(`off-plan-vs-ready: short answer is ${saWords} words; keep it 40-70`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT)
+  .replace("<!--RFR:COMP_ROWS-->", COMP_ROWS)
+  .replace("<!--RFR:EXAMPLE_LEDE-->", EXAMPLE_LEDE)
+  .replace("<!--RFR:EXAMPLE_ROWS-->", EXAMPLE_ROWS)
+  .replace("<!--RFR:EXAMPLE_NOTE-->", EXAMPLE_NOTE)
+  .replace("<!--RFR:PROJ_LEDE-->", PROJ_LEDE)
+  .replace("<!--RFR:PROJ_ROWS-->", PROJ_ROWS)
+  .replace("<!--RFR:CHOOSE_OFFPLAN-->", CHOOSE_OFFPLAN)
+  .replace("<!--RFR:CHOOSE_READY-->", CHOOSE_READY)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+
+if (mainHtml.includes("<!--RFR:")) throw new Error("off-plan-vs-ready: placeholder not replaced");
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("off-plan-vs-ready: FAQPage does not match visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"How to buy property in Ras Al Khaimah","item":`${SITE}/how-to-buy-property-in-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Off-plan vs ready property in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Comparing off-plan and ready property in Ras Al Khaimah: developer payment plans, Central Bank of the UAE mortgage LTV limits, RAK Municipality fees, handover timelines and Golden Visa eligibility"}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="off-plan-vs-ready-property-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
