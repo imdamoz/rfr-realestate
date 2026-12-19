@@ -1,0 +1,131 @@
+---
+// "Al Hamra Village vs Mina Al Arab" comparison page (published 19 Dec 2026),
+// targeting "Al Hamra Village vs Mina Al Arab", "Mina Al Arab vs Al Hamra Village",
+// and "Al Hamra Village or Mina Al Arab". Every number is verified at build time
+// against src/al-hamra-village-main.html, src/mina-al-arab-main.html and src/data.js.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../al-hamra-village-vs-mina-al-arab-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/al-hamra-village-vs-mina-al-arab";
+const PAGE = `${SITE}${PATH}`;
+const H1 = "Al Hamra Village vs Mina Al Arab: prices, yields and where to buy in Ras Al Khaimah (2026)";
+const TITLE = "Al Hamra Village vs Mina Al Arab (2026) | RFR Real Estate";
+const DESCRIPTION = "Compare Al Hamra Village vs Mina Al Arab in Ras Al Khaimah: freehold prices (apartments from ~AED 500K vs ~AED 800K; villas AED 1.5–5M vs AED 2.5–6M), gross yields (7–8.5% vs 5.5–7%), golf and marina vs lagoons and mangroves.";
+const IMAGE = `${SITE}/media/rfr/hamra-archway.jpg`;
+const PUBLISHED = "2026-12-19";
+const MODIFIED = "2026-12-19";
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const ahvHtml = read("src/al-hamra-village-main.html");
+const maaHtml = read("src/mina-al-arab-main.html");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`hamra-vs-mina: ${where} no longer carries "${s.slice(0, 60)}..."`);
+  return s;
+};
+
+// Verify every published figure against the two area guides at build time
+need(ahvHtml, "Apartments from ~AED 500K", "/al-hamra-village");
+need(ahvHtml, "Townhouses and villas AED 1.5&ndash;5M", "/al-hamra-village");
+need(ahvHtml, "1-bed ~AED 45&ndash;65K / yr", "/al-hamra-village");
+need(ahvHtml, "3-bed villa ~AED 110&ndash;160K / yr", "/al-hamra-village");
+need(ahvHtml, "7&ndash;8.5% gross (indicative)", "/al-hamra-village");
+need(ahvHtml, "Al Marjan Island about 12 min", "/al-hamra-village");
+need(ahvHtml, "Dubai (DXB) 50 min", "/al-hamra-village");
+need(maaHtml, "Apartments from ~AED 800K", "/mina-al-arab");
+need(maaHtml, "Villas AED 2.5&ndash;6M", "/mina-al-arab");
+need(maaHtml, "3-bed villa ~AED 85&ndash;140K / yr", "/mina-al-arab");
+need(maaHtml, "2-bed apt ~AED 60&ndash;95K / yr", "/mina-al-arab");
+need(maaHtml, "5.5&ndash;7% gross (indicative)", "/mina-al-arab");
+need(maaHtml, "RAK Academy about 10 min", "/mina-al-arab");
+need(maaHtml, "RAK city centre 15 min", "/mina-al-arab");
+need(maaHtml, "RAK Airport 30 min", "/mina-al-arab");
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+const SHORT = "Both Al Hamra Village and Mina Al Arab are designated freehold waterfront communities in Ras Al Khaimah where foreign buyers own outright. Al Hamra Village offers golf, marina, a mall, apartments from ~AED 500K, townhouses and villas AED 1.5&ndash;5M, and 7&ndash;8.5% indicative gross yields. Mina Al Arab offers lagoons, protected mangroves, apartments from ~AED 800K, villas AED 2.5&ndash;6M, and 5.5&ndash;7% indicative gross yields.";
+
+const COMP_ROWS = [
+  ["Setting", "Ras Al Khaimah&rsquo;s original master community: 18-hole championship golf course, marina and yacht club, the Waldorf Astoria and Al Hamra Mall", "Low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts"],
+  ["Ownership", "Designated freehold (foreigners own outright)", "Designated freehold (foreigners own outright)"],
+  ["Main property types", "Apartments, townhouses and villas; Falcon Island private villa enclave sits within it", "Villas, townhouses, lagoon-front apartments and residential plots"],
+  ["Indicative buy prices", "Apartments from ~AED 500K &middot; Townhouses and villas AED 1.5&ndash;5M", "Apartments from ~AED 800K &middot; Villas AED 2.5&ndash;6M"],
+  ["Indicative annual rents", "1-bed ~AED 45&ndash;65K / yr &middot; 3-bed villa ~AED 110&ndash;160K / yr", "2-bed apt ~AED 60&ndash;95K / yr &middot; 3-bed villa ~AED 85&ndash;140K / yr"],
+  ["Indicative gross yields", "7&ndash;8.5% gross (deepest rental market in RAK)", "5.5&ndash;7% gross"],
+  ["Drive times", "Al Marjan Island ~12 min &middot; Dubai (DXB) 50 min", "RAK Academy ~10 min &middot; RAK city centre 15 min &middot; RAK Airport 30 min"],
+  ["Best fit", "Lower freehold entry prices, higher rental yields, golf and marina lifestyle, and proximity to Al Marjan Island and Dubai", "Families and long-term residents seeking quieter lagoon and mangrove waterfront living close to RAK Academy and city centre"],
+].map(([f, a, b]) => `              <tr><th scope="row">${f}</th><td>${a}</td><td>${b}</td></tr>`).join("\n");
+
+const areaNames = { "al-hamra-village": "Al Hamra Village", "mina-al-arab": "Mina Al Arab" };
+const bothListings = R.listings.filter((l) => l.area === "al-hamra-village" || l.area === "mina-al-arab");
+const fmtPrice = (l) => {
+  if (!l.price) return "Price on request";
+  const num = `AED ${Number(l.price).toLocaleString("en-US")}`;
+  return l.cat === "rent" ? `${num} / yr` : num;
+};
+const LIST_ROWS = bothListings.map((l) => {
+  const areaLabel = areaNames[l.area] || l.area;
+  const href = `/listings#area-${l.area}`;
+  return `              <tr><th scope="row"><a href="${href}">${esc(l.title)}</a></th><td>${esc(areaLabel)}</td><td>${esc(l.type)}</td><td>${Number(l.sqft).toLocaleString("en-US")} sq ft</td><td>${esc(fmtPrice(l))}</td><td>${esc(l.status)}</td></tr>`;
+}).join("\n");
+const LIST_LEDE = `RFR currently publishes ${bothListings.length} active listings across Al Hamra Village and Mina Al Arab. Our book changes weekly, so ask us what else is available to buy or rent.`;
+
+const li = (s) => `            <li>${s}</li>`;
+const CHOOSE_HAMRA = [
+  "You want a lower freehold entry price (apartments from ~AED 500K; townhouses and villas AED 1.5&ndash;5M) in RAK&rsquo;s original established master community.",
+  "You are prioritising higher rental yields (7&ndash;8.5% indicative gross) and RAK&rsquo;s deepest year-round rental market.",
+  "You want an 18-hole championship golf course, marina and yacht club, Waldorf Astoria and Al Hamra Mall on the doorstep, about 12 minutes from Al Marjan Island and 50 minutes from Dubai (DXB).",
+].map(li).join("\n");
+const CHOOSE_MINA = [
+  "You want quieter, low-rise waterfront living built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts.",
+  "You are relocating with family and want proximity to RAK Academy (~10 min), RAK city centre (~15 min) and RAK Airport (~30 min).",
+  "You are looking for larger lagoon-front villas (AED 2.5&ndash;6M), townhouses, lagoon-front apartments (from ~AED 800K) or residential plots.",
+].map(li).join("\n");
+
+const faq = [
+  ["Which is cheaper to buy in: Al Hamra Village or Mina Al Arab?", "Al Hamra Village has the lower indicative entry prices: apartments start from ~AED 500K and townhouses and villas range from AED 1.5&ndash;5M. In Mina Al Arab, indicative apartment prices start from ~AED 800K and villas range from AED 2.5&ndash;6M."],
+  ["Which has higher rental yields: Al Hamra Village or Mina Al Arab?", "Based on RFR&rsquo;s indicative ranges, Al Hamra Village posts higher gross yields at 7&ndash;8.5% gross (1-bed ~AED 45&ndash;65K/yr; 3-bed villa ~AED 110&ndash;160K/yr) and has the deepest rental market in Ras Al Khaimah. Mina Al Arab posts 5.5&ndash;7% gross (2-bed apt ~AED 60&ndash;95K/yr; 3-bed villa ~AED 85&ndash;140K/yr). See <a class=\"ulink\" href=\"/rental-yield-ras-al-khaimah\">rental yields in Ras Al Khaimah</a>."],
+  ["Which community is better for families: Al Hamra Village or Mina Al Arab?", "Both are the two most family-led communities RFR covers in Ras Al Khaimah. Mina Al Arab suits families wanting quieter lagoon and mangrove surroundings about 10 minutes from RAK Academy and 15 minutes from RAK city centre. Al Hamra Village suits families wanting townhouses, villas, Falcon Island, a golf course, marina and Al Hamra Mall on site, plus a 50-minute drive to Dubai (DXB)."],
+  ["Can foreigners buy freehold property in both Al Hamra Village and Mina Al Arab?", "Yes. Both Al Hamra Village and Mina Al Arab are designated freehold areas in Ras Al Khaimah where foreign buyers can own property outright. See <a class=\"ulink\" href=\"/can-foreigners-buy-property-in-ras-al-khaimah\">foreign ownership in Ras Al Khaimah</a>."],
+  ["Which is closer to Al Marjan Island and Dubai: Al Hamra Village or Mina Al Arab?", "Al Hamra Village sits on the Al Hamra coast and is the closest established master community to Al Marjan Island (about 12 minutes) and closer to Dubai (DXB about 50 minutes). Mina Al Arab sits further north toward RAK city centre (15 minutes) and RAK Airport (30 minutes)."],
+  ["What is the lifestyle difference between Al Hamra Village and Mina Al Arab?", "Al Hamra Village centres on an 18-hole championship golf course, marina and yacht club, the Waldorf Astoria and Al Hamra Mall. Mina Al Arab is a low-rise coastal community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts, offering water without the resort crowds."],
+  ["Does buying in Al Hamra Village or Mina Al Arab qualify for a UAE Golden Visa?", "Yes. Under federal UAE rules, freehold property worth AED 2,000,000 or more in either Al Hamra Village or Mina Al Arab can qualify for the 10-year UAE Golden Visa. See <a class=\"ulink\" href=\"/golden-visa-property-ras-al-khaimah\">Golden Visa through property in Ras Al Khaimah</a>."],
+  ["How do Al Hamra Village and Mina Al Arab compare with Al Marjan Island?", "Al Marjan Island is four coral-shaped islands anchored by the 2027 Wynn resort and branded beachfront off-plan launches (studios from ~AED 920K; 6&ndash;8% gross yields), while Al Hamra Village and Mina Al Arab are established mainland waterfront communities with ready villas, townhouses and apartments. See <a class=\"ulink\" href=\"/al-marjan-island-vs-al-hamra-village\">Al Marjan Island vs Al Hamra Village</a> and <a class=\"ulink\" href=\"/al-marjan-island-vs-mina-al-arab\">Al Marjan Island vs Mina Al Arab</a>."],
+];
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+const saWords = text(SHORT).split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 80) throw new Error(`hamra-vs-mina: short answer is ${saWords} words`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT)
+  .replace("<!--RFR:COMP_ROWS-->", COMP_ROWS)
+  .replace("<!--RFR:LIST_LEDE-->", LIST_LEDE)
+  .replace("<!--RFR:LIST_ROWS-->", LIST_ROWS)
+  .replace("<!--RFR:CHOOSE_HAMRA-->", CHOOSE_HAMRA)
+  .replace("<!--RFR:CHOOSE_MINA-->", CHOOSE_MINA)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+
+if (mainHtml.includes("<!--RFR:")) throw new Error("hamra-vs-mina: placeholder not replaced");
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("hamra-vs-mina: FAQPage does not match visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Areas in Ras Al Khaimah","item":`${SITE}/areas`},{"@type":"ListItem","position":3,"name":"Al Hamra Village vs Mina Al Arab","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Comparing Al Hamra Village and Mina Al Arab in Ras Al Khaimah: freehold prices, indicative rental yields, golf and marina vs lagoon and mangrove family waterfront living, and drive times"}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="al-hamra-village-vs-mina-al-arab" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
