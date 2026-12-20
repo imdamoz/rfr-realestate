@@ -1,0 +1,165 @@
+---
+// "Villas for rent in Ras Al Khaimah" guide (published 20 Dec 2026), targeting
+// "villas for rent Ras Al Khaimah", "villa for rent in Ras Al Khaimah",
+// "3 bedroom villa for rent Ras Al Khaimah", "Al Hamra Village villas for rent"
+// and "Mina Al Arab villas for rent". Every figure is read from src/data.js at
+// build time and verified against src/al-hamra-village-main.html,
+// src/mina-al-arab-main.html and src/apartments-for-rent-ras-al-khaimah-main.html.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../villas-for-rent-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/villas-for-rent-ras-al-khaimah";
+const PAGE = SITE + PATH;
+const H1 = "Villas for rent in Ras Al Khaimah: areas, rents and how to lease";
+const TITLE = "Villas for Rent in Ras Al Khaimah | RFR Real Estate";
+const IMAGE = SITE + "/media/rfr/villa-1.jpg";
+const PUBLISHED = "2026-12-20";
+const MODIFIED = "2026-12-20";
+if (TITLE.length > 60) throw new Error("villas-for-rent: title over 60 chars");
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const ahvHtml = read("src/al-hamra-village-main.html");
+const maaHtml = read("src/mina-al-arab-main.html");
+const afrHtml = read("src/apartments-for-rent-ras-al-khaimah-main.html");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error("villas-for-rent: " + where + " missing " + s);
+  return s;
+};
+need(ahvHtml, "3-bed villa ~AED 110&ndash;160K / yr", "/al-hamra-village");
+need(ahvHtml, "Townhouses and villas AED 1.5&ndash;5M", "/al-hamra-village");
+need(ahvHtml, "7&ndash;8.5% gross (indicative)", "/al-hamra-village");
+need(ahvHtml, "Al Marjan Island about 12 min", "/al-hamra-village");
+need(ahvHtml, "Dubai (DXB) 50 min", "/al-hamra-village");
+need(maaHtml, "3-bed villa ~AED 85&ndash;140K / yr", "/mina-al-arab");
+need(maaHtml, "Villas AED 2.5&ndash;6M", "/mina-al-arab");
+need(maaHtml, "5.5&ndash;7% gross (indicative)", "/mina-al-arab");
+need(maaHtml, "RAK Academy about 10 min", "/mina-al-arab");
+need(maaHtml, "RAK city centre 15 min", "/mina-al-arab");
+need(afrHtml, "Most landlords here accept up to 4 cheques a year.", "/apartments-for-rent-ras-al-khaimah");
+need(afrHtml, "5% + VAT, in writing up front", "/apartments-for-rent-ras-al-khaimah");
+need(afrHtml, "From 5% of the annual rent", "/apartments-for-rent-ras-al-khaimah");
+
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const hamra = areaBy("al-hamra-village");
+const mina = areaBy("mina-al-arab");
+if (!hamra.rent.includes("3-bed villa ~AED 110–160K / yr")) throw new Error("villas-for-rent: Al Hamra Village rent changed");
+if (!mina.rent.includes("3-bed villa ~AED 85–140K / yr")) throw new Error("villas-for-rent: Mina Al Arab rent changed");
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const villaRentals = R.listings.filter((l) => l.cat === "rent" && /villa/i.test(l.type));
+const firstVilla = villaRentals[0];
+const nowNote = firstVilla
+  ? "We currently list " + villaRentals.length + " rental villa" + (villaRentals.length === 1 ? "" : "s") + " on RFR: a " + firstVilla.beds + "-bedroom villa in " + esc(areaBy(firstVilla.area).name) + " at AED " + Number(firstVilla.price).toLocaleString("en-US") + " a year (" + Number(firstVilla.sqft).toLocaleString("en-US") + " sq ft, " + firstVilla.baths + " baths, " + esc(firstVilla.furnishing).toLowerCase() + ")."
+  : "Tell us your budget and move-in date and we shortlist villas that are actually available.";
+
+const SHORT = "Indicative yearly rents for a three-bedroom villa in Ras Al Khaimah are about AED 85&ndash;140K a year in Mina Al Arab and AED 110&ndash;160K a year in Al Hamra Village. " + nowNote + " Most landlords accept up to 4 cheques a year; send us your budget and move-in date and we&rsquo;ll line up viewings this week, in person or on video.";
+
+const AREA_ROWS = [
+  ["<a href=\"/al-hamra-village\">Al Hamra Village</a>", "3-bed villa ~AED 110&ndash;160K / yr", "Townhouses and villas AED 1.5&ndash;5M", "7&ndash;8.5% gross", "Golf course, marina, Waldorf Astoria, mall; Falcon Island private villa enclave"],
+  ["<a href=\"/mina-al-arab\">Mina Al Arab</a>", "3-bed villa ~AED 85&ndash;140K / yr", "Villas AED 2.5&ndash;6M", "5.5&ndash;7% gross", "Lagoons and protected mangroves; Anantara and InterContinental resorts"],
+].map((r) => "              <tr><th scope=\"row\">" + r[0] + "</th>" + r.slice(1).map((c) => "<td>" + c + "</td>").join("") + "</tr>").join("\n");
+
+const noVillaAreas = R.areas.filter((a) => a.slug !== "al-hamra-village" && a.slug !== "mina-al-arab");
+const TABLE_NOTE = "RFR publishes indicative villa rent ranges for Al Hamra Village and Mina Al Arab. We publish no villa rent ranges for " + noVillaAreas.map((a) => "<a href=\"/" + (a.slug === "downtown-rak" ? "downtown-ras-al-khaimah" : a.slug) + "\">" + esc(a.name) + "</a>").join(" or ") + ", where our published rental figures cover apartments.";
+
+const HAMRA_TEXT = "The Emirate&rsquo;s original master community: golf course, marina and yacht club, the Waldorf Astoria and a mall, with the deepest rental market in RAK. A three-bedroom villa rents for about AED 110&ndash;160K a year (indicative). It sits about 12 minutes from Al Marjan Island and 50 minutes from Dubai (DXB). Full guide: <a class=\"ulink\" href=\"/al-hamra-village\">Al Hamra Village property for sale and rent</a>.";
+const MINA_TEXT = "A low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts. A three-bedroom villa rents for about AED 85&ndash;140K a year (indicative). RAK Academy is about 10 minutes away and RAK city centre about 15 minutes. Full guide: <a class=\"ulink\" href=\"/mina-al-arab\">Mina Al Arab property for sale and rent</a>.";
+
+const listingCard = (l) => {
+  const area = areaBy(l.area);
+  const price = l.price ? "AED " + Number(l.price).toLocaleString("en-US") + " / yr" : "Price on request";
+  return "        <article class=\"lcard rv\"><a href=\"listings.html#" + esc(l.slug) + "\"><div class=\"lcard-m\"><img src=\"" + esc(l.imgs[0]) + "\" alt=\"" + esc(l.title) + " in " + esc(area?.name || l.area) + "\" loading=\"lazy\"><span class=\"lcard-s\">" + esc(l.status) + "</span></div><div class=\"lcard-b\"><p class=\"lcard-area\">" + esc(area?.name || l.area) + " &middot; " + esc(l.type) + "</p><h3 class=\"lcard-t\">" + esc(l.title) + "</h3><p class=\"lcard-meta\">" + l.beds + " bed &middot; " + l.baths + " bath &middot; " + Number(l.sqft).toLocaleString("en-US") + " sq ft &middot; " + esc(l.furnishing) + "</p><p class=\"lcard-p\">" + price + "</p></div></a></article>";
+};
+
+const cardsHtml = villaRentals.length
+  ? villaRentals.map(listingCard).join("\n")
+  : "        <div class=\"ans ans-wide\"><p>We have no villa listed publicly for rent right now. Send us your budget and move-in date and we&rsquo;ll shortlist villas coming onto the market.</p></div>";
+
+const faq = [
+  ["How much does it cost to rent a villa in Ras Al Khaimah?", "On RFR&rsquo;s published indicative ranges, a three-bedroom villa rents for about AED 85&ndash;140K a year in Mina Al Arab and about AED 110&ndash;160K a year in Al Hamra Village." + (firstVilla ? " We currently list a " + firstVilla.beds + "-bedroom villa in " + esc(areaBy(firstVilla.area).name) + " at AED " + Number(firstVilla.price).toLocaleString("en-US") + " a year." : "") + " Ranges are indicative, not a valuation, and we send exact figures for any villa."],
+  ["Which areas in Ras Al Khaimah have villas for rent?", "In the areas RFR covers, villas for rent are concentrated in <a class=\"ulink\" href=\"/al-hamra-village\">Al Hamra Village</a> (golf course, marina, mall and Falcon Island) and <a class=\"ulink\" href=\"/mina-al-arab\">Mina Al Arab</a> (lagoons, mangroves and family neighbourhoods on the coast). We publish apartment rents rather than villa rents for Al Marjan Island and Downtown RAK."],
+  ["Is it cheaper to rent a villa in Mina Al Arab or Al Hamra Village?", "On RFR&rsquo;s indicative ranges, three-bedroom villas start lower in Mina Al Arab (~AED 85&ndash;140K a year) than in Al Hamra Village (~AED 110&ndash;160K a year), though the two ranges overlap between AED 110K and AED 140K. Compare both communities side by side: <a class=\"ulink\" href=\"/al-hamra-village-vs-mina-al-arab\">Al Hamra Village vs Mina Al Arab</a>."],
+  ["What villas does RFR have to rent right now?", firstVilla ? "We list a " + firstVilla.beds + "-bedroom, " + firstVilla.baths + "-bathroom villa (" + Number(firstVilla.sqft).toLocaleString("en-US") + " sq ft, " + esc(firstVilla.furnishing).toLowerCase() + ", " + esc(firstVilla.view).toLowerCase() + " view) in Al Juwais on the " + esc(areaBy(firstVilla.area).name) + " side of the city at AED " + Number(firstVilla.price).toLocaleString("en-US") + " a year. <a class=\"ulink\" href=\"/listings#cat-rent\">See all current rentals</a>." : "Our rental book changes weekly. <a class=\"ulink\" href=\"/listings#cat-rent\">See all current rentals</a> or send us your brief for upcoming villas."],
+  ["How many rent cheques do landlords in Ras Al Khaimah accept?", "Most landlords in Ras Al Khaimah accept up to 4 cheques a year. Exact cheque terms are agreed in the tenancy contract for each villa."],
+  ["Are villas for rent in Ras Al Khaimah furnished or unfurnished?", "Both exist on the market, and landlords let villas furnished or unfurnished. Our current listed 3-bedroom villa in Mina Al Arab (Al Juwais) is unfurnished. Tell us which you need when you send your brief."],
+  ["What does RFR charge landlords to let and manage a villa?", "Our leasing fee is 5% + VAT, in writing up front. If you want us to manage the villa too, management is from 5% of the annual rent, covering rent collection, repairs and a clear statement every quarter. We check tenants&rsquo; ID, visa, income and references, and you approve every tenant. <a class=\"ulink\" href=\"/property-management-ras-al-khaimah\">Property management in Ras Al Khaimah</a>."],
+  ["How do I arrange villa viewings in Ras Al Khaimah?", "Send us your budget, bedroom count and move-in date and we&rsquo;ll shortlist villas that are actually available and line up viewings this week, in person or on video. Call +971 58 501 5885, email info@rfrrealestate.com or <a class=\"ulink\" href=\"https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20rent%20in%20Ras%20Al%20Khaimah.\" target=\"_blank\" rel=\"noopener\">WhatsApp an advisor</a>."],
+];
+
+const faqHtml = faq
+  .map(([q, a]) => "        <details><summary>" + q + "<span class=\"pm\" aria-hidden=\"true\"></span></summary><p>" + a + "</p></details>")
+  .join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT-->", SHORT)
+  .replace("<!--RFR:AREA_ROWS-->", AREA_ROWS)
+  .replace("<!--RFR:TABLE_NOTE-->", TABLE_NOTE)
+  .replace("<!--RFR:HAMRA_TEXT-->", HAMRA_TEXT)
+  .replace("<!--RFR:MINA_TEXT-->", MINA_TEXT)
+  .replace("<!--RFR:LISTING_CARDS-->", cardsHtml)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("villas-for-rent: placeholder not replaced");
+
+const description = "Villas for rent in Ras Al Khaimah: 3-bed villas ~AED 85-140K/yr in Mina Al Arab and ~AED 110-160K/yr in Al Hamra Village, current RFR listing, up to 4 cheques.";
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("villas-for-rent: FAQPage does not match visible FAQ");
+
+const ldJson = [
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      ...ORG_WEBSITE,
+      {
+        "@type": "BreadcrumbList",
+        "@id": PAGE + "#breadcrumb",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: SITE + "/" },
+          { "@type": "ListItem", position: 2, name: "Apartments for rent in Ras Al Khaimah", item: SITE + "/apartments-for-rent-ras-al-khaimah" },
+          { "@type": "ListItem", position: 3, name: "Villas for rent in Ras Al Khaimah", item: PAGE },
+        ],
+      },
+      {
+        "@type": "WebPage",
+        "@id": PAGE + "#webpage",
+        url: PAGE,
+        name: H1,
+        description,
+        isPartOf: { "@id": SITE + "/#website" },
+        publisher: { "@id": SITE + "/#business" },
+        inLanguage: "en",
+        datePublished: PUBLISHED,
+        dateModified: MODIFIED,
+        primaryImageOfPage: { "@type": "ImageObject", url: IMAGE },
+        breadcrumb: { "@id": PAGE + "#breadcrumb" },
+        mainEntity: { "@id": PAGE + "#article" },
+      },
+      {
+        "@type": "Article",
+        "@id": PAGE + "#article",
+        headline: H1,
+        description,
+        image: IMAGE,
+        datePublished: PUBLISHED,
+        dateModified: MODIFIED,
+        author: { "@id": SITE + "/#business" },
+        publisher: { "@id": SITE + "/#business" },
+        mainEntityOfPage: { "@id": PAGE + "#webpage" },
+        inLanguage: "en",
+        about: "Villas for rent in Ras Al Khaimah: indicative 3-bedroom villa rents in Al Hamra Village and Mina Al Arab, current RFR rental villa listing, cheque terms and landlord letting fees",
+      },
+    ],
+  },
+  { ...faqLd, "@id": PAGE + "#faq" },
+];
+---
+<BaseLayout page="villas-for-rent-ras-al-khaimah" title={TITLE} description={description} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
