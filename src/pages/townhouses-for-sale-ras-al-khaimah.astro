@@ -1,0 +1,130 @@
+---
+// "Townhouses for sale in Ras Al Khaimah" guide (published 20 Dec 2026), targeting
+// "townhouses for sale Ras Al Khaimah", "townhouse for sale in Ras Al Khaimah" and
+// "townhouses in Ras Al Khaimah". Follows the pattern of /al-hamra-village-vs-mina-al-arab.
+// Every figure is read from src/data.js at build time and verified against
+// src/al-hamra-village-main.html, src/mina-al-arab-main.html and the villas guide,
+// so the page cannot drift from the published area figures. RFR publishes no
+// separate townhouse-only price, so the page quotes the published townhouse-and-villa
+// ranges as published and says so. No price, yield or listing is invented.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../townhouses-for-sale-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/townhouses-for-sale-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const H1 = "Townhouses for sale in Ras Al Khaimah: areas, prices and how to buy";
+const TITLE = "Townhouses for Sale in Ras Al Khaimah | RFR Real Estate";
+const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
+const PUBLISHED = "2026-12-20";
+const MODIFIED = "2026-12-20";
+if (TITLE.length > 60) throw new Error("townhouses: title over 60 chars");
+
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const ahvHtml = read("src/al-hamra-village-main.html");
+const maaHtml = read("src/mina-al-arab-main.html");
+const vilHtml = read("src/villas-for-sale-ras-al-khaimah-main.html");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`townhouses: ${where} no longer carries "${s}"`);
+  return s;
+};
+need(ahvHtml, "Townhouses and villas AED 1.5&ndash;5M", "/al-hamra-village");
+need(ahvHtml, "3-bed villa ~AED 110&ndash;160K / yr", "/al-hamra-village");
+need(ahvHtml, "7&ndash;8.5% gross (indicative)", "/al-hamra-village");
+need(ahvHtml, "Homes</th>", "/al-hamra-village");
+need(ahvHtml, "Apartments, townhouses and villas; Falcon Island, a private villa enclave, sits within it", "/al-hamra-village");
+need(maaHtml, "Villas AED 2.5&ndash;6M", "/mina-al-arab");
+need(maaHtml, "3-bed villa ~AED 85&ndash;140K / yr", "/mina-al-arab");
+need(maaHtml, "5.5&ndash;7% gross (indicative)", "/mina-al-arab");
+need(maaHtml, "Villas, townhouses and lagoon-front apartments", "/mina-al-arab");
+need(vilHtml, "Villas and townhouses for sale in Ras Al Khaimah, by area", "/villas-for-sale-ras-al-khaimah");
+
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const hamra = areaBy("al-hamra-village");
+const mina = areaBy("mina-al-arab");
+// data.js must still publish the same ranges as the area guides.
+if (!hamra.buy.includes("Townhouses and villas AED 1.5–5M")) throw new Error("townhouses: Al Hamra Village buy string changed in data.js");
+if (!mina.buy.includes("Villas AED 2.5–6M")) throw new Error("townhouses: Mina Al Arab buy string changed in data.js");
+if (!/townhouse/i.test(hamra.buy)) throw new Error("townhouses: data.js no longer names townhouses for Al Hamra Village");
+const townhouseAreas = R.areas.filter((a) => /townhouse/i.test(a.buy) || a.slug === "mina-al-arab");
+if (townhouseAreas.length !== 2) throw new Error("townhouses: unexpected set of townhouse areas in data.js; update the copy");
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const townhouseSale = R.listings.filter((l) => l.cat === "buy" && /townhouse/i.test(l.type));
+const villaSale = R.listings.filter((l) => l.cat === "buy" && /villa/i.test(l.type));
+const villaRent = R.listings.filter((l) => l.cat === "rent" && /villa/i.test(l.type));
+const rentListing = villaRent[0];
+const saleNow = townhouseSale.length
+  ? `We list ${townhouseSale.length} townhouse${townhouseSale.length === 1 ? "" : "s"} for sale right now`
+  : "We have no townhouse listed for sale right now";
+
+const SHORT = `In the areas RFR covers, townhouses are in Al Hamra Village, where townhouses and villas run about AED 1.5&ndash;5M, and in Mina Al Arab, where villas run about AED 2.5&ndash;6M and the homes include townhouses (indicative). Both are designated freehold areas, so foreign buyers can own outright. ${saleNow}; tell us your budget and we shortlist homes, including ones that never get listed.`;
+
+const AREA_ROWS = [
+  [`<a href="/al-hamra-village">Al Hamra Village</a>`, "Townhouses and villas, next to apartments; Falcon Island, a private villa enclave, sits within it", "Townhouses and villas AED 1.5&ndash;5M", "~AED 110&ndash;160K / yr", "7&ndash;8.5% gross", "Yes. Designated freehold area"],
+  [`<a href="/mina-al-arab">Mina Al Arab</a>`, "Villas and townhouses, next to lagoon-front apartments", "Villas AED 2.5&ndash;6M", "~AED 85&ndash;140K / yr", "5.5&ndash;7% gross", "Yes. Designated freehold area"],
+].map((r) => `              <tr><th scope="row">${r[0]}</th>${r.slice(1).map((c) => `<td>${c}</td>`).join("")}</tr>`).join("\n");
+
+const noTown = R.areas.filter((a) => a.slug !== "al-hamra-village" && a.slug !== "mina-al-arab");
+const TABLE_NOTE = `RFR publishes no separate townhouse-only price: Al Hamra Village&rsquo;s range covers townhouses and villas together, and Mina Al Arab&rsquo;s published range is for villas, in a community whose homes include townhouses. We publish no townhouse or villa prices for ${noTown.map((a) => `<a href="/${a.slug === "downtown-rak" ? "downtown-ras-al-khaimah" : a.slug}">${esc(a.name)}</a>`).join(" or ")}, where our figures cover apartments${R.projects.some((p) => /villa/i.test(p.mix)) ? " and off-plan homes" : ""}.`;
+
+const HAMRA_TEXT = `The Emirate&rsquo;s original master community: golf course, marina and yacht club, the Waldorf Astoria and a mall. Its homes are apartments, townhouses and villas, and Falcon Island, a private villa enclave, sits within it. Townhouses and villas run about AED 1.5&ndash;5M, and a three-bedroom villa rents for about AED 110&ndash;160K a year (indicative). It is about 12 minutes from Al Marjan Island and 50 minutes from Dubai (DXB). With Mina Al Arab it is one of the two most family-led areas we cover. Full guide: <a class="ulink" href="/al-hamra-village">Al Hamra Village property for sale and rent</a>.`;
+const MINA_TEXT = `A low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts. Its homes are villas, townhouses and lagoon-front apartments. Villas run about AED 2.5&ndash;6M, and a three-bedroom villa rents for about AED 85&ndash;140K a year (indicative). RAK Academy is about 10 minutes away and RAK city centre about 15 minutes. Full guide: <a class="ulink" href="/mina-al-arab">Mina Al Arab property for sale</a>.`;
+need(ahvHtml, "Al Marjan Island about 12 min", "/al-hamra-village");
+need(ahvHtml, "Dubai (DXB) 50 min", "/al-hamra-village");
+need(maaHtml, "RAK Academy about 10 min", "/mina-al-arab");
+need(maaHtml, "RAK city centre 15 min", "/mina-al-arab");
+
+const GV_TEXT = "On our indicative ranges, townhouses and villas in Al Hamra Village (AED 1.5&ndash;5M) and villas in Mina Al Arab (AED 2.5&ndash;6M) can fall either side of that total, so check the price of the exact home, and tell us at the start if the visa is the goal.";
+
+const rentNow = rentListing ? ` We list a ${rentListing.beds}-bedroom villa to rent in ${esc(areaBy(rentListing.area).name)} at AED ${Number(rentListing.price).toLocaleString("en-US")} a year.` : "";
+const faq = [
+  ["Where can I buy a townhouse in Ras Al Khaimah?", `In the areas we cover, in <a class="ulink" href="/al-hamra-village">Al Hamra Village</a> (apartments, townhouses and villas, including Falcon Island, a private villa enclave) and <a class="ulink" href="/mina-al-arab">Mina Al Arab</a> (villas, townhouses and lagoon-front apartments). They are the two most family-led areas we cover, with schools, villas and townhouses nearby. Villa and townhouse homes by area: <a class="ulink" href="/villas-for-sale-ras-al-khaimah">villas for sale in Ras Al Khaimah</a>.`],
+  ["How much does a townhouse cost in Ras Al Khaimah?", "On our indicative figures, townhouses and villas in Al Hamra Village run about AED 1.5&ndash;5M, and villas in Mina Al Arab run about AED 2.5&ndash;6M. RFR publishes no separate townhouse-only price. Ranges are indicative, not a valuation; we send exact figures for any home."],
+  ["Which area is cheaper for a townhouse: Al Hamra Village or Mina Al Arab?", "Al Hamra Village has the lower published range: townhouses and villas about AED 1.5&ndash;5M, against villas about AED 2.5&ndash;6M in Mina Al Arab (indicative). See <a class=\"ulink\" href=\"/al-hamra-village-vs-mina-al-arab\">Al Hamra Village vs Mina Al Arab</a>."],
+  ["Can foreigners buy a townhouse in Ras Al Khaimah?", "Yes, in the designated freehold areas, which include Al Hamra Village and Mina Al Arab. You own the home outright, on a title deed. UAE and GCC nationals can buy anywhere in the Emirate. Full guide: <a class=\"ulink\" href=\"/can-foreigners-buy-property-in-ras-al-khaimah\">can foreigners buy property in Ras Al Khaimah?</a>"],
+  ["Can buying a townhouse in Ras Al Khaimah get me a UAE Golden Visa?", "It can. You need to own one or more UAE properties worth a total of at least AED 2,000,000, registered in your name (a loan from an approved local bank is allowed), plus health insurance for you and your family. On our indicative ranges, townhouses and villas in Al Hamra Village (AED 1.5&ndash;5M) and villas in Mina Al Arab (AED 2.5&ndash;6M) can fall either side of that total, so check the exact home. RFR helps you find qualifying property; ICP issues the visa."],
+  ["How much does it cost to rent a townhouse or villa in Ras Al Khaimah?", `On our indicative figures, a three-bedroom villa rents for about AED 110&ndash;160K a year in Al Hamra Village and AED 85&ndash;140K a year in Mina Al Arab.${rentNow} Indicative gross yields are 7&ndash;8.5% in Al Hamra Village and 5.5&ndash;7% in Mina Al Arab.`],
+  ["What are the extra costs of buying a townhouse in Ras Al Khaimah?", "The buyer pays RAK Municipality a registration fee of 2% of the property&rsquo;s market value, plus AED 200 for plan issuance and AED 200 for the title deed, and 0.1% of the loan where there is a mortgage. Our fee is 2% + VAT, in writing before we start. Every fee: <a class=\"ulink\" href=\"/property-registration-fees-ras-al-khaimah\">property registration fees in Ras Al Khaimah</a>."],
+  ["Does RFR have townhouses for sale right now?", `${saleNow}. Plenty of what we sell never gets listed, so send us your budget, the area and the bedrooms you need, and an advisor replies the same day. Call +971 58 501 5885, email info@rfrrealestate.com or WhatsApp an advisor.`],
+];
+if (faq.length !== 8) throw new Error("townhouses: expected 8 FAQs");
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const DESCRIPTION = "Townhouses for sale in Ras Al Khaimah: Al Hamra Village townhouses and villas AED 1.5–5M, Mina Al Arab villas AED 2.5–6M (indicative). Freehold and how to buy.";
+if (DESCRIPTION.length > 160) throw new Error(`townhouses: meta description is ${DESCRIPTION.length} chars`);
+
+const text = (html) => html.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ").trim();
+const saWords = text(SHORT).split(/\s+/).filter(Boolean).length;
+if (saWords < 40 || saWords > 80) throw new Error(`townhouses: short answer is ${saWords} words`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT)
+  .replace("<!--RFR:AREA_ROWS-->", AREA_ROWS)
+  .replace("<!--RFR:TABLE_NOTE-->", TABLE_NOTE)
+  .replace("<!--RFR:HAMRA_TEXT-->", HAMRA_TEXT)
+  .replace("<!--RFR:MINA_TEXT-->", MINA_TEXT)
+  .replace("<!--RFR:GV_TEXT-->", GV_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("townhouses: placeholder not replaced");
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("townhouses: FAQPage does not match visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Villas for sale in Ras Al Khaimah","item":`${SITE}/villas-for-sale-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Townhouses for sale in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":DESCRIPTION,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Townhouses for sale in Ras Al Khaimah: where townhouses are (Al Hamra Village and Mina Al Arab), indicative townhouse and villa prices and rents, freehold ownership for foreign buyers, the Golden Visa and buying costs"}]},
+  {...faqLd, "@id":`${PAGE}#faq`},
+];
+---
+<BaseLayout page="townhouses-for-sale-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
