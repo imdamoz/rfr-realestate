@@ -1,0 +1,182 @@
+---
+// "How to rent property in Ras Al Khaimah" guide (published 21 Dec 2026), targeting
+// "how to rent property in Ras Al Khaimah", "renting in Ras Al Khaimah guide",
+// "Ras Al Khaimah rental process" and "tenancy contract Ras Al Khaimah".
+// Copy lives in ../how-to-rent-property-in-ras-al-khaimah-main.html and only restates
+// what the site already publishes: the four renting steps, cheque terms, tenant checks
+// and letting fees of /buy-sell-lease#guide, /apartments-for-rent-ras-al-khaimah and
+// /property-management-ras-al-khaimah. Rents and the rental book are rendered from
+// data.js (areas[], listings[]) at build time, never hand-typed in the partial.
+// The site publishes no deposit amount, tenant-side fee or tenancy law, so this page
+// states none. The FAQ is rendered into the page AND into FAQPage JSON-LD from the
+// same HTML; the HowTo steps are read from the visible #steps-to-rent list.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/how-to-rent-property-in-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "How to Rent Property in Ras Al Khaimah: Steps & Rents | RFR";
+const H1 = "How to rent property in Ras Al Khaimah";
+const IMAGE = `${SITE}/media/rfr/onebed-1.jpg`;
+const PUBLISHED = "2026-12-21";
+const MODIFIED = "2026-12-21";
+if (TITLE.length > 65) throw new Error(`how-to-rent: title is ${TITLE.length} chars`);
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const afrHtml = read("src/apartments-for-rent-ras-al-khaimah-main.html");
+const pmHtml = read("src/property-management-ras-al-khaimah-main.html");
+const afrPage = read("src/pages/apartments-for-rent-ras-al-khaimah.astro");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`how-to-rent: ${where} no longer publishes "${s}"`);
+};
+for (const s of [
+  "Tell us the rent, the size and where. We shortlist only homes that are actually available.",
+  "In person or on video. Furnished island units move fast.",
+  "Most landlords here accept up to 4 cheques a year.",
+  "Move-in, utilities and one contact for anything after.",
+  "Terms, deposit and cheques agreed and signed.",
+  "We check ID, visa, income and past landlord references. You approve every tenant.",
+  "5% + VAT, in writing up front.",
+  "From 5% of the annual rent.",
+  "Send your budget and move-in date and we&rsquo;ll line up viewings this week.",
+  "Two sides of the same contract.",
+]) need(bslHtml, s, "/buy-sell-lease");
+need(afrHtml, "5% + VAT, in writing up front", "/apartments-for-rent-ras-al-khaimah");
+need(afrHtml, "From 5% of the annual rent", "/apartments-for-rent-ras-al-khaimah");
+need(afrHtml, "A rent estimate, furnished or not; the right tenant, approved by you; the contract; and, if you want it, management: rent, repairs and a clear statement every quarter.", "/apartments-for-rent-ras-al-khaimah");
+need(afrPage, "Rents here are quoted per year", "/apartments-for-rent-ras-al-khaimah");
+need(pmHtml, "From 5% of the annual rent, + VAT", "/property-management-ras-al-khaimah");
+need(pmHtml, "Terms, deposit and cheques agreed and signed. Most landlords here accept up to 4 cheques a year.", "/property-management-ras-al-khaimah");
+
+// ---- data.js: areas and the rental book ---------------------------------------
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+const TYPE_LABEL = { "1-bed": "1-bedroom apartment", "2-bed": "2-bedroom apartment", "2-bed apt": "2-bedroom apartment", "3-bed villa": "3-bedroom villa" };
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1).replace(/\.$/, "");
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+
+// Each area's published rent string ("1-bed ~AED 65–90K / yr · 2-bed ~AED 75–130K / yr")
+// split into one row per property type. Unknown shapes fail the build.
+const rentParts = (a) => a.rent.split(" · ").map((part) => {
+  const m = part.match(/^(.+?) ~(AED [\d.]+–[\d.]+K) \/ yr$/);
+  if (!m || !TYPE_LABEL[m[1]]) throw new Error(`how-to-rent: unrecognised rent "${part}" for ${a.slug} in data.js`);
+  return { type: TYPE_LABEL[m[1]], range: m[2] };
+});
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`how-to-rent: no page for area ${a.slug}`);
+const areaLinks = listPhrase(R.areas.map((a) => `<a class="ulink" href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`));
+const rentRows = R.areas.flatMap((a) =>
+  rentParts(a).map((p) => `              <tr><th scope="row"><a href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a></th><td>${p.type}</td><td>About ${nd(p.range)} a year</td><td>${esc(a.tag)}</td></tr>`)
+).join("\n");
+const allRents = R.areas.flatMap((a) => rentParts(a).map((p) => ({ ...p, area: a.name })));
+const rentSummary = (sep) => R.areas.map((a) => `${a.name}: ${rentParts(a).map((p) => `${p.type} about ${p.range} a year`).join(", ")}`).join(sep);
+const rentSentence = nd(esc(rentSummary("; ")));
+
+const hamra1 = rentParts(areaBy("al-hamra-village")).find((p) => p.type === "1-bedroom apartment");
+if (!hamra1) throw new Error("how-to-rent: Al Hamra Village 1-bed rent missing from data.js; update the short answer");
+
+const rentals = R.listings.filter((l) => l.cat === "rent");
+if (!rentals.length) throw new Error("how-to-rent: no rent listings in data.js");
+if (rentals.some((l) => !areaBy(l.area) || l.price == null)) throw new Error("how-to-rent: rent listing without area or price");
+const prices = rentals.map((l) => l.price);
+const furnished = rentals.filter((l) => l.furnishing === "Furnished");
+const utilitiesIncluded = rentals.filter((l) => /utilities included/i.test(l.title));
+if (utilitiesIncluded.length !== 1) throw new Error("how-to-rent: the partial says one listed home includes utilities; data.js changed");
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const countWord = NUM_WORDS[rentals.length] ?? String(rentals.length);
+const bookPlain = `We list ${countWord} homes to rent right now, from ${aed(Math.min(...prices))} to ${aed(Math.max(...prices))} a year.`;
+const bookNote = `We list ${countWord} homes to rent right now, from <span class="price" data-aed="${Math.min(...prices)}">${aed(Math.min(...prices))}</span> to <span class="price" data-aed="${Math.max(...prices)}">${aed(Math.max(...prices))}</span> a year.`;
+
+// Listing cards: same markup as /listings, /apartments-for-rent and the area guides.
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+function listingCard(l) {
+  const area = areaBy(l.area);
+  const price = `<span class="price" data-aed="${l.price}">${aed(l.price)}</span> <small>/ yr</small>`;
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? `${Number(l.sqft).toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" &middot; ");
+  const extra = [l.type, l.furnishing && l.furnishing !== "—" ? l.furnishing : null].filter(Boolean).map(esc).join(" &middot; ");
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(area.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">Rent &mdash; ${esc(area.name)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice">${price}</p>
+            <p class="lfacts">${facts}</p>
+            <p class="lfacts">${extra}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+
+const SHORT_ANSWER = `To rent property in Ras Al Khaimah with RFR, send us your yearly budget, the size and the area; view shortlisted homes this week, in person or on video; agree the contract and cheques (most landlords accept up to 4 a year); then collect the keys. Rents are quoted per year, from about ${nd(hamra1.range)} for a one-bedroom in Al Hamra Village.`;
+const DESCRIPTION = `How to rent property in Ras Al Khaimah: the 4 steps from budget to keys, yearly rents by area (1-bed from ~${hamra1.range}), cheques, contract and fees.`;
+if (DESCRIPTION.length > 160) throw new Error(`how-to-rent: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const faq = [
+  ["How do I rent property in Ras Al Khaimah?", `With RFR it takes four steps. Tell us the rent, the size and where, and we shortlist only homes that are actually available. View them this week, in person or on video. Agree the contract and cheques; most landlords here accept up to 4 cheques a year. Then collect the keys, with one contact for move-in, utilities and anything after.`],
+  ["How much is rent in Ras Al Khaimah?", `Indicative yearly rents in the areas we cover: ${rentSentence}. ${bookPlain} Ranges are indicative, not a valuation; we send exact figures for any home.`],
+  ["How many cheques do landlords in Ras Al Khaimah accept?", `Most landlords in Ras Al Khaimah accept up to 4 cheques a year, and rents are quoted per year. Confirm the exact cheque terms with your advisor before you make an offer.`],
+  ["What does a tenancy contract in Ras Al Khaimah cover?", `On the homes we let, the terms, the deposit and the cheques are agreed between tenant and landlord and signed in the contract. Rents are quoted per year. RFR publishes no standard deposit amount: it is agreed with the landlord for each home, so ask your advisor for the exact figures in writing before you sign. This is general information, not legal advice.`],
+  ["What checks do landlords run on tenants in Ras Al Khaimah?", `When we let a home for a landlord we check the tenant&rsquo;s ID, visa, income and past landlord references, and the landlord approves every tenant.`],
+  ["Are furnished homes available to rent in Ras Al Khaimah?", `Yes. ${furnished.length} of the ${rentals.length} homes we list to rent right now are furnished. Furnished island units move fast, so ask for a viewing early. <a class="ulink" href="/listings#cat-rent">See our rentals</a>.`],
+  ["Which area of Ras Al Khaimah is best for renting?", `It depends on how you will live. ${R.areas.map((a) => `<a class="ulink" href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>: ${esc(lower(a.tag))}`).join(". ")}. Compare them on our <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a> guide.`],
+  ["What does RFR charge landlords to let a property in Ras Al Khaimah?", `Our leasing fee is 5% + VAT, in writing up front. If you want us to manage the home too, management is from 5% of the annual rent, covering rent, repairs and a clear statement every quarter. Full details: <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error("how-to-rent: expected 8 FAQs");
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount: every figure comes from data.js.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,]/.test(partialText)) throw new Error("how-to-rent: hand-typed amount in the partial; render it from data.js");
+
+const shortWords = toText(SHORT_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 70) throw new Error(`how-to-rent: short answer is ${shortWords} words; keep it 40-70`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
+  .replace("<!--RFR:RENT_SUMMARY-->", nd(esc(rentSummary(" · "))))
+  .replaceAll("<!--RFR:AREA_LINKS-->", areaLinks)
+  .replace("<!--RFR:RENT_ROWS-->", rentRows)
+  .replace("<!--RFR:BOOK_NOTE-->", bookNote)
+  .replace("<!--RFR:LISTING_CARDS-->", rentals.map(listingCard).join("\n"))
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("how-to-rent: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("how-to-rent: H1 in the HTML does not match H1");
+if (allRents.length < R.areas.length) throw new Error("how-to-rent: an area has no rent row");
+
+// HowTo: the four visible steps in #steps-to-rent, read from the partial so the
+// structured steps always match the page word for word.
+const stepsBlock = (rawHtml.match(/id="steps-to-rent"[\s\S]*?<ol>([\s\S]*?)<\/ol>/) || [])[1] || "";
+const steps = [...stepsBlock.matchAll(/<li><b>([\s\S]*?)<\/b>\s*([\s\S]*?)<\/li>/g)].map((m) => [toText(m[1]).replace(/\.$/, ""), toText(m[2])]);
+if (steps.length !== 4) throw new Error(`how-to-rent: expected 4 HowTo steps in #steps-to-rent, found ${steps.length}`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("how-to-rent: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Buy, Sell or Lease Property in Ras Al Khaimah","item":`${SITE}/buy-sell-lease`},{"@type":"ListItem","position":3,"name":"How to Rent Property in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"How to rent property in Ras Al Khaimah: the four steps from budget to keys, indicative yearly rents by area and property type, the contract, cheques and tenant checks, the homes RFR lists to rent, and RFR's published letting fees.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Renting property in Ras Al Khaimah, UAE"}]},
+  {"@context":"https://schema.org","@type":"HowTo","@id":`${PAGE}#how-to-rent`,"name":"How to rent property in Ras Al Khaimah, step by step","description":"Four steps from budget to keys when renting a home in Ras Al Khaimah with RFR.","url":`${PAGE}#steps-to-rent`,"image":IMAGE,"inLanguage":"en","isPartOf":{"@id":`${PAGE}#webpage`},"step":steps.map(([name, text], i) => ({"@type":"HowToStep","position":i + 1,"name":name,"text":text,"url":`${PAGE}#steps-to-rent`}))},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="how-to-rent-property-in-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
