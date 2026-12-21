@@ -96,7 +96,7 @@ const faq = [
 ];
 
 const faqHtml = faq.map(([q, a]) =>
-  '        <details><summary>' + q + '</summary><div class="faq-a"><p>' + a + '</p></div></details>'
+  '        <details><summary>' + q + '<span class="pm" aria-hidden="true"></span></summary><p>' + a + '</p></details>'
 ).join("\n");
 
 const mainHtml = rawHtml
@@ -111,7 +111,8 @@ const mainHtml = rawHtml
 const description = "Townhouses for rent in Ras Al Khaimah: Al Hamra Village and Mina Al Arab guide, published 3-bed villa rent benchmarks (~AED 85–160K/yr), cheques and leasing fees.";
 if (description.length > 165) throw new Error("townhouses-for-rent: description over 165 chars (" + description.length + ")");
 
-const faqLd = faqFromHtml(faqHtml);
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error('townhouses-for-rent: FAQPage mismatch');
 const ldJson = [
   {
     "@context": "https://schema.org",
@@ -162,5 +163,5 @@ const ldJson = [
 ---
 <BaseLayout page="townhouses-for-rent-ras-al-khaimah" title={TITLE} description={description} path={PATH} ldJson={ldJson}>
 <Fragment set:html={mainHtml} />
-<script slot="pre-script" src="data.js" is:inline><\/script>
+<script slot="pre-script" src="data.js" is:inline></script>
 </BaseLayout>
