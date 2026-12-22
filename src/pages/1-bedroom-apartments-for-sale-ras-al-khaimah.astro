@@ -1,0 +1,481 @@
+---
+// "1-bedroom apartments for sale in Ras Al Khaimah" buyer & investor guide (published
+// 22 Dec 2026), targeting "1 bedroom apartments for sale in Ras Al Khaimah", "1 bedroom
+// apartment for sale Al Marjan Island", "1 bedroom apartment price Ras Al Khaimah" and
+// "buy 1 bedroom apartment Ras Al Khaimah". Same architecture as
+// /studios-for-sale-ras-al-khaimah: copy lives in
+// ../1-bedroom-apartments-for-sale-ras-al-khaimah-main.html and only restates what the
+// site already publishes. Every price, rent, yield, project spec, handover, payment plan
+// and listing detail is rendered from data.js at build time, never hand-typed in the
+// partial:
+//   - the benchmarks: areas[] (buy, rent and yield lines; the only buy line that names
+//     1-bedrooms is "AED 1.7–3.5M for 1–2 bed branded" on Al Marjan Island, and the
+//     1-bedroom rent lines are the "1-bed ~AED … / yr" segments);
+//   - the off-plan launches with 1-bedroom residences: projects[] whose unit mix covers
+//     one bedroom ("1–4 bed, penthouses", "Studios–3 bed"; hasOneBed in project-pages.js);
+//   - the 1-bedrooms for sale now: listings[] where cat "buy", beds 1 and not a plot;
+//   - the 1-bedrooms to rent now (rent context only): listings[] where cat "rent", beds 1.
+// data.js carries no 1-bedroom-only purchase benchmark for any area, and one starting
+// price per launch (the lowest entry point, not a 1-bedroom-only price), so the page
+// says so and gives no 1-bedroom-only yield. The ownership rules, registration fees and
+// Golden Visa threshold are the published ones and the build fails if a source page
+// stops saying them. The FAQ is rendered into the page AND into FAQPage JSON-LD from
+// the same HTML.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../1-bedroom-apartments-for-sale-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, PROJECT_PAGES, ONE_BED_PATH, ONE_BED_PROJECTS, STUDIOS_PATH, bedRange, hasOneBed, hasStudios } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "1-bedroom-apartments-for-sale";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/1-bedroom-apartments-for-sale-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "1-Bedroom Apartments for Sale in Ras Al Khaimah: Prices | RFR";
+const H1 = "1-bedroom apartments for sale in Ras Al Khaimah: prices, projects and areas";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-22";
+const MODIFIED = "2026-12-22";
+const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== ONE_BED_PATH) throw new Error(`${TAG}: PATH does not match ONE_BED_PATH in project-pages.js`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + a.name;
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+const AREA_GUIDES = { "al-marjan-island": "Al Marjan Island guide", "mina-al-arab": "Mina Al Arab guide", "al-hamra-village": "Al Hamra Village guide", "downtown-rak": "Downtown RAK guide" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area guide here; update AREA_PAGES`);
+if (R.areas.length !== Object.keys(AREA_PAGES).length) throw new Error(`${TAG}: an area in AREA_PAGES is missing from data.js`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+
+// areas[].buy and areas[].rent are " · "-separated benchmark lines. The first buy
+// segment is the area's entry benchmark ("From ~AED 920K (studio)" or "Apartments from
+// ~AED 400K"). A buy segment that names 1-bedrooms ("AED 1.7–3.5M for 1–2 bed branded")
+// and a rent segment for 1-bedrooms ("1-bed ~AED 65–90K / yr") are picked out as they are.
+const ONE_BED_BUY_RE = /^AED ([\d.]+–[\d.]+M) for 1–2 bed branded$/;
+const ONE_BED_RENT_RE = /^1-bed ~AED ([\d.]+–[\d.]+K) \/ yr$/;
+function entryOf(a) {
+  if (!/AED/.test(a.buy) || !/AED/.test(a.rent) || !/^[\d.]+–[\d.]+% gross \(indicative\)$/.test(a.yield)) throw new Error(`${TAG}: unrecognised benchmark for ${a.slug} in data.js`);
+  const buySegs = a.buy.split(" · ");
+  const rentSegs = a.rent.split(" · ");
+  const first = buySegs[0];
+  let m, k, studio;
+  if ((m = first.match(/^From ~AED ([\d.]+)K \(studio\)$/))) { k = Number(m[1]); studio = true; }
+  else if ((m = first.match(/^Apartments from ~AED ([\d.]+)K$/))) { k = Number(m[1]); studio = false; }
+  else throw new Error(`${TAG}: cannot read an entry benchmark for ${a.slug} in data.js ("${a.buy}")`);
+  // Any buy or rent line that mentions one bedroom must be one of the two shapes above;
+  // anything else (for example a new 1-bedroom-only price line) needs the copy re-read.
+  for (const s of buySegs) if (/\b1[-–]/.test(s) && !ONE_BED_BUY_RE.test(s)) throw new Error(`${TAG}: unexpected 1-bedroom buy line "${s}" for ${a.slug} in data.js; re-check the copy`);
+  for (const s of rentSegs) if (/\b1[-–]/.test(s) && !ONE_BED_RENT_RE.test(s)) throw new Error(`${TAG}: unexpected 1-bedroom rent line "${s}" for ${a.slug} in data.js; re-check the copy`);
+  const oneBedBuy = buySegs.find((s) => ONE_BED_BUY_RE.test(s)) ?? null;
+  const oneBedRent = rentSegs.find((s) => ONE_BED_RENT_RE.test(s)) ?? null;
+  return { area: a, first, k, studio, oneBedBuy, oneBedRent };
+}
+const entries = R.areas.map(entryOf);
+// The copy is written for: one buy line that names 1-bedrooms (the 1–2 bed branded range
+// on Al Marjan Island), general apartment lines elsewhere, and at least one 1-bedroom
+// rent line. A change in data.js needs the copy re-read.
+const buyNamed = entries.filter((e) => e.oneBedBuy);
+if (buyNamed.length !== 1 || buyNamed[0].area.slug !== "al-marjan-island") throw new Error(`${TAG}: expected a 1–2 bed buy line for Al Marjan Island alone in data.js; re-check the copy`);
+const marjan = buyNamed[0];
+const brandedRange = `AED ${marjan.oneBedBuy.match(ONE_BED_BUY_RE)[1]}`;   // "AED 1.7–3.5M"
+const generalAreas = entries.filter((e) => !e.oneBedBuy).sort((x, y) => x.k - y.k);
+if (!generalAreas.length || generalAreas.some((e) => e.studio)) throw new Error(`${TAG}: expected general apartment benchmarks for the other areas in data.js; re-check the copy`);
+const rentAreas = entries.filter((e) => e.oneBedRent);
+const noRentAreas = entries.filter((e) => !e.oneBedRent);
+if (!rentAreas.length) throw new Error(`${TAG}: no 1-bedroom rent line in data.js; re-check the copy`);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const generalNames = listPhrase(generalAreas.map((e) => esc(e.area.name)));
+const generalLines = generalAreas.map((e) => `${areaLink(e.area)}: ${nd(esc(e.first))}`).join("; ");
+const rentLines = rentAreas.map((e) => `${esc(e.area.name)}: ${nd(esc(e.oneBedRent))}`).join("; ");
+const yieldLines = entries.map((e) => `${esc(e.area.name)} ${nd(esc(yieldOf(e.area)))}`).join("; ");
+
+// ---- Off-plan launches offering 1-bedroom residences (data.js projects[]) -------
+const planOf = (p) => String(p.plan).replace(/\s+/g, "");
+const MONTH_Q = { Jan: 1, Feb: 1, Mar: 1, Apr: 2, May: 2, Jun: 2, Jul: 3, Aug: 3, Sep: 3, Oct: 4, Nov: 4, Dec: 4 };
+function quarter(h) {
+  let m;
+  if ((m = h.match(/^Q([1-4]) (\d{4})$/))) return Number(m[2]) * 10 + Number(m[1]);
+  if ((m = h.match(/^([A-Z][a-z]{2}) (\d{4})$/)) && MONTH_Q[m[1]]) return Number(m[2]) * 10 + MONTH_Q[m[1]];
+  throw new Error(`${TAG}: unexpected handover "${h}" in data.js`);
+}
+// Every unit mix must be a bedroom range we can read, so no launch is silently dropped.
+for (const p of R.projects) if (!bedRange(p)) throw new Error(`${TAG}: cannot read the unit mix "${p.mix}" of ${p.slug} in data.js; update bedRange in project-pages.js`);
+const oneBedProjects = R.projects.filter(hasOneBed).sort((a, b) => a.from - b.from || quarter(a.handover) - quarter(b.handover));
+if (!oneBedProjects.length) throw new Error(`${TAG}: no project with 1-bedroom residences in data.js; re-check the copy`);
+if (oneBedProjects.length !== ONE_BED_PROJECTS.length) throw new Error(`${TAG}: 1-bedroom projects differ from project-pages.js`);
+for (const p of oneBedProjects) {
+  for (const k of ["name", "dev", "from", "handover", "plan", "mix", "note"]) if (p[k] == null || p[k] === "") throw new Error(`${TAG}: project ${p.slug} has no ${k} in data.js`);
+  if (!Number.isFinite(p.from)) throw new Error(`${TAG}: project ${p.slug} has no numeric entry price in data.js`);
+  if (!PROJECT_PAGES[p.slug]) throw new Error(`${TAG}: project ${p.slug} has no page`);
+  if (!/^\d+\/\d+$/.test(planOf(p)) || planOf(p).split("/").reduce((s, n) => s + Number(n), 0) !== 100) throw new Error(`${TAG}: plan "${p.plan}" for ${p.slug} does not add up to 100`);
+  quarter(p.handover);
+}
+const otherProjects = R.projects.filter((p) => !oneBedProjects.includes(p));
+const withStudios = oneBedProjects.filter(hasStudios);          // unit mix starts at studios
+const fromOneBed = oneBedProjects.filter((p) => !hasStudios(p)); // unit mix starts at one bedroom
+for (const p of fromOneBed) if (bedRange(p).min !== 1) throw new Error(`${TAG}: ${p.slug} neither starts at studios nor at one bedroom; re-check the copy`);
+const smallestOf = (p) => (hasStudios(p) ? "Studio" : "1-bedroom");
+const projectLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a>`;
+const projectLinks = (arr, cls) => listPhrase(arr.map((p) => projectLink(p, cls)));
+const fromLow = oneBedProjects[0].from;
+const fromHigh = Math.max(...oneBedProjects.map((p) => p.from));
+const fromRange = fromLow === fromHigh ? price(fromLow) : `${price(fromLow)} to ${price(fromHigh)}`;
+const fromRangePlain = fromLow === fromHigh ? aed(fromLow) : `${aed(fromLow)} to ${aed(fromHigh)}`;
+const byHandover = [...oneBedProjects].sort((a, b) => quarter(a.handover) - quarter(b.handover));
+const handoverFirst = byHandover[0].handover;
+const handoverLast = byHandover[byHandover.length - 1].handover;
+const handoverRange = handoverFirst === handoverLast ? esc(handoverFirst) : `${esc(handoverFirst)} to ${esc(handoverLast)}`;
+const earliest = byHandover.filter((p) => quarter(p.handover) === quarter(handoverFirst));
+const plans = [...new Set(oneBedProjects.map(planOf))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+const planRange = plans.length > 1 ? `from ${plans[0]} to ${plans[plans.length - 1]}` : `at ${plans[0]}`;
+const nOne = oneBedProjects.length;
+const nAll = R.projects.length;
+const allOffer = nOne === nAll;
+const launchWord = (n) => (n === 1 ? "launch" : "launches");
+// "All nine off-plan launches in our book" / "Six of the nine off-plan launches in our book"
+const countPhrase = allOffer ? `all ${word(nAll)} off-plan ${launchWord(nAll)} in our book` : `${word(nOne)} of the ${word(nAll)} off-plan ${launchWord(nAll)} in our book`;
+const offerVerb = nOne === 1 ? "offers" : "offer";
+
+const projectRows = oneBedProjects.map((p) =>
+  `              <tr><th scope="row">${projectLink(p)}</th><td>${esc(p.dev)}</td><td>From ${price(p.from)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td><td>${nd(esc(p.mix))}</td><td>${smallestOf(p)}</td><td>${esc(p.note)}</td></tr>`
+).join("\n");
+
+// ---- 1-bedrooms for sale now (data.js listings[]) --------------------------------
+const live = R.listings.filter((l) => l.cat === "buy" && l.beds === 1 && !/plot/i.test(l.type)).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+for (const l of live) {
+  if (l.price == null || !Number.isFinite(l.price)) throw new Error(`${TAG}: 1-bedroom listing ${l.slug} has no price in data.js; decide how to show it`);
+  if (!areaBy(l.area)) throw new Error(`${TAG}: 1-bedroom listing ${l.slug} has no known area`);
+  if (!l.sqft || !l.imgs?.[0]) throw new Error(`${TAG}: 1-bedroom listing ${l.slug} has no size or image in data.js`);
+  if (l.project) {
+    const p = R.projects.find((x) => x.slug === l.project);
+    if (!p) throw new Error(`${TAG}: listing ${l.slug} names unknown project ${l.project}`);
+    if (!hasOneBed(p)) throw new Error(`${TAG}: listing ${l.slug} is a 1-bedroom but ${p.name}'s unit mix has no 1-bedrooms in data.js`);
+    if (p.handover !== l.handover || planOf(p) !== planOf(l) || p.dev !== l.developer) throw new Error(`${TAG}: listing ${l.slug} and project ${p.slug} disagree on developer, handover or plan in data.js`);
+    if (l.price < p.from) throw new Error(`${TAG}: listing ${l.slug} is priced below ${p.name}'s starting price in data.js`);
+  }
+}
+const projectOf = (l) => (l.project ? R.projects.find((p) => p.slug === l.project) : null);
+const sqft = (l) => `${Number(l.sqft).toLocaleString("en-US")} sq ft`;
+const baths = (l) => (l.baths ? `${l.baths} bath${l.baths === 1 ? "" : "s"}` : null);
+const hasValue = (v) => v && v !== "—";
+// "1-bed at Masa Residence, on Al Marjan Island: AED 920,000, 760 sq ft, 1 bath, ..."
+const liveFacts = (l, withPrice = true) => [
+  withPrice ? price(l.price) : null,
+  sqft(l),
+  baths(l),
+  hasValue(l.furnishing) ? esc(lc(l.furnishing)) : null,
+  hasValue(l.view) ? `${esc(lc(l.view))} view` : null,
+  l.offplan && l.handover ? `handover ${esc(l.handover)}` : l.offplan ? null : "ready",
+  l.offplan && l.plan ? `${planOf(l)} payment plan` : null,
+  l.developer ? `by ${esc(l.developer)}` : null,
+].filter(Boolean).join(", ");
+const liveName = (l, cls = "") => {
+  const p = projectOf(l);
+  return p ? esc(l.title).replace(esc(p.name), projectLink(p, cls)) : esc(l.title);
+};
+const liveSentence = (l, cls = "") => `${liveName(l, cls)}, ${onIn(areaBy(l.area))}: ${liveFacts(l)}`;
+const liveIsland = live.filter((l) => l.area === "al-marjan-island");
+const nLive = live.length;
+const oneBedNoun = (n) => `1-bedroom apartment${n === 1 ? "" : "s"}`;
+
+// Listing cards: same markup as /apartments-for-sale-ras-al-khaimah and
+// /studios-for-sale-ras-al-khaimah, plus a furnishing / view line from data.js.
+function listingCard(l) {
+  const area = areaBy(l.area);
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? sqft(l) : null].filter(Boolean).join(" &middot; ");
+  const extra = (l.offplan
+    ? [l.developer, l.handover ? `handover ${l.handover}` : null, l.plan ? `${planOf(l)} plan` : null]
+    : ["Ready", l.type]
+  ).filter(Boolean).map(esc).join(" &middot; ");
+  const finish = [hasValue(l.furnishing) ? l.furnishing : null, hasValue(l.view) ? `${l.view} view` : null].filter(Boolean).map(esc).join(" &middot; ");
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(area.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">${l.offplan ? "Off-plan" : "Ready"} &mdash; ${esc(area.name)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice">${price(l.price)}</p>
+            <p class="lfacts">${facts}</p>
+            <p class="lfacts">${extra}</p>${finish ? `\n            <p class="lfacts">${finish}</p>` : ""}
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const NO_LIVE = `We don&rsquo;t have a 1-bedroom apartment listed for sale at the moment. Our book changes, and plenty of what we sell never gets listed, so <a href="#contact">ask us what is coming up</a>.`;
+const listingCards = nLive ? live.map(listingCard).join("\n") : `        <p class="body-t rv">${NO_LIVE}</p>`;
+const LIVE_LEDE = nLive
+  ? `The ${word(nLive)} ${oneBedNoun(nLive)} we list for sale right now: ${live.map((l) => `${esc(lc(l.title))}, ${onIn(areaBy(l.area))}, at ${aed(l.price)}`).join("; ")}. Our book changes, so ask us what else is coming up.`
+  : NO_LIVE;
+
+// ---- 1-bedrooms to rent now (data.js listings[]; rent context only) --------------
+const liveRent = R.listings.filter((l) => l.cat === "rent" && l.beds === 1).sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity));
+for (const l of liveRent) {
+  if (!Number.isFinite(l.price) || !l.sqft || !areaBy(l.area)) throw new Error(`${TAG}: 1-bedroom rental ${l.slug} has no price, size or known area in data.js`);
+}
+const rentSentence = (l) => [`${esc(lc(l.title))}, ${onIn(areaBy(l.area))}: ${price(l.price)} a year`, sqft(l), hasValue(l.furnishing) ? esc(lc(l.furnishing)) : null].filter(Boolean).join(", ");
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const REG_PCT = 2;            // buyer's registration fee, % of market value
+const PLAN_FEE = 200;         // AED, plan issuance
+const DEED_FEE = 200;         // AED, title deed issuance
+const MORTGAGE_PCT = 0.1;     // mortgage registration, % of the loan
+const GOLDEN_VISA = 2000000;  // AED, ICP total property value
+const ZONE_LIST = "Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District";
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const cfbHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const gvHtml = read("src/golden-visa-property-ras-al-khaimah-main.html");
+const feesPage = read("src/pages/property-registration-fees-ras-al-khaimah.astro");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const htbHtml = read("src/how-to-buy-property-in-ras-al-khaimah-main.html");
+const dtHtml = read("src/downtown-ras-al-khaimah-main.html");
+const offplanHtml = read("src/off-plan-main.html");
+const mantaHtml = read("src/manta-bay-main.html");
+const amiHtml = read("src/al-marjan-island-main.html");
+const hamraHtml = read("src/al-hamra-village-main.html");
+const afsHtml = read("src/apartments-for-sale-ras-al-khaimah-main.html");
+const freeholdPage = read("src/pages/freehold-areas-ras-al-khaimah.astro");
+const CFB = "/can-foreigners-buy-property-in-ras-al-khaimah";
+const GV = "/golden-visa-property-ras-al-khaimah";
+const FEES = "/property-registration-fees-ras-al-khaimah";
+
+// Ownership (/can-foreigners-buy..., /freehold-areas..., /downtown..., the area guides).
+for (const s of [
+  `Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}.`,
+  "UAE and GCC nationals can buy anywhere in the Emirate.",
+  "Other foreign nationals, whether UAE residents or overseas: in the designated freehold areas",
+  "Freehold: full ownership in your own name, recorded on a title deed",
+  "Freehold is limited to designated projects such as Julphar Towers and RAK Central",
+  "Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area.",
+  "outside the freehold areas, ask in writing what ownership is on offer.",
+  "Article 13 makes the exception: foreigners may own in the areas the Ruler designates, which are the freehold areas above.",
+  LAW_URL,
+  `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`,
+  `${aed(PLAN_FEE + DEED_FEE)} for the plan and title deed`,
+  "checked on 14 November 2026; legal basis from Law No. 11 of 2021 on the Land Register, checked on 13 December 2026.",
+  "Al Marjan Island is freehold, so foreign buyers can own off-plan units there outright, the same as ready homes.",
+  `Our current book carries ${word(nAll)} off-plan launches on Al Marjan Island`,
+]) need(cfbHtml, s, CFB);
+need(freeholdPage, `const ZONE_LIST = listPhrase(ZONES.map((z) => z.listed ?? z.name));`, "/freehold-areas-ras-al-khaimah");
+need(freeholdPage, "Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}.", "/freehold-areas-ras-al-khaimah");
+need(dtHtml, "Downtown RAK is not freehold as a whole.", "/downtown-ras-al-khaimah");
+need(dtHtml, 'id="freehold"', "/downtown-ras-al-khaimah");
+for (const slug of ["al-marjan-island", "al-hamra-village", "mina-al-arab"]) {
+  if (!areaBy(slug)) throw new Error(`${TAG}: area ${slug} missing from data.js`);
+  need(read(`src/${slug}-main.html`), "Designated freehold area: foreign buyers can own property outright", AREA_PAGES[slug]);
+}
+// Registration fees (/property-registration-fees..., which itself checks /buy-sell-lease).
+for (const s of [`const REG_PCT = ${REG_PCT};`, `const PLAN_FEE = ${PLAN_FEE};`, `const DEED_FEE = ${DEED_FEE};`, `const MORT_PCT = ${MORTGAGE_PCT};`, "const reg = (v) => (v * REG_PCT) / 100;", "const ISSUANCE = PLAN_FEE + DEED_FEE;"]) need(feesPage, s, FEES);
+for (const s of [
+  `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`,
+  `<tr><td>Plan issuance</td><td>AED ${PLAN_FEE}</td><td></td></tr>`,
+  `<tr><td>Title deed issuance</td><td>AED ${DEED_FEE}</td><td></td></tr>`,
+  `If you use a mortgage, its registration costs ${MORTGAGE_PCT}% of the loan.`,
+  "For an off-plan unit you sign the developer&rsquo;s SPA and pay against its schedule.",
+]) need(bslHtml, s, "/buy-sell-lease");
+need(htbHtml, "In freehold areas the developer issues a no-objection certificate before the transfer.", "/how-to-buy-property-in-ras-al-khaimah");
+need(htbHtml, "Complete the transfer at RAK Municipality", "/how-to-buy-property-in-ras-al-khaimah");
+// Golden Visa (/golden-visa-property-ras-al-khaimah).
+need(gvHtml, `property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}. The rule is the same in every emirate, so property in Ras Al Khaimah counts.`, GV);
+need(gvHtml, `ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties or off-plan units, so it is the total value that has to reach ${aed(GOLDEN_VISA)}.`, GV);
+need(gvHtml, "Off-plan units must be bought from an approved local real estate company", GV);
+need(bslHtml, "RFR does not issue visas or give immigration advice.", "/buy-sell-lease");
+// Off-plan, price and rent copy (/off-plan, /manta-bay, /al-marjan-island, /al-hamra-village, /apartments-for-sale...).
+need(offplanHtml, "Starting prices are the lowest entry point; floor, view and the payment plan chosen all move the final figure.", "/off-plan");
+need(offplanHtml, "If you let it out, we can manage it for you", "/off-plan");
+need(offplanHtml, 'id="off-plan-projects-list"', "/off-plan");
+need(mantaHtml, "Handover dates can slip, so ask what happens if the date moves before you sign.", "/manta-bay");
+need(mantaHtml, "Ask for the SPA payment schedule in writing, work out how much you pay before handover", "/manta-bay");
+need(mantaHtml, "nobody can promise a return", "/manta-bay");
+need(mantaHtml, "rents achieved in completed buildings nearby rather than a projected yield", "/manta-bay");
+need(amiHtml, `one- and two-bedroom branded homes run about ${nd(brandedRange)}`, "/al-marjan-island");
+need(amiHtml, nd(esc(marjan.area.buy)), "/al-marjan-island");
+const hamra = entries.find((e) => e.area.slug === "al-hamra-village");
+if (hamra?.oneBedRent) need(hamraHtml, `One-bedrooms rent for about AED ${nd(hamra.oneBedRent.match(ONE_BED_RENT_RE)[1])} a year`, "/al-hamra-village");
+need(afsHtml, "Plenty of what we sell never gets listed.", "/apartments-for-sale-ras-al-khaimah");
+
+// ---- Rendered copy --------------------------------------------------------------
+const allOnIsland = `Our current book carries ${word(nAll)} off-plan launches, all on Al Marjan Island`;
+const brandedPhrase = `about ${nd(brandedRange)}`;   // "about AED 1.7–3.5M"
+
+const SHORT_ANSWER = `${nLive
+  ? `1-bedroom apartments for sale in Ras Al Khaimah start from ${price(live[0].price)} in RFR&rsquo;s current book, for the ${esc(lc(live[0].title))} (${sqft(live[0])}${live[0].handover ? `, handover ${esc(live[0].handover)}` : ""})${nLive > 1 ? `; we list ${word(nLive)}` : ""}.`
+  : `RFR lists no 1-bedroom apartment for sale in Ras Al Khaimah at the moment; ask us what is coming up.`} ${cap(countPhrase)}, all on <a href="${AREA_PAGES[marjan.area.slug]}">${esc(marjan.area.name)}</a>, ${offerVerb} 1-bedroom residences, at starting prices of ${fromRange}. Our island benchmark for 1&ndash;2 bed branded homes is ${brandedPhrase}.`;
+const DESCRIPTION = `1-bedroom apartments for sale in Ras Al Khaimah${nLive ? ` from ${aed(live[0].price)}` : ""}: ${nOne} off-plan ${launchWord(nOne)} with 1-beds, RFR's live listings, rents, yields, fees.`;
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+
+const FEES_SHORT = `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`;
+const buyerFees = (v) => (v * REG_PCT) / 100 + PLAN_FEE + DEED_FEE;
+const feeExample = nLive ? ` Taking the asking price of ${aed(live[0].price)} for the ${esc(lc(live[0].title))} as its market value and no mortgage, that is ${aed((live[0].price * REG_PCT) / 100)} + ${aed(PLAN_FEE + DEED_FEE)} = ${aed(buyerFees(live[0].price))}.` : "";
+const FEES_TEXT = `The buyer pays RAK Municipality a registration fee of ${REG_PCT}% of the property&rsquo;s market value, plus ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed: ${REG_PCT}% + ${aed(PLAN_FEE + DEED_FEE)} in all. If you use a mortgage, its registration costs ${MORTGAGE_PCT}% of the loan.${feeExample} Agency commission and developer charges are separate.`;
+
+const liveBelow = live.filter((l) => l.price < GOLDEN_VISA);
+const projBelow = oneBedProjects.filter((p) => p.from < GOLDEN_VISA);
+const projAtOrAbove = oneBedProjects.filter((p) => p.from >= GOLDEN_VISA);
+const gvLive = !nLive ? "" : liveBelow.length === nLive
+  ? ` The ${nLive === 1 ? `${esc(lc(live[0].title))} we list, at ${aed(live[0].price)}, is` : `${word(nLive)} 1-bedroom apartments we list, at ${listPhrase(live.map((l) => aed(l.price)))}, are each`} below it.`
+  : ` Of the ${word(nLive)} 1-bedroom apartments we list, ${word(liveBelow.length)} ${liveBelow.length === 1 ? "is" : "are"} priced below it.`;
+const gvProjects = `Of the ${word(nOne)} ${launchWord(nOne)} with 1-bedroom residences, ${word(projBelow.length)} ${projBelow.length === 1 ? "has" : "have"} a starting price below that figure${projBelow.length ? ` (${listPhrase(projBelow.map((p) => esc(p.name)))})` : ""} and ${word(projAtOrAbove.length)} ${projAtOrAbove.length === 1 ? "starts" : "start"} at or above it${projAtOrAbove.length ? ` (${listPhrase(projAtOrAbove.map((p) => esc(p.name)))})` : ""}. A starting price is not the price of a particular unit, so check the unit you are buying against the threshold.`;
+const GV_SHORT = `${aed(GOLDEN_VISA)} in total property value; a single apartment below ${aed(GOLDEN_VISA)} does not meet it by itself`;
+const GV_CORE = `ICP asks for property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}; the rule is the same in every emirate, so property in Ras Al Khaimah counts. A single 1-bedroom apartment priced below ${aed(GOLDEN_VISA)} does not by itself meet that threshold.${gvLive} ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties or off-plan units, so it is the total value that has to reach ${aed(GOLDEN_VISA)}.`;
+const GV_TEXT = `${GV_CORE} ${gvProjects} Off-plan units must be bought from an approved local real estate company.`;
+
+const OWNERSHIP_CORE = `Foreign nationals, whether UAE residents or overseas, can own a 1-bedroom apartment outright in Ras Al Khaimah&rsquo;s designated freehold areas: full ownership in your own name, recorded on a title deed. Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}. In Downtown RAK, freehold is limited to designated projects such as Julphar Towers and RAK Central. UAE and GCC nationals can buy anywhere in the Emirate.`;
+const OWNERSHIP_TEXT = `${OWNERSHIP_CORE} The legal basis is Ras Al Khaimah <a href="${LAW_URL}" target="_blank" rel="noopener">Law No. 11 of 2021 on the Land Register</a>: Article 13 lets foreigners own in the areas the Ruler designates. Al Marjan Island, where every off-plan launch in our book is being built, is freehold, so foreign buyers can own off-plan units outright, the same as ready homes.`;
+
+const NO_ONE_BED_BUY = "RFR publishes no 1-bedroom-only purchase benchmark for any area";
+const glance = [
+  [`1-bedroom apartment${nLive === 1 ? "" : "s"} we list for sale now`, nLive ? live.map((l) => liveSentence(l)).join("; ") : "None at the moment; ask us what is coming up"],
+  ["Off-plan launches offering 1-bedroom residences", `${cap(word(nOne))}${allOffer ? ` (every launch in our book)` : ` of ${word(nAll)}`}: ${projectLinks(oneBedProjects)}`],
+  ["Their starting prices", `${fromRange} (each launch&rsquo;s lowest entry point)`],
+  ["Handover", handoverRange],
+  ["Payment plans", cap(planRange)],
+  ["Published buy benchmark naming 1-bedrooms", `${areaLink(marjan.area)}: ${nd(esc(marjan.oneBedBuy))}. ${NO_ONE_BED_BUY}`],
+  [generalNames, `General apartment benchmarks, not a 1-bedroom-only price: ${generalLines}`],
+  ["Published 1-bedroom rent benchmarks", rentLines],
+  ["Indicative gross yields (area-wide)", yieldLines],
+  ["Ownership for foreign buyers", "Freehold in the designated freehold areas: full ownership in your own name, recorded on a title deed"],
+  ["Government fees (buyer)", FEES_SHORT],
+  ["Golden Visa threshold", GV_SHORT],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+const PRICES_LEDE = `${NO_ONE_BED_BUY}. What we do publish: the 1-bedroom apartments we list, the starting price of each off-plan launch that offers them, a 1&ndash;2 bed branded range for ${esc(marjan.area.name)} and general apartment benchmarks for ${generalNames}.`;
+const studiosNote = withStudios.length
+  ? ` ${cap(word(withStudios.length))} of them also ${withStudios.length === 1 ? "lists" : "list"} studios (${listPhrase(withStudios.map((p) => esc(p.name)))}), compared on <a href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.`
+  : "";
+const priceCards = [
+  ["al-marjan-island-one-bedrooms", `1-bedroom apartments for sale on ${esc(marjan.area.name)}`, `Our published benchmark for ${areaLink(marjan.area)} is: ${nd(esc(marjan.area.buy))}. One- and two-bedroom branded homes there run ${brandedPhrase}; that range covers both sizes and is not a 1-bedroom-only price. Every off-plan launch in our book is on the island${liveIsland.length ? `, and so ${liveIsland.length === 1 ? `is ${nLive === 1 ? "the" : "one"} 1-bedroom apartment` : `are ${liveIsland.length === nLive ? (nLive === 2 ? "both" : `all ${word(nLive)}`) : word(liveIsland.length)} 1-bedroom apartments`} we list for sale now` : ""}.`],
+  ["off-plan-one-bedroom-prices", "Off-plan launches with 1-bedroom residences", `${cap(countPhrase)} ${nOne === 1 ? "lists" : "list"} one-bedroom residences in ${nOne === 1 ? "its" : "their"} unit mix. By starting price: ${oneBedProjects.map((p) => `${projectLink(p)} from ${price(p.from)} (${esc(p.dev)}, ${planOf(p)} plan, handover ${esc(p.handover)})`).join("; ")}. A starting price is the launch&rsquo;s lowest entry point, not a 1-bedroom-only price. <a href="#off-plan-one-bedrooms">Compare them side by side</a>.`],
+  ["one-bedrooms-listed-now", `The 1-bedroom apartment${nLive === 1 ? "" : "s"} we list now`, nLive ? `${live.map((l) => liveSentence(l)).join("; ")}. <a href="#one-bedrooms-for-sale-now">See the listing${nLive === 1 ? "" : "s"}</a>.` : NO_LIVE],
+  ["other-areas", generalNames, `For ${generalNames}, RFR publishes a general apartment starting benchmark rather than a 1-bedroom-only price line: ${generalLines}. Those figures are not 1-bedroom prices. If you want a 1-bedroom apartment in one of these areas, <a href="#contact">tell us the budget</a> and we send exact figures for any unit.`],
+].map(([id, h, body]) => `        <div class="ans" id="${id}">
+          <h3>${h}</h3>
+          <p>${body}</p>
+        </div>`).join("\n");
+
+const PROJECTS_LEDE = `The ${word(nOne)} off-plan ${launchWord(nOne)} in our book with 1-bedroom residences in the unit mix${allOffer ? ", which is every launch we carry" : ""}, sorted by starting price. Each project name opens its own page.`;
+const PROJECTS_NOTE = `${allOnIsland}; ${allOffer ? `all ${word(nAll)}` : word(nOne)} ${offerVerb} 1-bedroom residences. We publish each launch&rsquo;s starting price and unit mix, not a 1-bedroom-only price for every launch, so ask us and we send exact unit-level pricing. ${earliest.length === 1 ? `${projectLink(earliest[0])} has` : `${listPhrase(earliest.map((p) => projectLink(p)))} have`} the earliest handover of the ${word(nOne)}, ${esc(handoverFirst)}.`;
+const START_TEXT = `A starting price is the launch&rsquo;s lowest entry point, not a 1-bedroom-only price.${fromOneBed.length ? ` ${cap(word(fromOneBed.length))} ${launchWord(fromOneBed.length)} ${fromOneBed.length === 1 ? "has a unit mix that starts" : "have unit mixes that start"} at one bedroom: ${projectLinks(fromOneBed)}.` : ""}${withStudios.length ? ` ${cap(word(withStudios.length))} also ${withStudios.length === 1 ? "lists" : "list"} studios, so the smallest unit there is a studio: ${projectLinks(withStudios)}. Those ${withStudios.length === 1 ? "is" : "are"} compared on <a href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.` : ""}${otherProjects.length ? ` The other ${word(otherProjects.length)} ${otherProjects.length === 1 ? "launch does" : "launches do"} not list 1-bedroom residences in ${otherProjects.length === 1 ? "its" : "their"} unit mix.` : ""} Ask us for unit-level 1-bedroom pricing on any of them.`;
+const [ex1, ex2] = plans[0].split("/");
+const PLAN_TEXT = `A ${plans[0]} plan means ${ex1}% of the price is paid during construction and ${ex2}% on or after handover. Plans on the ${word(nOne)} ${launchWord(nOne)} with 1-bedroom residences run ${planRange}. Ask for the SPA payment schedule in writing and work out how much you pay before handover.`;
+
+const AREAS_LEDE = `The ${word(R.areas.length)} areas of Ras Al Khaimah we cover, with the buy, rent and gross yield benchmarks we publish for each. ${NO_ONE_BED_BUY}; ${listPhrase(rentAreas.map((e) => esc(e.area.name)))} ${rentAreas.length === 1 ? "has" : "have"} a 1-bedroom rent line.`;
+const areaRows = entries.map((e) => {
+  const a = e.area;
+  return `              <tr><th scope="row">${areaLink(a)}</th><td>${nd(esc(a.buy))}</td><td>${e.oneBedBuy ? `1&ndash;2 bed branded range: ${nd(esc(e.oneBedBuy))}` : "No: general apartment benchmark"}</td><td>${nd(esc(a.rent))}</td><td>${e.oneBedRent ? `Yes: ${nd(esc(e.oneBedRent))}` : "No"}</td><td>${nd(esc(yieldOf(a)))}</td><td><a href="${AREA_PAGES[a.slug]}">${AREA_GUIDES[a.slug]}</a></td></tr>`;
+}).join("\n");
+const AREAS_NOTE = `RFR publishes no 1-bedroom-only yield benchmark. The yields above are area-wide, gross and indicative: they are not figures for a 1-bedroom apartment, and not a forecast.`;
+const RENT_TEXT = `Our published 1-bedroom rent benchmarks: ${rentLines}.${noRentAreas.length ? ` For ${listPhrase(noRentAreas.map((e) => esc(e.area.name)))} we publish rent lines for other sizes, not a 1-bedroom line.` : ""}${liveRent.length ? ` The ${liveRent.length === 1 ? "1-bedroom apartment" : `${word(liveRent.length)} 1-bedroom apartments`} we list to rent now: ${liveRent.map(rentSentence).join("; ")}.` : ""} Rents are quoted per year and are indicative.`;
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const cheapestProject = oneBedProjects[0];
+const faq = [
+  ["How much is a 1-bedroom apartment in Ras Al Khaimah?", `${nLive ? `The ${nLive === 1 ? `1-bedroom apartment we list for sale now is ${aed(live[0].price)} (${esc(lc(live[0].title))})` : `1-bedroom apartments we list for sale now run from ${aed(live[0].price)} (${esc(lc(live[0].title))}) to ${aed(live[nLive - 1].price)} (${esc(lc(live[nLive - 1].title))})`}. ` : ""}The ${word(nOne)} off-plan ${launchWord(nOne)} with 1-bedroom residences in our book have starting prices of ${fromRangePlain}, and our benchmark for 1&ndash;2 bed branded homes on Al Marjan Island is ${brandedPhrase}. ${NO_ONE_BED_BUY}; for ${generalNames} we publish general apartment benchmarks. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
+  ["Are there 1-bedroom apartments for sale on Al Marjan Island?", `Yes. ${cap(countPhrase)}, all on <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>, ${offerVerb} 1-bedroom residences: ${projectLinks(oneBedProjects, "ulink")}. ${liveIsland.length ? `The 1-bedroom apartment${liveIsland.length === 1 ? "" : "s"} we list for sale there now: ${liveIsland.map((l) => `${esc(lc(l.title))}, ${liveFacts(l, false)}, at ${aed(l.price)}`).join("; ")}.` : "We list no 1-bedroom apartment for sale there at the moment; ask us what is coming up."}`],
+  ["Which off-plan projects in Ras Al Khaimah offer 1-bedroom apartments?", `${cap(countPhrase)}, all on Al Marjan Island, ${offerVerb} 1-bedroom residences. By starting price: ${oneBedProjects.map((p) => `${esc(p.name)} by ${esc(p.dev)}, from ${aed(p.from)}, ${planOf(p)} payment plan, handover ${esc(p.handover)}`).join("; ")}. Starting prices are the lowest entry point; floor, view and the payment plan chosen all move the final figure. Every launch: <a class="ulink" href="/off-plan">off-plan projects in Ras Al Khaimah</a>.`],
+  ["What is the cheapest 1-bedroom apartment for sale in Ras Al Khaimah?", `${nLive ? `The lowest-priced 1-bedroom apartment we list for sale now is the ${esc(lc(live[0].title))} at ${aed(live[0].price)}. ` : ""}Of the launches with 1-bedroom residences in our book, <a class="ulink" href="${PROJECT_PAGES[cheapestProject.slug]}">${esc(cheapestProject.name)}</a> has the lowest starting price, ${aed(cheapestProject.from)}. Apartments start lower elsewhere (${generalAreas.map((e) => `${esc(e.area.name)}: ${nd(esc(lc(e.first)))}`).join("; ")}), but those are general apartment benchmarks, not 1-bedroom prices. Area by area: the <a class="ulink" href="/cheapest-area-to-buy-property-in-ras-al-khaimah">cheapest area to buy property in Ras Al Khaimah</a>.`],
+  ["Can foreigners buy a 1-bedroom apartment in Ras Al Khaimah?", `Yes. ${OWNERSHIP_CORE} Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area. Full guide: <a class="ulink" href="${CFB}">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Does buying a 1-bedroom apartment in Ras Al Khaimah qualify for a Golden Visa?", `Not by itself if it is priced below the threshold. ${GV_CORE} RFR does not issue visas or give immigration advice. The published rules: <a class="ulink" href="${GV}">Golden Visa through property in Ras Al Khaimah</a>.`],
+  ["What fees do I pay when I buy a 1-bedroom apartment in Ras Al Khaimah?", `${FEES_TEXT} Full details: <a class="ulink" href="${FEES}">property registration fees in Ras Al Khaimah</a>.`],
+  ["What rent and rental yield can a 1-bedroom apartment in Ras Al Khaimah earn?", `Our published 1-bedroom rent benchmarks are ${rentLines}. RFR publishes no 1-bedroom-only yield; our indicative gross yields are area-wide: ${yieldLines}. They are gross, before costs, and not a forecast; nobody can promise a return. How yields are worked out: <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yield in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, handover, payment plan,
+// size, project or listing: every such fact is rendered here from data.js.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\bQ[1-4]\s+20\d\d|\b\d{2}\s*\/\s*\d{2}\b|\d\s*sq\s*ft|\d\s*(K|M)\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, handover, plan, size or price in the partial; render it from data.js`);
+for (const name of [...R.projects.map((p) => p.name), ...R.projects.map((p) => p.dev), ...R.listings.map((l) => l.title)])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js`);
+
+const shortWords = toText(SHORT_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 70) throw new Error(`${TAG}: short answer is ${shortWords} words; keep it 40-70`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:PRICES_LEDE-->", PRICES_LEDE)
+  .replace("<!--RFR:PRICE_CARDS-->", priceCards)
+  .replace("<!--RFR:PROJECTS_LEDE-->", PROJECTS_LEDE)
+  .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:PROJECTS_NOTE-->", PROJECTS_NOTE)
+  .replace("<!--RFR:START_TEXT-->", START_TEXT)
+  .replace("<!--RFR:PLAN_TEXT-->", PLAN_TEXT)
+  .replace("<!--RFR:LIVE_LEDE-->", LIVE_LEDE)
+  .replace("<!--RFR:LISTING_CARDS-->", listingCards)
+  .replace("<!--RFR:AREAS_LEDE-->", AREAS_LEDE)
+  .replace("<!--RFR:AREA_ROWS-->", areaRows)
+  .replace("<!--RFR:AREAS_NOTE-->", AREAS_NOTE)
+  .replace("<!--RFR:RENT_TEXT-->", RENT_TEXT)
+  .replace("<!--RFR:OWNERSHIP_TEXT-->", OWNERSHIP_TEXT)
+  .replace("<!--RFR:FEES_TEXT-->", FEES_TEXT)
+  .replace("<!--RFR:GV_TEXT-->", GV_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const p of oneBedProjects) {
+  if (!mainHtml.includes(`<th scope="row">${projectLink(p)}</th><td>${esc(p.dev)}</td><td>From ${price(p.from)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td>`)) throw new Error(`${TAG}: ${p.slug} missing from the comparison table`);
+}
+for (const p of otherProjects) if (pageText.includes(p.name)) throw new Error(`${TAG}: ${p.name} has no 1-bedroom residences in data.js but is named on the page`);
+for (const l of live) {
+  if (!mainHtml.includes(`data-slug="${l.slug}"`) || !mainHtml.includes(`<p class="lprice">${price(l.price)}</p>`)) throw new Error(`${TAG}: 1-bedroom listing ${l.slug} has no card`);
+}
+for (const l of R.listings) if (!live.includes(l) && mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: ${l.slug} is not a 1-bedroom for sale but has a card`);
+for (const e of entries) for (const s of [e.area.buy, e.area.rent, yieldOf(e.area)]) if (!pageText.includes(s)) throw new Error(`${TAG}: benchmark "${s}" for ${e.area.slug} missing from the page`);
+// Every full AED amount on the page is a data.js project or listing price (sale or 1-bedroom rent), a published fee or the Golden Visa threshold.
+const allowed = new Set([...oneBedProjects.map((p) => p.from), ...live.map((l) => l.price), ...liveRent.map((l) => l.price), PLAN_FEE, DEED_FEE, PLAN_FEE + DEED_FEE, GOLDEN_VISA, ...live.slice(0, 1).flatMap((l) => [(l.price * REG_PCT) / 100, buyerFees(l.price)])]);
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js or published figure`);
+}
+// Every abbreviated amount ("AED 920K", "AED 1.7–3.5M", "AED 65–90K") comes from an areas[] string.
+const areaStrings = R.areas.flatMap((a) => [a.buy, a.rent]).join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark`);
+if (!pageText.includes(`does not by itself meet that threshold`)) throw new Error(`${TAG}: Golden Visa caveat missing`);
+if (!pageText.includes(NO_ONE_BED_BUY)) throw new Error(`${TAG}: the "no 1-bedroom-only benchmark" statement is missing`);
+for (const href of [...Object.values(AREA_PAGES), ...oneBedProjects.map((p) => PROJECT_PAGES[p.slug]), "/apartments-for-sale-ras-al-khaimah", STUDIOS_PATH, "/apartments-for-rent-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/rental-yield-ras-al-khaimah", "/freehold-areas-ras-al-khaimah", GV, FEES, CFB, "/off-plan", "/cheapest-area-to-buy-property-in-ras-al-khaimah", "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for Sale in Ras Al Khaimah","item":`${SITE}/apartments-for-sale-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"1-Bedroom Apartments for Sale in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"1-bedroom apartments for sale in Ras Al Khaimah: the 1-bedroom apartments RFR lists for sale, the off-plan launches that offer 1-bedroom residences compared by starting price, handover and payment plan, community price, rent and gross yield benchmarks, and the ownership rules, buyer's registration fees and Golden Visa threshold.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"1-bedroom apartments for sale in Ras Al Khaimah, UAE","citation":{"@type":"Legislation","name":"Ras Al Khaimah Law No. 11 of 2021 on the Land Register","url":LAW_URL}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="1-bedroom-apartments-for-sale-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

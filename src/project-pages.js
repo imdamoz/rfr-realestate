@@ -64,6 +64,21 @@ export const STUDIOS_LINKED = "2026-12-22"; // the day the project pages with st
 export const hasStudios = (p) => /studio/i.test(p.mix);
 export const STUDIO_PROJECTS = R.projects.filter(hasStudios);
 
+// 1-bedroom apartments: the projects whose data.js unit mix covers one
+// bedroom ("1–4 bed, penthouses", "Studios–3 bed") are compared on the
+// 1-bedroom buying guide. bedRange() reads the first segment of the mix and
+// returns null if it is not a bedroom range it recognises.
+export const ONE_BED_PATH = "/1-bedroom-apartments-for-sale-ras-al-khaimah";
+export const bedRange = (p) => {
+  const m = String(p.mix).split(",")[0].trim().match(/^(Studios|\d+)–(\d+) bed$/);
+  return m ? { min: m[1] === "Studios" ? 0 : Number(m[1]), max: Number(m[2]) } : null;
+};
+export const hasOneBed = (p) => {
+  const r = bedRange(p);
+  return !!r && r.min <= 1 && r.max >= 1;
+};
+export const ONE_BED_PROJECTS = R.projects.filter(hasOneBed);
+
 const AREA ="Al Marjan Island";
 const P = R.projects;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
