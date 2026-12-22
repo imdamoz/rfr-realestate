@@ -1,0 +1,225 @@
+---
+// "Freehold areas in Ras Al Khaimah" area & buyer guide (published 22 Dec 2026), targeting
+// "freehold areas in Ras Al Khaimah", "Ras Al Khaimah freehold zones", "where can
+// foreigners buy freehold property in Ras Al Khaimah" and "freehold property Ras Al Khaimah".
+// Copy lives in ../freehold-areas-ras-al-khaimah-main.html and only restates what the site
+// already publishes: the designated freehold areas listed by Ras Al Khaimah Municipality,
+// Law No. 11 of 2021 on the Land Register, who can buy where, the buyer's registration
+// fees and the Golden Visa threshold (/can-foreigners-buy-property-in-ras-al-khaimah,
+// /golden-visa-property-ras-al-khaimah, /downtown-ras-al-khaimah and the area guides).
+// Price, rent and yield benchmarks are rendered from data.js (areas[], projects[]) at build
+// time, never hand-typed in the partial. RFR publishes no separate benchmark for RAK
+// Central, Julphar Towers, Al Maareedh or Beach District, so the page says so and gives
+// none. The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../freehold-areas-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/freehold-areas-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Freehold Areas in Ras Al Khaimah: Where Foreigners Can Buy | RFR";
+const H1 = "Freehold areas in Ras Al Khaimah: where foreigners can buy";
+const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
+const PUBLISHED = "2026-12-22";
+const MODIFIED = "2026-12-22";
+const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
+if (TITLE.length > 65) throw new Error(`freehold-areas: title is ${TITLE.length} chars`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+
+// ---- The designated freehold areas, in the order RAK Municipality lists them ---
+// `data` = the data.js area the benchmarks are read from (only where the whole
+// area is freehold). `what` restates a description already published on the site.
+const ZONES = [
+  { id: "al-hamra-village", name: "Al Hamra Village", data: "al-hamra-village", href: "/al-hamra-village", guide: "Al Hamra Village guide", what: "The Emirate&rsquo;s original master community: golf course, marina and yacht club, a mall and the deepest rental market in RAK" },
+  { id: "mina-al-arab", name: "Mina Al Arab", data: "mina-al-arab", href: "/mina-al-arab", guide: "Mina Al Arab guide", what: "A low-rise waterfront community of villas, townhouses and lagoon-front apartments" },
+  { id: "al-marjan-island", name: "Al Marjan Island", data: "al-marjan-island", href: "/al-marjan-island", guide: "Al Marjan Island guide", what: "Four man-made, coral-shaped islands off the Al Hamra coast", offplan: true },
+  { id: "rak-central", name: "RAK Central", href: "/downtown-ras-al-khaimah", guide: "Downtown RAK guide", what: "A designated freehold project in Downtown RAK", downtown: true },
+  { id: "julphar-towers", name: "Julphar Towers", href: "/downtown-ras-al-khaimah", guide: "Downtown RAK guide", what: "A designated freehold project in Downtown RAK", downtown: true },
+  { id: "al-maareedh", name: "Al Maareedh", listed: "Al Maareedh (plots)", what: "Plots" },
+  { id: "beach-district", name: "Beach District", listed: "the upcoming Beach District", what: "Upcoming" },
+];
+const ZONE_LIST = listPhrase(ZONES.map((z) => z.listed ?? z.name));
+const withData = ZONES.filter((z) => z.data);
+const downtownZones = ZONES.filter((z) => z.downtown);
+const noGuide = ZONES.filter((z) => !z.data && !z.downtown);
+for (const z of withData) if (!areaBy(z.data)) throw new Error(`freehold-areas: area ${z.data} missing from data.js`);
+const downtown = areaBy("downtown-rak");
+if (!downtown) throw new Error("freehold-areas: downtown-rak missing from data.js");
+for (const a of [...withData.map((z) => areaBy(z.data)), downtown]) {
+  if (!/AED/.test(a.buy) || !/AED/.test(a.rent) || !/^[\d.]+–[\d.]+% gross \(indicative\)$/.test(a.yield)) throw new Error(`freehold-areas: unrecognised benchmark for ${a.slug} in data.js`);
+}
+// Every data.js area is either a freehold area in full or Downtown RAK; a new area needs a decision here.
+for (const a of R.areas) if (a.slug !== "downtown-rak" && !withData.some((z) => z.data === a.slug)) throw new Error(`freehold-areas: data.js area ${a.slug} is not classified; update ZONES`);
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const REG_PCT = 2;            // buyer's registration fee, % of market value
+const PLAN_FEE = 200;         // AED, plan issuance
+const DEED_FEE = 200;         // AED, title deed issuance
+const MORTGAGE_PCT = 0.1;     // mortgage registration, % of the loan
+const GOLDEN_VISA = 2000000;  // AED, ICP total property value
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const cfbHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const cfbPage = read("src/pages/can-foreigners-buy-property-in-ras-al-khaimah.astro");
+const gvHtml = read("src/golden-visa-property-ras-al-khaimah-main.html");
+const dtHtml = read("src/downtown-ras-al-khaimah-main.html");
+const htbHtml = read("src/how-to-buy-property-in-ras-al-khaimah-main.html");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`freehold-areas: ${where} no longer publishes "${s}"`);
+};
+const CFB = "/can-foreigners-buy-property-in-ras-al-khaimah";
+for (const s of [
+  `Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}.`,
+  "UAE and GCC nationals can buy anywhere in the Emirate.",
+  "Other foreign nationals, whether UAE residents or overseas: in the designated freehold areas",
+  "Freehold: full ownership in your own name, recorded on a title deed",
+  "Freehold is limited to designated projects such as Julphar Towers and RAK Central",
+  "Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area.",
+  "outside the freehold areas, ask in writing what ownership is on offer.",
+  "Foreign nationals can buy freehold whether they are UAE residents or live overseas.",
+  "a power of attorney can be used if someone acts for you at the transfer",
+  "Article 12 says that people who are not UAE or GCC nationals, whether individuals or companies, may not own property in the Emirate other than by inheritance, and treats a lease of more than 50 years as ownership.",
+  "Article 13 makes the exception: foreigners may own in the areas the Ruler designates, which are the freehold areas above.",
+  "A company counts as foreign if UAE or GCC nationals hold less than 51% of its capital.",
+  "The same law lets off-plan units recorded on the initial (off-plan) register be sold or mortgaged before handover.",
+  LAW_URL,
+  `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`,
+  `${aed(PLAN_FEE + DEED_FEE)} for the plan and title deed`,
+  "There is no income tax or capital gains tax on property in the UAE.",
+  `Property worth AED ${GOLDEN_VISA / 1e6}M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply.`,
+  "checked on 14 November 2026; legal basis from Law No. 11 of 2021 on the Land Register, checked on 13 December 2026.",
+  "Al Marjan Island is freehold, so foreign buyers can own off-plan units there outright, the same as ready homes.",
+  `Our current book carries ${word(R.projects.length)} off-plan launches on Al Marjan Island`,
+  ...ZONES.filter((z) => z.data || z.downtown).map((z) => `<tr><td>${z.name}</td><td>${z.what}`),
+  ...noGuide.map((z) => `<tr><td>${z.name}</td><td>${z.what}</td>`),
+]) need(cfbHtml, s, CFB);
+need(cfbPage, "Company documents are needed at the transfer; ask us or the Lands &amp; Properties Sector which ones before you sign.", CFB);
+need(gvHtml, `property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}. The rule is the same in every emirate, so property in Ras Al Khaimah counts.`, "/golden-visa-property-ras-al-khaimah");
+need(gvHtml, "ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties or off-plan units", "/golden-visa-property-ras-al-khaimah");
+need(dtHtml, "Downtown RAK is not freehold as a whole.", "/downtown-ras-al-khaimah");
+need(dtHtml, 'id="freehold"', "/downtown-ras-al-khaimah");
+need(htbHtml, "In freehold areas the developer issues a no-objection certificate before the transfer.", "/how-to-buy-property-in-ras-al-khaimah");
+need(htbHtml, "Complete the transfer at RAK Municipality", "/how-to-buy-property-in-ras-al-khaimah");
+// Each area guide must still call its area a designated freehold area.
+for (const z of withData) {
+  const own = z.offplan
+    ? "Designated freehold area: foreign buyers can own property outright, including off-plan units"
+    : "Designated freehold area: foreign buyers can own property outright";
+  need(read(`src/${z.data}-main.html`), own, z.href);
+  z.own = own;
+}
+
+// ---- Benchmarks from data.js --------------------------------------------------
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const NO_BENCH = "No separate benchmark published by RFR";
+const zoneRows = ZONES.map((z) => {
+  const head = `<th scope="row">${z.href && z.data ? `<a href="${z.href}">${z.name}</a>` : z.name}</th><td>${z.what}</td>`;
+  const guide = `<td>${z.href ? `<a href="${z.href}">${z.guide}</a>` : ""}</td>`;
+  if (!z.data) return `              <tr>${head}<td colspan="3">${NO_BENCH}</td>${guide}</tr>`;
+  const a = areaBy(z.data);
+  return `              <tr>${head}<td>${nd(esc(a.buy))}</td><td>${nd(esc(a.rent))}</td><td>${nd(esc(yieldOf(a)))}</td>${guide}</tr>`;
+}).join("\n");
+const downtownFigures = `to buy, ${nd(esc(downtown.buy))}; to rent, ${nd(esc(downtown.rent))}; gross yield, ${nd(esc(downtown.yield))}`;
+const TABLE_NOTE = `RFR publishes price, rent and yield benchmarks for ${word(withData.length)} of the ${word(ZONES.length)}: ${listPhrase(withData.map((z) => z.name))}. We publish no separate benchmark for ${downtownZones.map((z) => z.name).join(" or ")}: both are in Downtown RAK, where our area-wide figures are ${downtownFigures}, and those describe the area, not the two projects. We publish no benchmark for ${noGuide.map((z) => z.listed).join(" or ")}.`;
+const DOWNTOWN_NOTE = `For Downtown RAK as an area, our indicative figures are: ${downtownFigures}. They describe the area, not these two projects.`;
+const buySummary = withData.map((z) => `${z.name}: ${nd(esc(areaBy(z.data).buy))}`).join("; ");
+
+// Off-plan launches (all on Al Marjan Island, as /can-foreigners-buy... publishes).
+const froms = R.projects.map((p) => p.from);
+if (!froms.length || froms.some((n) => !Number.isFinite(n))) throw new Error("freehold-areas: project without an entry price in data.js");
+const overGv = R.projects.filter((p) => p.from >= GOLDEN_VISA).length;
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const offplanNote = `Our current book carries ${word(R.projects.length)} <a href="/off-plan#off-plan-projects-list">off-plan launches on the island</a>, with developer entry prices from ${price(Math.min(...froms))} to ${price(Math.max(...froms))}.`;
+
+const zoneCards = withData.map((z) => {
+  const a = areaBy(z.data);
+  return `        <div class="ans ans-wide" id="${z.id}">
+          <h3>${z.name}</h3>
+          <p>${z.what}. ${z.own}. To buy: ${nd(esc(a.buy))}. To rent: ${nd(esc(a.rent))}. Gross yield: ${nd(esc(a.yield))}.${z.offplan ? ` ${offplanNote}` : ""} Full guide: <a href="${z.href}">${z.name}</a>.</p>
+        </div>`;
+}).join("\n");
+
+const zoneLinks = listPhrase(ZONES.map((z) => (z.data ? `<a href="${z.href}">${z.name}</a>` : z.listed ?? z.name)));
+const FEES_SHORT = `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`;
+const FEES_TEXT = `The buyer pays RAK Municipality a registration fee of ${REG_PCT}% of the property&rsquo;s market value, plus ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed: ${REG_PCT}% + ${aed(PLAN_FEE + DEED_FEE)} in all. If you use a mortgage, its registration costs ${MORTGAGE_PCT}% of the loan. Agency commission and developer charges are separate.`;
+const GV_SHORT = `Property worth ${aed(GOLDEN_VISA)} or more in total can qualify, subject to the federal ICP rules at the time you apply`;
+const GV_TEXT = `ICP asks for property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}. The rule is the same in every emirate, so freehold property in Ras Al Khaimah counts, subject to the federal ICP rules at the time you apply. Of the ${word(R.projects.length)} off-plan launches we list on Al Marjan Island, ${word(overGv)} have a developer entry price at or above that figure; for any other home, check the exact price, and note that ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties, so it is the total that counts.`;
+
+const SHORT_ANSWER = `Ras Al Khaimah has ${word(ZONES.length)} designated freehold areas, as listed by Ras Al Khaimah Municipality: ${ZONE_LIST}. Foreign nationals, whether UAE residents or overseas, can own property there outright, in their own name, on a title deed. UAE and GCC nationals can buy anywhere in the Emirate.`;
+const DESCRIPTION = `Freehold areas in Ras Al Khaimah: the ${ZONES.length} designated zones where foreigners can own outright, with prices, yields, ownership rules, fees and Golden Visa.`;
+if (DESCRIPTION.length > 160) throw new Error(`freehold-areas: meta description is ${DESCRIPTION.length} chars`);
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const benchSentence = withData.map((z) => {
+  const a = areaBy(z.data);
+  return `${z.name}: ${nd(esc(a.buy))}, ${nd(esc(a.yield))}`;
+}).join("; ");
+const faq = [
+  ["What are the freehold areas in Ras Al Khaimah?", `Ras Al Khaimah Municipality lists ${word(ZONES.length)} designated freehold areas: ${ZONE_LIST}. In these areas foreign nationals can own property outright, in their own name, on a title deed.`],
+  ["Where can foreigners buy freehold property in Ras Al Khaimah?", `In the designated freehold areas: ${ZONE_LIST}. That applies whether you live in the UAE or overseas. Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area. Full guide: <a class="ulink" href="${CFB}">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["Is Downtown RAK a freehold area?", `Not as a whole. In <a class="ulink" href="/downtown-ras-al-khaimah#freehold">Downtown RAK</a>, freehold is limited to designated projects such as Julphar Towers and RAK Central, both on Ras Al Khaimah Municipality&rsquo;s list of freehold areas. Outside the freehold areas, ask in writing what ownership is on offer.`],
+  ["What law governs freehold ownership in Ras Al Khaimah?", `Ras Al Khaimah Law No. 11 of 2021 on the Land Register. Article 12 bars people who are not UAE or GCC nationals from owning property in the Emirate other than by inheritance, and Article 13 makes the exception for areas designated by the Ruler: the freehold areas. <a class="ulink" href="#legal-basis">More on the legal basis</a>.`],
+  ["Can UAE and GCC nationals buy outside the freehold areas in Ras Al Khaimah?", `Yes. UAE and GCC nationals can buy anywhere in the Emirate. Other foreign nationals can buy in the designated freehold areas. Under Law No. 11 of 2021, a company counts as foreign if UAE or GCC nationals hold less than 51% of its capital, so a foreign company can own only in the designated freehold areas.`],
+  ["How much does freehold property cost in Ras Al Khaimah?", `On our indicative figures, by freehold area: ${benchSentence}. RFR publishes no separate benchmark for ${listPhrase([...downtownZones.map((z) => z.name), ...noGuide.map((z) => z.listed)])}. Ranges are indicative, not a valuation; we send exact figures for any unit. Every figure: <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a>.`],
+  ["Does freehold property in Ras Al Khaimah qualify for a Golden Visa?", `It can. ICP asks for property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}, and the rule is the same in every emirate, so property in Ras Al Khaimah counts, subject to the federal ICP rules at the time you apply. RFR does not issue visas or give immigration advice. Full guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+  ["What fees do I pay to register freehold property in Ras Al Khaimah?", `${FEES_TEXT} Full details: <a class="ulink" href="/property-registration-fees-ras-al-khaimah">property registration fees in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error("freehold-areas: expected 8 FAQs");
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount: every figure is rendered here.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,]/.test(partialText)) throw new Error("freehold-areas: hand-typed amount in the partial; render it from data.js");
+
+const shortWords = toText(SHORT_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 70) throw new Error(`freehold-areas: short answer is ${shortWords} words; keep it 40-70`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
+  .replace("<!--RFR:AREA_COUNT_CAP-->", cap(word(ZONES.length)))
+  .replace("<!--RFR:ZONE_LINKS-->", zoneLinks)
+  .replace("<!--RFR:BUY_SUMMARY-->", buySummary)
+  .replace("<!--RFR:FEES_SHORT-->", FEES_SHORT)
+  .replace("<!--RFR:GV_SHORT-->", GV_SHORT)
+  .replace("<!--RFR:ZONE_ROWS-->", zoneRows)
+  .replace("<!--RFR:TABLE_NOTE-->", TABLE_NOTE)
+  .replace("<!--RFR:ZONE_CARDS-->", zoneCards)
+  .replace("<!--RFR:DOWNTOWN_NOTE-->", DOWNTOWN_NOTE)
+  .replace("<!--RFR:FEES_TEXT-->", FEES_TEXT)
+  .replace("<!--RFR:GV_TEXT-->", GV_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error("freehold-areas: placeholder not replaced");
+if (!toText(mainHtml).includes(H1)) throw new Error("freehold-areas: H1 in the HTML does not match H1");
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error("freehold-areas: expected exactly one H1");
+for (const z of ZONES) if (!toText(zoneRows).includes(z.name)) throw new Error(`freehold-areas: ${z.name} missing from the comparison table`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error("freehold-areas: FAQPage does not match the visible FAQ");
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Areas in Ras Al Khaimah","item":`${SITE}/areas`},{"@type":"ListItem","position":3,"name":"Freehold Areas in Ras Al Khaimah","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"The designated freehold areas in Ras Al Khaimah as listed by Ras Al Khaimah Municipality, compared side by side with RFR's indicative price, rent and yield benchmarks where published; who can buy where under Law No. 11 of 2021 on the Land Register; the buyer's registration fees and the Golden Visa threshold.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":"Freehold areas and foreign ownership of property in Ras Al Khaimah, UAE","citation":{"@type":"Legislation","name":"Ras Al Khaimah Law No. 11 of 2021 on the Land Register","url":LAW_URL}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="freehold-areas-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
