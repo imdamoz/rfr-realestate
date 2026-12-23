@@ -79,6 +79,16 @@ export const hasOneBed = (p) => {
 };
 export const ONE_BED_PROJECTS = R.projects.filter(hasOneBed);
 
+// 2-bedroom apartments: the projects whose data.js unit mix covers two
+// bedrooms ("Studios–2 bed", "1–3 bed, duplexes") are compared on the
+// 2-bedroom buying guide. Same bedRange() reading as the 1-bedroom guide.
+export const TWO_BED_PATH = "/2-bedroom-apartments-for-sale-ras-al-khaimah";
+export const hasTwoBed = (p) => {
+  const r = bedRange(p);
+  return !!r && r.min <= 2 && r.max >= 2;
+};
+export const TWO_BED_PROJECTS = R.projects.filter(hasTwoBed);
+
 const AREA ="Al Marjan Island";
 const P = R.projects;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
