@@ -89,6 +89,18 @@ export const hasTwoBed = (p) => {
 };
 export const TWO_BED_PROJECTS = R.projects.filter(hasTwoBed);
 
+// 3-bedroom apartments: the projects whose data.js unit mix reaches three
+// bedrooms ("Studios–3 bed", "1–4 bed, penthouses") are compared on the
+// 3-bedroom buying guide and link it from their own pages. Same bedRange()
+// reading as the 1- and 2-bedroom guides.
+export const THREE_BED_PATH = "/3-bedroom-apartments-for-sale-ras-al-khaimah";
+export const THREE_BED_LINKED = "2026-12-23"; // the day the project pages with 3-bedroom residences started linking THREE_BED_PATH
+export const hasThreeBed = (p) => {
+  const r = bedRange(p);
+  return !!r && r.min <= 3 && r.max >= 3;
+};
+export const THREE_BED_PROJECTS = R.projects.filter(hasThreeBed);
+
 const AREA ="Al Marjan Island";
 const P = R.projects;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -192,7 +204,12 @@ export function buildProjectPage(slug) {
   const plan = planOf(p);
   const isBranded = Boolean(BRANDED[slug]);
   const offersStudios = hasStudios(p);
-  const MODIFIED = offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED;
+  const offersThreeBed = hasThreeBed(p);
+  const MODIFIED = offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED;
+  const threeBedCount = THREE_BED_PROJECTS.length;
+  const threeBedPara = offersThreeBed
+    ? `          <p>${name} is ${threeBedCount > 1 ? `one of the ${NUM[threeBedCount] || threeBedCount} off-plan launches in our book that offer 3-bedroom residences` : "the one off-plan launch in our book that offers 3-bedroom residences"}. Compare their starting prices, plans and handovers side by side: <a href="${THREE_BED_PATH}">3-bedroom apartments for sale in Ras Al Khaimah</a>.</p>\n`
+    : "";
   const studioCount = STUDIO_PROJECTS.length;
   const studiosPara = offersStudios
     ? `          <p>${name} is ${studioCount > 1 ? `one of the ${NUM[studioCount] || studioCount} off-plan launches in our book that offer studios` : "the one off-plan launch in our book that offers studios"}. Compare their starting prices, plans and handovers side by side: <a href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.</p>\n`
@@ -350,7 +367,7 @@ ${unitRow}              <tr><th scope="row">Drive times from ${AREA}</th><td>Al 
           <h2>Who is the developer of ${name}?</h2>
           <p>${esc(p.dev)}. ${esc(p.note).replace(/\b(beachfront|southern beach)\b/, (m) => `<a href="/beachfront-property-ras-al-khaimah">${m}</a>`)}${sameDev.length ? ` ${esc(p.dev)} is also building ${listNames(sameDev.map((x) => nameLink(x)))}.` : ""}</p>
           <p>With any <a href="/how-to-buy-property-in-ras-al-khaimah">off-plan purchase</a>, check the developer&rsquo;s track record, the payment plan and the exact plot before you sign. We <a href="/services#investment">do that with you</a>.</p>
-${brandedPara}${studiosPara}        </div>
+${brandedPara}${studiosPara}${threeBedPara}        </div>
 ${unitSection}      </div>
       <p class="ans-note rv">General information, not a valuation, legal or financial advice, and not a recommendation to buy. Facts are from RFR&rsquo;s current off-plan book; ask us to confirm price, availability and the payment schedule for any unit before you commit. Can you own here as a foreigner? <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">Can foreigners buy property in Ras Al Khaimah?</a></p>
     </div>
@@ -460,7 +477,7 @@ ${faq.map(([q, a]) => faqItem(q, a)).join("\n")}
   if (!mainHtml.includes(`data-aed="${p.from}">${esc(p.fromTxt)}<`)) throw new Error(`project-pages: ${slug} starting price not shown`);
   for (const l of units) if (!mainHtml.includes(`data-aed="${l.price}">${aed(l.price)}<`)) throw new Error(`project-pages: listing ${l.slug} price not shown`);
   if (/Wynn|registration fee|\(studio\)/.test(mainHtml)) throw new Error(`project-pages: ${slug} page mentions Wynn, fees or the area studio line`);
-  for (const href of ["/off-plan", "/al-marjan-island", "/ras-al-khaimah-property-prices", "#contact", ...(isBranded ? [BRANDED_PATH] : []), ...(offersStudios ? [STUDIOS_PATH] : [])])
+  for (const href of ["/off-plan", "/al-marjan-island", "/ras-al-khaimah-property-prices", "#contact", ...(isBranded ? [BRANDED_PATH] : []), ...(offersStudios ? [STUDIOS_PATH] : []), ...(offersThreeBed ? [THREE_BED_PATH] : [])])
     if (!mainHtml.includes(`href="${href}"`)) throw new Error(`project-pages: ${slug} page has no link to ${href}`);
   const answerSentences = shortAnswer.replace(/<[^>]+>/g, "").split(/(?<=\.)\s+(?=[A-Z])/);
   if (answerSentences.length !== 2) throw new Error(`project-pages: ${slug} short answer is ${answerSentences.length} sentences, needs 2`);
