@@ -111,6 +111,9 @@ export const MARJAN_APTS_LINKED = "2026-12-23"; // the day the project pages sta
 // to the island, which compares every project here as the nearby off-plan option. The
 // generated project pages are all on Al Marjan Island, so they do not link it.
 export const HAMRA_APTS_PATH = "/al-hamra-village-apartments-for-sale";
+// Mina Al Arab apartments: the ready-apartment buying guide for the lagoon community,
+// which compares every project here as the off-plan option on Al Marjan Island.
+export const MINA_APTS_PATH = "/mina-al-arab-apartments-for-sale";
 
 const AREA ="Al Marjan Island";
 const P = R.projects;
