@@ -107,6 +107,11 @@ export const THREE_BED_PROJECTS = R.projects.filter(hasThreeBed);
 export const MARJAN_APTS_PATH = "/al-marjan-island-apartments-for-sale";
 export const MARJAN_APTS_LINKED = "2026-12-23"; // the day the project pages started linking MARJAN_APTS_PATH
 
+// Al Hamra Village apartments: the ready-apartment buying guide for the community next
+// to the island, which compares every project here as the nearby off-plan option. The
+// generated project pages are all on Al Marjan Island, so they do not link it.
+export const HAMRA_APTS_PATH = "/al-hamra-village-apartments-for-sale";
+
 const AREA ="Al Marjan Island";
 const P = R.projects;
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
