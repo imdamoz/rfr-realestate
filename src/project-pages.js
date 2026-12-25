@@ -120,6 +120,10 @@ export const HAMRA_VILLAS_PATH = "/al-hamra-village-villas-for-sale";
 // Mina Al Arab villas: the villa buying guide for the lagoon community, which compares
 // every project here as the (apartment-only) off-plan option on Al Marjan Island.
 export const MINA_VILLAS_PATH = "/mina-al-arab-villas-for-sale";
+// Al Hamra Village townhouses: the townhouse buying guide for the community next to the
+// island (one published townhouse-and-villa range, no townhouse-only price), which
+// compares every project here as the (apartment-only, no townhouse) off-plan option.
+export const HAMRA_TOWNHOUSES_PATH = "/al-hamra-village-townhouses-for-sale";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
