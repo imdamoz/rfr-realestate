@@ -117,6 +117,9 @@ export const MINA_APTS_PATH = "/mina-al-arab-apartments-for-sale";
 // Al Hamra Village villas: the villa and townhouse buying guide for the community next to
 // the island, which compares every project here as the (apartment-only) off-plan option.
 export const HAMRA_VILLAS_PATH = "/al-hamra-village-villas-for-sale";
+// Mina Al Arab villas: the villa buying guide for the lagoon community, which compares
+// every project here as the (apartment-only) off-plan option on Al Marjan Island.
+export const MINA_VILLAS_PATH = "/mina-al-arab-villas-for-sale";
 
 const AREA ="Al Marjan Island";
 const P = R.projects;
