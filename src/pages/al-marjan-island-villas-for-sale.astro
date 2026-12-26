@@ -1,0 +1,634 @@
+---
+// "Al Marjan Island villas for sale" buyer & investor guide (published 26 Dec 2026),
+// targeting "villas for sale on Al Marjan Island", "Al Marjan Island beachfront villas
+// for sale", "Al Marjan Island sky villas" and "buy a villa on Al Marjan Island Ras Al
+// Khaimah". Same architecture as /mina-al-arab-townhouses-for-sale (the template) and
+// /al-marjan-island-apartments-for-sale (the island facts): copy lives in
+// ../al-marjan-island-villas-for-sale-main.html and only restates what the site already
+// publishes. Every price, rent, yield, project spec, handover, payment plan, unit mix,
+// count and listing detail is rendered from data.js at build time, never hand-typed in
+// the partial:
+//   - the island benchmarks: areas[] "al-marjan-island". Its buy line is a studio entry
+//     point plus a 1–2 bed branded range, its rent line is apartment bedroom segments:
+//     data.js publishes NO villa price, villa rent or villa-only yield for the island, so
+//     the page says so and never derives one;
+//   - the villa-type homes on the island: projects[] whose unit mix names sky villas or
+//     penthouses (today the sky villas at JW Marriott Residences and the penthouses at
+//     Address Residences and Sora Beach Residences). Each is shown with its launch
+//     starting price, which data.js and /off-plan define as the lowest entry point
+//     across the unit mix, NOT a sky-villa or penthouse price; the page says so. data.js
+//     has no area field on a project; the site publishes that all of them are on Al
+//     Marjan Island (/can-foreigners-buy..., /al-marjan-island), and the build checks it;
+//   - what we list on the island now: every listings[] entry whose area is
+//     "al-marjan-island", each shown as what it is (today off-plan apartments for sale
+//     and apartments to rent). The build fails if one of them becomes a villa or
+//     townhouse, so the "no villa on the island" copy is re-read;
+//   - the standalone villa alternatives: areas[] "al-hamra-village" (one published range
+//     for townhouses and villas) and "mina-al-arab" (a villa range), with the villas,
+//     townhouses and plots we list in either community, each shown with its own type;
+//   - the community facts: key facts tables of the published /al-marjan-island,
+//     /al-hamra-village and /mina-al-arab partials (Al Hamra Village publishes a drive
+//     time to the island, Mina Al Arab does not, so the page has none for it); the
+//     beachfront distinction: read from /beachfront-property-ras-al-khaimah; the buying
+//     costs table and buying steps: read from /villas-for-sale-ras-al-khaimah.
+// The ownership rules, registration fees, agency fee and Golden Visa threshold are the
+// published ones and the build fails if a source page stops saying them. The FAQ is
+// rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../al-marjan-island-villas-for-sale-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, PROJECT_PAGES, BRANDED, MARJAN_VILLAS_PATH, MARJAN_APTS_PATH, HAMRA_VILLAS_PATH, MINA_VILLAS_PATH, HAMRA_TOWNHOUSES_PATH, MINA_TOWNHOUSES_PATH, bedRange } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "al-marjan-island-villas-for-sale";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/al-marjan-island-villas-for-sale";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Al Marjan Island Villas for Sale: Sky Villas & Penthouses | RFR";
+const H1 = "Al Marjan Island villas for sale: sky villas, penthouses and the villa alternatives";
+const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
+const PUBLISHED = "2026-12-26";
+const MODIFIED = "2026-12-26";
+const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
+const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20buy%20on%20Al%20Marjan%20Island.";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== MARJAN_VILLAS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_VILLAS_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${WA}"`)) throw new Error(`${TAG}: the contact band's WhatsApp link does not match WA`);
+if (!rawHtml.includes("Published 26 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const plural = (n, one, many) => (n === 1 ? one : many);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + esc(a.name);
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const ISLAND = "al-marjan-island";
+const HAMRA = "al-hamra-village";
+const MINA = "mina-al-arab";
+const COMPARE = [ISLAND, HAMRA, MINA];
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area guide here; update AREA_PAGES`);
+for (const slug of COMPARE) if (!areaBy(slug)) throw new Error(`${TAG}: area ${slug} missing from data.js`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const YIELD_RE = /^[\d.]+–[\d.]+% gross \(indicative\)$/;
+for (const a of R.areas) if (!/AED/.test(a.buy) || !/AED/.test(a.rent) || !YIELD_RE.test(a.yield)) throw new Error(`${TAG}: unrecognised benchmark for ${a.slug} in data.js`);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const island = areaBy(ISLAND);
+const hamra = areaBy(HAMRA);
+const mina = areaBy(MINA);
+if (IMAGE !== `${SITE}/${island.img}`) throw new Error(`${TAG}: IMAGE is not the data.js Al Marjan Island image (${island.img})`);
+if (!rawHtml.includes(`src="${island.img}"`)) throw new Error(`${TAG}: hero image is not the data.js Al Marjan Island image`);
+
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const VILLA_SEG_RE = /villa|townhouse/i;
+const RANGE_M_RE = /AED ([\d.]+)–([\d.]+)M$/;
+// The island publishes no villa or townhouse benchmark: its buy line is a studio entry
+// point and a 1–2 bed branded range, its rent line is apartment bedroom segments.
+if (VILLA_SEG_RE.test(island.buy) || VILLA_SEG_RE.test(island.rent)) throw new Error(`${TAG}: data.js now publishes a villa or townhouse benchmark for ${island.name}; re-check the "no villa benchmark" copy`);
+const STUDIO_BUY_RE = /^From ~AED ([\d.]+K) \(studio\)$/;
+const BRANDED_BUY_RE = /^AED ([\d.]+–[\d.]+M) for (\d)–(\d) bed branded$/;
+const islandBuySegs = segs(island.buy);
+const studioBuy = islandBuySegs.find((s) => STUDIO_BUY_RE.test(s)) ?? null;
+const brandedBuy = islandBuySegs.find((s) => BRANDED_BUY_RE.test(s)) ?? null;
+if (!studioBuy || !brandedBuy || islandBuySegs.length !== 2) throw new Error(`${TAG}: expected a studio entry line and a branded range for ${island.name} in data.js ("${island.buy}"); re-check the copy`);
+const [, , brandedMin, brandedMax] = brandedBuy.match(BRANDED_BUY_RE).map(Number);
+const ISLAND_RENT_RE = /^(\d)-bed ~AED [\d.]+–[\d.]+K \/ yr$/;
+for (const s of segs(island.rent)) if (!ISLAND_RENT_RE.test(s)) throw new Error(`${TAG}: unexpected island rent line "${s}" in data.js; re-check the copy`);
+
+// The two villa communities: Al Hamra Village publishes one range for townhouses and
+// villas together, Mina Al Arab a villa range. Both have a 3-bed villa rent line.
+const houseBuyOf = (a) => segs(a.buy).find((s) => VILLA_SEG_RE.test(s)) ?? null;
+const villaRentOf = (a) => segs(a.rent).find((s) => / villa/.test(s)) ?? null;
+const VILLA_RENT_RE = /^(\d)-bed villa ~AED [\d.]+–[\d.]+K \/ yr$/;
+const hamraHouseBuy = houseBuyOf(hamra);
+const minaVillaBuy = houseBuyOf(mina);
+const hamraVillaRent = villaRentOf(hamra);
+const minaVillaRent = villaRentOf(mina);
+if (!hamraHouseBuy || !/^Townhouses and villas AED [\d.]+–[\d.]+M$/.test(hamraHouseBuy)) throw new Error(`${TAG}: the ${hamra.name} townhouse-and-villa range changed in data.js ("${hamra.buy}"); re-check the copy`);
+if (!minaVillaBuy || !/^Villas AED [\d.]+–[\d.]+M$/.test(minaVillaBuy)) throw new Error(`${TAG}: the ${mina.name} villa range changed in data.js ("${mina.buy}"); re-check the copy`);
+if (!hamraVillaRent || !VILLA_RENT_RE.test(hamraVillaRent) || !minaVillaRent || !VILLA_RENT_RE.test(minaVillaRent)) throw new Error(`${TAG}: a villa rent line for ${hamra.name} or ${mina.name} changed in data.js; re-check the copy`);
+const houseAreas = R.areas.filter((a) => houseBuyOf(a));
+if (houseAreas.length !== 2 || !houseAreas.includes(hamra) || !houseAreas.includes(mina)) throw new Error(`${TAG}: unexpected set of areas with a villa or townhouse line in data.js; re-check the copy`);
+const rangeOf = (seg) => seg.match(/AED [\d.]+–[\d.]+M$/)[0];                     // "AED 1.5–5M"
+const loOf = (seg) => Number(seg.match(RANGE_M_RE)[1]);
+const hiOf = (seg) => Number(seg.match(RANGE_M_RE)[2]);
+const hamraRange = rangeOf(hamraHouseBuy);
+const minaRange = rangeOf(minaVillaBuy);
+const perYear = (rentSeg) => rentSeg.replace(/^\d-bed villa ~/, "").replace(" / yr", " a year");   // "AED 110–160K a year"
+const villaBeds = Number(hamraVillaRent.match(VILLA_RENT_RE)[1]);
+if (Number(minaVillaRent.match(VILLA_RENT_RE)[1]) !== villaBeds) throw new Error(`${TAG}: the two villa rent lines are for different bedroom counts; re-check the copy`);
+
+// ---- Off-plan launches (data.js projects[]; all on Al Marjan Island) -------------
+const planOf = (p) => String(p.plan).replace(/\s+/g, "");
+const MONTH_Q = { Jan: 1, Feb: 1, Mar: 1, Apr: 2, May: 2, Jun: 2, Jul: 3, Aug: 3, Sep: 3, Oct: 4, Nov: 4, Dec: 4 };
+function quarter(h) {
+  let m;
+  if ((m = h.match(/^Q([1-4]) (\d{4})$/))) return Number(m[2]) * 10 + Number(m[1]);
+  if ((m = h.match(/^([A-Z][a-z]{2}) (\d{4})$/)) && MONTH_Q[m[1]]) return Number(m[2]) * 10 + MONTH_Q[m[1]];
+  throw new Error(`${TAG}: unexpected handover "${h}" in data.js`);
+}
+for (const p of R.projects) {
+  for (const k of ["name", "dev", "from", "handover", "plan", "mix", "note"]) if (p[k] == null || p[k] === "") throw new Error(`${TAG}: project ${p.slug} has no ${k} in data.js`);
+  if (!Number.isFinite(p.from)) throw new Error(`${TAG}: project ${p.slug} has no numeric entry price in data.js`);
+  if (!PROJECT_PAGES[p.slug]) throw new Error(`${TAG}: project ${p.slug} has no page`);
+  if (!bedRange(p)) throw new Error(`${TAG}: cannot read the unit mix "${p.mix}" of ${p.slug} in data.js; update bedRange in project-pages.js`);
+  if (!/^\d+\/\d+$/.test(planOf(p)) || planOf(p).split("/").reduce((s, n) => s + Number(n), 0) !== 100) throw new Error(`${TAG}: plan "${p.plan}" for ${p.slug} does not add up to 100`);
+  quarter(p.handover);
+}
+if (R.projects.some((p) => /townhouse/i.test(JSON.stringify(p)))) throw new Error(`${TAG}: a data.js project offers townhouses; re-check the copy`);
+// The only villa-type homes are sky villas in a tower; anything else needs the copy re-read.
+const villaProjects = R.projects.filter((p) => /villa/i.test(p.mix));
+for (const p of villaProjects) if (!/sky villas/i.test(p.mix)) throw new Error(`${TAG}: ${p.slug} lists villas that are not sky villas ("${p.mix}"); re-check the copy`);
+const projects = [...R.projects].sort((a, b) => a.from - b.from || quarter(a.handover) - quarter(b.handover));
+const nAll = projects.length;
+if (!nAll) throw new Error(`${TAG}: no off-plan launches in data.js; re-check the page`);
+const isSky = (p) => /sky villas/i.test(p.mix);
+const isPent = (p) => /penthouses/i.test(p.mix);
+const skyProjects = projects.filter(isSky);
+const pentProjects = projects.filter(isPent);
+const largeProjects = projects.filter((p) => isSky(p) || isPent(p));
+if (!skyProjects.length) throw new Error(`${TAG}: no data.js project offers sky villas any more; the page premise ("Al Marjan Island sky villas") no longer holds, re-write it`);
+if (!pentProjects.length) throw new Error(`${TAG}: no data.js project offers penthouses any more; re-check the penthouse copy`);
+const launchWord = (n) => plural(n, "launch", "launches");
+const projectLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a>`;
+const projectLinks = (arr, cls) => listPhrase(arr.map((p) => projectLink(p, cls)));
+const projectNames = (arr) => listPhrase(arr.map((p) => esc(p.name)));
+const fromLow = projects[0].from;
+const fromHigh = projects[nAll - 1].from;
+const cheapestProjects = projects.filter((p) => p.from === fromLow);
+const fromRangePlain = fromLow === fromHigh ? aed(fromLow) : `${aed(fromLow)} to ${aed(fromHigh)}`;
+const byHandover = [...projects].sort((a, b) => quarter(a.handover) - quarter(b.handover));
+const handoverFirst = byHandover[0].handover;
+const handoverLast = byHandover[nAll - 1].handover;
+const earliest = byHandover.filter((p) => quarter(p.handover) === quarter(handoverFirst));
+const plans = [...new Set(projects.map(planOf))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+const planRange = plans.length > 1 ? `from ${plans[0]} to ${plans[plans.length - 1]}` : `at ${plans[0]}`;
+const STARTING_NOTE = "A starting price is the launch&rsquo;s lowest entry point across its unit mix, not the price of a particular unit.";
+const largeLow = Math.min(...largeProjects.map((p) => p.from));
+const largeHigh = Math.max(...largeProjects.map((p) => p.from));
+const largeCheapest = largeProjects.filter((p) => p.from === largeLow);
+const largeFromRange = largeLow === largeHigh ? price(largeLow) : `${price(largeLow)} to ${price(largeHigh)}`;
+const largeFromPlain = largeLow === largeHigh ? aed(largeLow) : `${aed(largeLow)} to ${aed(largeHigh)}`;
+const kindOf = (p) => [isSky(p) ? "sky villas" : null, isPent(p) ? "penthouses" : null].filter(Boolean).join(" and ");
+const largeLine = (p) => `${projectLink(p)} by ${esc(p.dev)} (${kindOf(p)}; unit mix ${nd(esc(p.mix))}; launch starting price ${price(p.from)}; handover ${esc(p.handover)}; ${planOf(p)} plan)`;
+const largeLinePlain = (p) => largeLine(p).replace(/<[^>]+>/g, "");
+const brandedOf = (arr) => arr.filter((p) => BRANDED[p.slug]);
+// What data.js itself says about the water, as /beachfront-property-ras-al-khaimah reads it.
+const BEACH_RE = /beachfront|(?:on|by) the (?:southern beach|beach|shore|water|sea)\b/i;
+const beachPhrase = (p) => (String(p.note).match(BEACH_RE) ?? String(p.alt ?? "").match(BEACH_RE) ?? [null])[0];
+const largeBeach = largeProjects.filter((p) => beachPhrase(p));
+
+// ---- Listings (data.js listings[]) ------------------------------------------------
+const isHouse = (l) => VILLA_SEG_RE.test(l.type) && !/apartment|studio|plot/i.test(l.type);
+const isPlot = (l) => /plot/i.test(l.type);
+for (const l of R.listings) if (VILLA_SEG_RE.test(l.type) && !isHouse(l)) throw new Error(`${TAG}: listing ${l.slug} type "${l.type}" mixes villa or townhouse with apartment/plot; decide how to show it`);
+for (const l of R.listings) {
+  if (!l.type || !l.imgs?.[0] || !l.status || !l.sqft || !["buy", "rent"].includes(l.cat) || !areaBy(l.area)) throw new Error(`${TAG}: listing ${l.slug} has no type, image, status, size, category or area in data.js`);
+  if (l.price != null && !Number.isFinite(l.price)) throw new Error(`${TAG}: listing ${l.slug} has a non-numeric price in data.js`);
+  if (l.project && !R.projects.some((p) => p.slug === l.project)) throw new Error(`${TAG}: listing ${l.slug} names unknown project ${l.project}`);
+  if (l.project && l.area !== ISLAND) throw new Error(`${TAG}: listing ${l.slug} names project ${l.project}, but every project in data.js is on ${island.name}`);
+}
+const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+const islandListings = R.listings.filter((l) => l.area === ISLAND).sort((a, b) => (a.cat === b.cat ? byPrice(a, b) : a.cat === "buy" ? -1 : 1));
+// The page says no villa or townhouse is listed on the island: fail if that changes.
+if (islandListings.some(isHouse)) throw new Error(`${TAG}: data.js now lists a villa or townhouse on ${island.name}; re-write the "no villa on the island" copy`);
+const islandSale = islandListings.filter((l) => l.cat === "buy");
+const islandRent = islandListings.filter((l) => l.cat === "rent");
+for (const l of islandSale) if (l.price == null) throw new Error(`${TAG}: island listing ${l.slug} has no price in data.js; decide how to show it`);
+const housesSale = R.listings.filter((l) => l.cat === "buy" && isHouse(l)).sort(byPrice);
+const housesRent = R.listings.filter((l) => l.cat === "rent" && isHouse(l)).sort(byPrice);
+for (const l of [...housesSale, ...housesRent]) if (!COMPARE.includes(l.area)) throw new Error(`${TAG}: listing ${l.slug} is a villa or townhouse outside the compared communities; decide how to show it`);
+// Plots in the two villa communities, shown as what they are (not villas).
+const plotsNearby = R.listings.filter((l) => isPlot(l) && [HAMRA, MINA].includes(l.area)).sort(byPrice);
+const nearby = [...housesSale, ...housesRent, ...plotsNearby];
+const sqft = (l) => `${Number(l.sqft).toLocaleString("en-US")} sq ft`;
+const hasValue = (v) => v && v !== "—";
+const PRICE_ON_REQUEST = "Price on request";
+const amount = (l) => (l.price == null ? lc(PRICE_ON_REQUEST) : `${price(l.price)}${l.cat === "rent" ? " a year" : ""}`);
+// Where a listing sits, when its data.js description says (e.g. "in Al Juwais ... on the
+// Mina Al Arab side of the city"), as /mina-al-arab-villas-for-sale shows it.
+const LOC_RE = /\b(in Al [A-Z][a-z]+)\b[^.]*?\b(on the Mina Al Arab side of the city)\b/;
+const locOf = (l) => (l.desc && LOC_RE.test(l.desc) ? l.desc.match(LOC_RE).slice(1).join(", ") : null);
+const listingSentence = (l) => `${esc(lc(l.title))} (${esc(lc(l.type))}${l.offplan ? ", off-plan" : ""}) ${l.cat === "rent" ? "to rent" : "for sale"} ${onIn(areaBy(l.area))}${locOf(l) ? `, ${esc(locOf(l))}` : ""}, ${amount(l)}${l.offplan && l.handover ? `, handover ${esc(l.handover)}` : ""}`;
+const listingSentencePlain = (l) => listingSentence(l).replace(/<[^>]+>/g, "");
+
+function card(l) {
+  const area = areaBy(l.area);
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  const meta = l.cat === "rent" ? "Rent" : l.offplan ? "Off-plan" : "Buy";
+  const priceHtml = l.price == null ? `<span>${PRICE_ON_REQUEST}</span>` : `${price(l.price)}${l.cat === "rent" ? " <small>/ yr</small>" : ""}`;
+  const facts = [isPlot(l) ? null : l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? sqft(l) : null].filter(Boolean).join(" &middot; ");
+  const extra = [l.type, l.offplan && l.developer ? l.developer : null, l.offplan && l.handover ? `handover ${l.handover}` : null, hasValue(l.furnishing) ? l.furnishing : null, hasValue(l.view) ? `${l.view} view` : null].filter(Boolean).map(esc).join(" &middot; ");
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(area.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">${meta} &mdash; ${esc(area.name)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice">${priceHtml}</p>
+            <p class="lfacts">${facts}</p>
+            <p class="lfacts">${extra}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const homeNoun = (arr) => (arr.every((l) => /townhouse/i.test(l.type)) ? plural(arr.length, "townhouse", "townhouses") : plural(arr.length, "villa", "villas"));
+const NO_ISLAND = `We list no property on ${esc(island.name)} at the moment; <a href="#contact">ask us what is coming up</a>.`;
+const islandCards = islandListings.length ? islandListings.map(card).join("\n") : `        <p class="body-t rv">${NO_ISLAND}</p>`;
+const nearbyCards = nearby.map(card).join("\n");
+const aptCount = (arr) => `${word(arr.length)} ${plural(arr.length, "apartment", "apartments")}`;
+const NO_VILLA_SALE = housesSale.length ? "" : "No villa or townhouse is listed for sale on our public catalogue at the moment, on the island or anywhere else";
+const LIVE_LEDE = `Everything we list on ${esc(island.name)} right now, each card saying what it is: ${[
+  islandSale.length ? `${aptCount(islandSale)} for sale${islandSale.every((l) => l.offplan) ? ", all off-plan" : ""}` : null,
+  islandRent.length ? `${aptCount(islandRent)} to rent` : null,
+].filter(Boolean).join(" and ") || "nothing at the moment"}. None of them is a villa, a sky villa or a penthouse.${NO_VILLA_SALE ? ` ${NO_VILLA_SALE}.` : ""}`;
+const LIVE_NOTE = `Plenty of what we sell never gets listed: we source sky villas, penthouses and ready villas on enquiry, so <a href="#contact">ask us</a>. Every apartment we list on the island, with the island benchmarks: <a href="${MARJAN_APTS_PATH}">Al Marjan Island apartments for sale</a>.`;
+const NEARBY_LEDE = nearby.length
+  ? `Off the island, and not counted as Al Marjan Island villas: ${listPhrase([
+      housesSale.length ? `for sale, the ${listPhrase(housesSale.map(listingSentence))}` : null,
+      housesRent.length ? `to rent, the ${listPhrase(housesRent.map(listingSentence))}` : null,
+      plotsNearby.length ? `the ${listPhrase(plotsNearby.map(listingSentence))}, which ${plural(plotsNearby.length, "is a plot, not a villa", "are plots, not villas")}` : null,
+    ].filter(Boolean))}.${housesSale.length ? "" : " There is no standalone villa for sale on our public catalogue right now; we source ready and resale villas on enquiry."}`
+  : `We list no villa, townhouse or plot in ${esc(hamra.name)} or ${esc(mina.name)} at the moment; we source ready and resale villas on enquiry.`;
+
+// ---- Published community facts (key facts tables) --------------------------------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const keyFactOf = (html, where) => (k) => {
+  const m = html.match(new RegExp(`<tr><th scope="row">${k}</th><td>(.*?)</td></tr>`));
+  if (!m) throw new Error(`${TAG}: ${where} no longer has a "${k}" key fact`);
+  return m[1];
+};
+const AMI = "/al-marjan-island";
+const AHV = "/al-hamra-village";
+const MA = "/mina-al-arab";
+const amiHtml = read("src/al-marjan-island-main.html");
+const hamraHtml = read("src/al-hamra-village-main.html");
+const minaHtml = read("src/mina-al-arab-main.html");
+const amiFact = keyFactOf(amiHtml, AMI);
+const hamraFact = keyFactOf(hamraHtml, AHV);
+const minaFact = keyFactOf(minaHtml, MA);
+const ISLAND_WHERE = amiFact("Where");
+const ISLAND_OWNERSHIP = amiFact("Ownership");
+const ISLAND_WYNN = amiFact("Wynn");
+const ISLAND_TRAVEL = amiFact("Getting there");
+if (ISLAND_WHERE !== "Four man-made, coral-shaped islands off the Al Hamra coast, Ras Al Khaimah, UAE" || ISLAND_OWNERSHIP !== "Designated freehold area: foreign buyers can own property outright, including off-plan units") throw new Error(`${TAG}: ${AMI} key facts changed; re-check the island copy`);
+need(amiHtml, nd(esc(island.buy)), AMI);
+need(amiHtml, nd(esc(island.rent)), AMI);
+need(amiHtml, nd(esc(island.yield)), AMI);
+need(amiHtml, `The ${word(nAll)} off-plan launches in our book`, AMI);
+const islandTravel = [...ISLAND_TRAVEL.matchAll(/([A-Z][A-Za-z()& ]+?) (\d+) min/g)].map((m) => ({ to: m[1].trim(), min: Number(m[2]) }));
+if (islandTravel.length !== 3) throw new Error(`${TAG}: could not read the travel times on ${AMI}`);
+const HAMRA_WHAT = hamraFact("What it is");
+const HAMRA_HOMES = hamraFact("Homes");
+const HAMRA_OWN = hamraFact("Ownership");
+const HAMRA_TRAVEL = hamraFact("Getting there");
+const hamraDrive = HAMRA_TRAVEL.match(new RegExp(`${island.name} about (\\d+) min`));
+if (!hamraDrive) throw new Error(`${TAG}: ${AHV} no longer publishes a drive time to ${island.name}`);
+const HAMRA_MIN = Number(hamraDrive[1]);
+need(amiHtml, `is the closest established community, around ${HAMRA_MIN} minutes away`, AMI);
+if (!/townhouses and villas/i.test(HAMRA_HOMES) || HAMRA_OWN !== "Designated freehold area: foreign buyers can own property outright") throw new Error(`${TAG}: ${AHV} key facts changed; re-check the copy`);
+need(hamraHtml, nd(esc(hamra.buy)), AHV);
+need(hamraHtml, nd(esc(hamra.rent)), AHV);
+need(hamraHtml, nd(esc(hamra.yield)), AHV);
+const MINA_WHAT = minaFact("What it is");
+const MINA_HOMES = minaFact("Homes");
+const MINA_OWN = minaFact("Ownership");
+if (MINA_WHAT !== "A low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts" || MINA_HOMES !== "Villas, townhouses and lagoon-front apartments" || MINA_OWN !== "Designated freehold area: foreign buyers can own property outright") throw new Error(`${TAG}: ${MA} key facts changed; re-check the copy`);
+need(minaHtml, nd(esc(mina.buy)), MA);
+need(minaHtml, nd(esc(mina.rent)), MA);
+need(minaHtml, nd(esc(mina.yield)), MA);
+// /mina-al-arab publishes no drive time to the island, so this page has none for it.
+if (new RegExp(`${island.name} (?:about )?\\d+ min`).test(minaFact("Getting there"))) throw new Error(`${TAG}: ${MA} now publishes a drive time to ${island.name}; consider adding it`);
+const MINA_BEACH = "a mangrove beach and boardwalks";
+need(minaHtml, `It is a waterfront community built around lagoons and protected mangroves, with ${MINA_BEACH},`, MA);
+const FAMILY = "the two most family-led areas we cover";
+need(minaHtml, FAMILY, MA);
+
+// The beachfront distinction (/beachfront-property-ras-al-khaimah).
+const BF = "/beachfront-property-ras-al-khaimah";
+const beachHtml = read("src/beachfront-property-ras-al-khaimah-main.html");
+const BEACHFRONT_SRC = "Of the areas we cover, Al Marjan Island is the beachfront one. Mina Al Arab is on the water around lagoons, and Al Hamra Village is on the coast with a marina.";
+need(beachHtml, BEACHFRONT_SRC, BF);
+need(beachHtml, "<h3>Al Marjan Island: beaches</h3>", BF);
+const BEACH_TEXT = `${BEACHFRONT_SRC} So the beachfront homes we cover are on the island, and there they are apartments, sky villas and penthouses in towers: we list no standalone beachfront villa. ${largeBeach.length ? `Of the launches with sky villas or penthouses, our off-plan book describes ${listPhrase(largeBeach.map((p) => `${projectLink(p)} as &ldquo;${esc(beachPhrase(p))}&rdquo;`))}; ask us what any unit faces before you reserve. ` : ""}We don&rsquo;t describe a villa in ${esc(hamra.name)} or ${esc(mina.name)} as beachfront. Homes on the beach, area by area: <a href="${BF}">beachfront property in Ras Al Khaimah</a>.`;
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const REG_PCT = 2;            // buyer's registration fee, % of market value
+const PLAN_FEE = 200;         // AED, plan issuance
+const DEED_FEE = 200;         // AED, title deed issuance
+const MORTGAGE_PCT = 0.1;     // mortgage registration, % of the loan
+const RFR_FEE_PCT = 2;        // RFR's agency fee, % + VAT
+const GOLDEN_VISA = 2000000;  // AED, ICP total property value
+const ZONE_LIST = "Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District";
+for (const a of [island, hamra, mina]) if (!ZONE_LIST.includes(a.name)) throw new Error(`${TAG}: ${a.name} is not in the published freehold list`);
+const cfbHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+const gvHtml = read("src/golden-visa-property-ras-al-khaimah-main.html");
+const feesPage = read("src/pages/property-registration-fees-ras-al-khaimah.astro");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const htbHtml = read("src/how-to-buy-property-in-ras-al-khaimah-main.html");
+const offplanHtml = read("src/off-plan-main.html");
+const mantaHtml = read("src/manta-bay-main.html");
+const vfsHtml = read("src/villas-for-sale-ras-al-khaimah-main.html");
+const vfsPage = read("src/pages/villas-for-sale-ras-al-khaimah.astro");
+const freeholdPage = read("src/pages/freehold-areas-ras-al-khaimah.astro");
+const vsPage = read("src/pages/al-marjan-island-vs-mina-al-arab.astro");
+const CFB = "/can-foreigners-buy-property-in-ras-al-khaimah";
+const GV = "/golden-visa-property-ras-al-khaimah";
+const FEES = "/property-registration-fees-ras-al-khaimah";
+const VFS = "/villas-for-sale-ras-al-khaimah";
+for (const s of [
+  `Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}.`,
+  "UAE and GCC nationals can buy anywhere in the Emirate.",
+  "Other foreign nationals, whether UAE residents or overseas: in the designated freehold areas",
+  "Freehold: full ownership in your own name, recorded on a title deed",
+  "Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area.",
+  "Article 13 makes the exception: foreigners may own in the areas the Ruler designates, which are the freehold areas above.",
+  LAW_URL,
+  `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`,
+  "checked on 14 November 2026; legal basis from Law No. 11 of 2021 on the Land Register, checked on 13 December 2026.",
+  // data.js has no area field on a project: this is where the site says they are all on the island.
+  `Our current book carries ${word(nAll)} off-plan launches on Al Marjan Island`,
+]) need(cfbHtml, s, CFB);
+need(freeholdPage, "Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}.", "/freehold-areas-ras-al-khaimah");
+need(vfsPage, "Sky villas in an apartment tower", VFS);
+need(vfsPage, "where our figures cover apartments only", VFS);
+need(vfsPage, "we don&rsquo;t publish a sky-villa price, so ask us.", VFS);
+for (const s of [`const REG_PCT = ${REG_PCT};`, `const PLAN_FEE = ${PLAN_FEE};`, `const DEED_FEE = ${DEED_FEE};`, `const MORT_PCT = ${MORTGAGE_PCT};`, "const reg = (v) => (v * REG_PCT) / 100;", "const ISSUANCE = PLAN_FEE + DEED_FEE;"]) need(feesPage, s, FEES);
+for (const s of [
+  `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`,
+  `<tr><td>Plan issuance</td><td>AED ${PLAN_FEE}</td><td></td></tr>`,
+  `<tr><td>Title deed issuance</td><td>AED ${DEED_FEE}</td><td></td></tr>`,
+  `If you use a mortgage, its registration costs ${MORTGAGE_PCT}% of the loan.`,
+  `Ours is ${RFR_FEE_PCT}% + VAT, in writing before we start.`,
+  "RFR does not issue visas or give immigration advice.",
+]) need(bslHtml, s, "/buy-sell-lease");
+need(vsPage, `${REG_PCT}% buyer registration fee plus ${aed(PLAN_FEE)} plan issuance and ${aed(DEED_FEE)} title deed issuance, and ${MORTGAGE_PCT}% of any mortgage`, "/al-marjan-island-vs-mina-al-arab");
+need(htbHtml, "In freehold areas the developer issues a no-objection certificate before the transfer.", "/how-to-buy-property-in-ras-al-khaimah");
+need(htbHtml, "Complete the transfer at RAK Municipality", "/how-to-buy-property-in-ras-al-khaimah");
+if (PLAN_FEE !== DEED_FEE) throw new Error(`${TAG}: plan and deed fees differ; the "each" row no longer holds`);
+const COST_ROWS = [
+  `<tr><th scope="row">Registration fee (buyer)</th><td>${REG_PCT}% of market value, paid to RAK Municipality</td></tr>`,
+  `<tr><th scope="row">Plan and title deed issuance</th><td>AED ${PLAN_FEE} each</td></tr>`,
+  `<tr><th scope="row">Mortgage registration</th><td>${MORTGAGE_PCT}% of the loan, only where there is a mortgage</td></tr>`,
+  `<tr><th scope="row">Our fee</th><td>${RFR_FEE_PCT}% + VAT, in writing before we start</td></tr>`,
+];
+for (const r of COST_ROWS) need(vfsHtml, r, VFS);
+const costRows = COST_ROWS.map((r) => `              ${r}`).join("\n");
+const stepsBlock = vfsHtml.match(/<div class="ans ans-wide" id="buying-steps">\s*<h3>If you&rsquo;re buying<\/h3>\s*<ol>([\s\S]*?)<\/ol>/);
+if (!stepsBlock) throw new Error(`${TAG}: ${VFS} no longer has its buying steps`);
+const steps = [...stepsBlock[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1].trim());
+if (steps.length !== 4) throw new Error(`${TAG}: expected four buying steps on ${VFS}`);
+const stepItems = steps.map((s) => `            <li>${s}</li>`).join("\n");
+need(gvHtml, `property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}. The rule is the same in every emirate, so property in Ras Al Khaimah counts.`, GV);
+need(gvHtml, `ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties or off-plan units, so it is the total value that has to reach ${aed(GOLDEN_VISA)}.`, GV);
+need(offplanHtml, "Starting prices are the lowest entry point; floor, view and the payment plan chosen all move the final figure.", "/off-plan");
+need(offplanHtml, 'id="off-plan-projects-list"', "/off-plan");
+need(mantaHtml, "Handover dates can slip, so ask what happens if the date moves before you sign.", "/manta-bay");
+need(vfsHtml, "Plenty of what we sell never gets listed", VFS);
+
+// ---- Golden Visa ----------------------------------------------------------------
+const GVM = GOLDEN_VISA / 1e6;
+const largeGv = largeProjects.filter((p) => p.from >= GOLDEN_VISA);
+const largeGvText = largeGv.length === largeProjects.length
+  ? `The launch starting prices of ${bothAll(largeProjects.length)} launches with sky villas or penthouses (${largeFromPlain}) are at or above that figure`
+  : `${cap(word(largeGv.length))} of the ${word(largeProjects.length)} launches with sky villas or penthouses ${plural(largeGv.length, "has", "have")} a launch starting price at or above that figure`;
+function bothAll(n) { return n === 2 ? "both" : `all ${word(n)}`; }
+const rangePos = (seg) => (loOf(seg) >= GVM ? "starts at or above it" : hiOf(seg) < GVM ? "sits below it" : "can fall either side of it");
+const GV_CORE = `ICP asks for property in the UAE with a total value of at least ${aed(GOLDEN_VISA)}; the rule is the same in every emirate, so property in Ras Al Khaimah counts. ${largeGvText}, but a starting price is a launch&rsquo;s lowest entry point, not the price of a sky villa or penthouse, so check the price of the exact unit. Next door, the ${esc(hamra.name)} townhouse-and-villa range (${nd(esc(hamraRange))}) ${rangePos(hamraHouseBuy)}, and the ${esc(mina.name)} villa range (${nd(esc(minaRange))}) ${rangePos(minaVillaBuy)}. A home priced below ${aed(GOLDEN_VISA)} does not by itself meet that threshold. ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties or off-plan units, so it is the total value that has to reach ${aed(GOLDEN_VISA)}.`;
+const GV_SHORT = `${aed(GOLDEN_VISA)} in total property value; ${lc(largeGvText)}, but those are launch entry points, not sky-villa or penthouse prices`;
+
+// ---- Rendered copy --------------------------------------------------------------
+const islandName = esc(island.name);
+const NO_BENCH = `We publish no villa price benchmark for ${islandName}: our island figures cover apartments and branded units (${nd(esc(island.buy))}), and our island rent lines (${nd(esc(island.rent))}) are for apartments`;
+const SHORT_ANSWER = `We publish no villa price benchmark for ${islandName}: our island figures cover apartments and branded units (${nd(esc(island.buy))}). Its villa-type homes are off-plan units in towers: sky villas at ${projectLinks(skyProjects)} and penthouses at ${projectLinks(pentProjects)}. Standalone freehold villas are next door, in ${areaLink(hamra)} (${nd(esc(hamraHouseBuy))}) and ${areaLink(mina)} (${nd(esc(minaVillaBuy))}).`;
+const SHORT_FACTS = `The launches with sky villas or penthouses have launch starting prices of ${largeFromRange}; ${STARTING_NOTE.replace("A starting price", "a starting price")} We don&rsquo;t publish a sky-villa or penthouse price, so ask us. ${NO_VILLA_SALE ? `${NO_VILLA_SALE}; on` : "On"} the island we list apartments only. ${esc(island.name)} is a designated freehold area, so foreign nationals can own outright, off-plan units included, under <a href="${LAW_URL}" target="_blank" rel="noopener">Law No. 11 of 2021 on the Land Register</a>. The buyer&rsquo;s registration fees are ${REG_PCT}% of market value + ${aed(PLAN_FEE + DEED_FEE)}; the Golden Visa threshold is ${aed(GOLDEN_VISA)} in total property value.`;
+const aedM = (n) => `AED ${Number((n / 1e6).toFixed(2))}M`;                     // 2400000 -> "AED 2.4M"
+const DESCRIPTION_FINAL = `Al Marjan Island villas: sky villas and penthouses in off-plan towers (launches from ${aedM(largeLow)}), no villa benchmark, villas in Al Hamra Village & Mina Al Arab.`;
+if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
+if (Math.round(Number(aedM(largeLow).match(/[\d.]+/)[0]) * 1e6) !== largeLow) throw new Error(`${TAG}: meta description amount does not round-trip to the data.js starting price`);
+
+const FEES_SHORT = `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`;
+const FEES_TEXT = `The buyer pays RAK Municipality a registration fee of ${REG_PCT}% of the property&rsquo;s market value, plus ${aed(PLAN_FEE)} for plan issuance and ${aed(DEED_FEE)} for the title deed: ${REG_PCT}% + ${aed(PLAN_FEE + DEED_FEE)} in all. If you use a mortgage, its registration costs ${MORTGAGE_PCT}% of the loan. Our agency fee is ${RFR_FEE_PCT}% + VAT, in writing before we start; any developer charges are separate, so ask the developer for them in writing on an off-plan unit.`;
+const OWNERSHIP_CORE = `${esc(island.name)}, ${esc(hamra.name)} and ${esc(mina.name)} are all designated freehold areas, so foreign nationals, whether UAE residents or overseas, can own a home there outright: full ownership in your own name, recorded on a title deed; on ${islandName} that covers off-plan units as well as ready homes. Ras Al Khaimah Municipality lists the freehold areas as ${ZONE_LIST}. UAE and GCC nationals can buy anywhere in the Emirate.`;
+const OWNERSHIP_TEXT = `${OWNERSHIP_CORE} The legal basis is Ras Al Khaimah <a href="${LAW_URL}" target="_blank" rel="noopener">Law No. 11 of 2021 on the Land Register</a>: Article 13 lets foreigners own in the areas the Ruler designates. Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area.`;
+
+const glance = [
+  ["Villas we list for sale on the island now", "None; on the island we list apartments only"],
+  ["Published villa price for the island", `None; the island figures cover apartments and branded units: ${nd(esc(island.buy))}`],
+  ["Sky villas (off-plan)", skyProjects.map(largeLine).join("; ")],
+  ["Penthouses (off-plan)", pentProjects.map(largeLine).join("; ")],
+  ["What we list on the island now", islandListings.length ? cap(listPhrase(islandListings.map(listingSentence))) : "Nothing at the moment"],
+  ["Island rent and yield (apartments, area-wide)", `${nd(esc(island.rent))}; ${nd(esc(yieldOf(island)))}`],
+  [`Standalone villas in ${esc(hamra.name)}`, `${nd(esc(hamraHouseBuy))} (one range for townhouses and villas); ${nd(esc(hamraVillaRent))}; about ${HAMRA_MIN} min from the island`],
+  [`Standalone villas in ${esc(mina.name)}`, `${nd(esc(minaVillaBuy))}; ${nd(esc(minaVillaRent))}`],
+  ["Standalone villas for sale with RFR now", housesSale.length ? cap(listPhrase(housesSale.map(listingSentence))) : "None on our public catalogue; we source ready and resale villas on enquiry"],
+  ["Where", ISLAND_WHERE],
+  ["Wynn", ISLAND_WYNN],
+  ["Getting there", ISLAND_TRAVEL],
+  ["Ownership for foreign buyers", ISLAND_OWNERSHIP],
+  ["Government fees (buyer)", FEES_SHORT],
+  ["Golden Visa threshold", GV_SHORT],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+// ---- Sky villas and penthouses -----------------------------------------------------
+const largeRows = largeProjects.map((p) =>
+  `              <tr><th scope="row">${projectLink(p)}</th><td>${esc(p.dev)}</td><td>From ${price(p.from)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td><td>${nd(esc(p.mix))}</td><td>${esc(p.note)}</td></tr>`
+).join("\n");
+const LARGE_LEDE = `Of the ${word(nAll)} off-plan ${launchWord(nAll)} in our book, all on ${islandName}, ${word(largeProjects.length)} ${plural(largeProjects.length, "lists", "list")} sky villas or penthouses in its unit mix: sky villas at ${projectLinks(skyProjects)} and penthouses at ${projectLinks(pentProjects)}. These are the island&rsquo;s villa-type homes: units in towers, sold off-plan, not standalone houses on their own plots.`;
+const LARGE_NOTE = `Launch starting prices run ${largeFromPlain}: ${largeCheapest.length === 1 ? `${projectLink(largeCheapest[0])} has` : `${projectLinks(largeCheapest)} have`} the lowest. ${STARTING_NOTE} Each project name opens its own page.`;
+const SKY_TEXT = `${skyProjects.map((p) => `${projectLink(p)}, by ${esc(p.dev)}, lists ${nd(esc(p.mix))}: ${esc(lc(p.note))}`).join(" ")} Its launch starting price, ${listPhrase(skyProjects.map((p) => price(p.from)))}, is the lowest entry point across that mix, so it is not a sky-villa price; we don&rsquo;t publish a sky-villa price, so ask us. A sky villa is an apartment-tower home with no plot of its own, so it is not the same as a standalone villa in ${areaLink(hamra)} or ${areaLink(mina)}.`;
+const PENT_TEXT = `${pentProjects.map((p) => `${projectLink(p)}, by ${esc(p.dev)}, lists ${nd(esc(p.mix))} (from ${price(p.from)}, handover ${esc(p.handover)}, ${planOf(p)} plan).`).join(" ")} We publish no penthouse price either: the figures are launch starting prices across each mix. ${brandedOf(largeProjects).length ? `Of the launches with sky villas or penthouses, ${projectNames(brandedOf(largeProjects))} ${plural(brandedOf(largeProjects).length, "is", "are")} branded.` : ""}`;
+const NO_BENCH_TEXT = `${NO_BENCH}. Our ${brandedMin}&ndash;${brandedMax} bed branded range does not cover sky villas or penthouses, so we don&rsquo;t quote a villa figure for the island; floor, view, size and the payment plan move the price of any unit, so ask us for exact figures. The indicative gross yield we publish for the island, ${nd(esc(yieldOf(island)))}, is area-wide, not a figure for a sky villa or penthouse.`;
+
+// ---- Comparison table (island vs the two villa communities) -------------------------
+const countWhere = (slug, cat, test) => R.listings.filter((l) => l.cat === cat && l.area === slug && test(l)).length;
+const countCell = (n) => (n ? cap(word(n)) : "None at the moment");
+const CMP_HEAD = `<th scope="col">${areaLink(island)}: sky villas, penthouses, branded apartments</th><th scope="col">${areaLink(hamra)} villas</th><th scope="col">${areaLink(mina)} villas</th>`;
+const cmpRows = [
+  ["The homes", `Apartments in towers; sky villas at ${projectLinks(skyProjects)}, penthouses at ${projectLinks(pentProjects)}`, HAMRA_HOMES, esc(MINA_HOMES)],
+  ["Published villa price (indicative)", `None; island figures cover apartments and branded units: ${nd(esc(island.buy))}`, `${nd(esc(hamraHouseBuy))} (one range for townhouses and villas)`, nd(esc(minaVillaBuy))],
+  ["Sky villa or penthouse launches", `${cap(word(largeProjects.length))}, launch starting prices ${largeFromRange} (not sky-villa or penthouse prices)`, "None in our book", "None in our book"],
+  ["Rent benchmark (indicative)", `${nd(esc(island.rent))} (apartments)`, `${nd(esc(hamraVillaRent))}`, `${nd(esc(minaVillaRent))}`],
+  ["Indicative gross yield (area-wide)", nd(esc(yieldOf(island))), nd(esc(yieldOf(hamra))), nd(esc(yieldOf(mina)))],
+  ["Villas we list for sale now", countCell(countWhere(ISLAND, "buy", isHouse)), countCell(countWhere(HAMRA, "buy", isHouse)), countCell(countWhere(MINA, "buy", isHouse))],
+  ["Villas we list to rent now", countCell(countWhere(ISLAND, "rent", isHouse)), countCell(countWhere(HAMRA, "rent", isHouse)), countCell(countWhere(MINA, "rent", isHouse))],
+  ["Off-plan launches in our book", `${cap(word(nAll))}, payment plans ${planRange}`, "None", "None"],
+  ["On the water", "The beachfront area we cover", "On the coast with a marina", "On the water around lagoons"],
+  [`Drive to ${islandName}`, "&mdash;", `About ${HAMRA_MIN} min`, "None published"],
+  ["Ownership for foreign buyers", "Freehold, off-plan units included", "Freehold", "Freehold"],
+  ["Our guides", `<a href="${AMI}">Area guide</a> &middot; <a href="${MARJAN_APTS_PATH}">apartments for sale</a>`, `<a href="${AHV}">Area guide</a> &middot; <a href="${HAMRA_VILLAS_PATH}">villas for sale</a>`, `<a href="${MA}">Area guide</a> &middot; <a href="${MINA_VILLAS_PATH}">villas for sale</a>`],
+].map(([k, a, b, c]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join("\n");
+const CMP_LEDE = `If you want a villa, the choice is a sky villa or penthouse in a tower on ${islandName}, or a standalone villa in ${esc(hamra.name)} or ${esc(mina.name)}, ${FAMILY}. These are the figures we publish for each, and what we list in each now.`;
+const hamraCheaper = loOf(hamraHouseBuy) < loOf(minaVillaBuy);
+const CMP_NOTE = `${NO_BENCH}. ${hamraCheaper ? `Of the two published villa ranges, ${areaLink(hamra)} has the lower entry point: ${nd(esc(hamraRange))}, against ${nd(esc(minaRange))} in ${esc(mina.name)}.` : `Of the two published villa ranges, ${areaLink(mina)} has the lower or equal entry point: ${nd(esc(minaRange))}, against ${nd(esc(hamraRange))} in ${esc(hamra.name)}.`} The ${esc(hamra.name)} range covers townhouses and villas together, and neither community has a villa-only rent line beyond the ${villaBeds}-bed villa line. The yields are area-wide, gross and indicative, not a figure for any one home and not a forecast; nobody can promise a return.`;
+
+// ---- Standalone villa alternatives -------------------------------------------------
+const ALT_LEDE = `The standalone freehold villas in the areas we cover are in ${esc(hamra.name)} and ${esc(mina.name)}, ${FAMILY}. ${NO_VILLA_SALE ? `${NO_VILLA_SALE}; we source ready and resale villas in both on enquiry.` : `We list ${listPhrase(housesSale.map(listingSentence))}.`}`;
+const villaListedIn = (slug) => {
+  const rent = housesRent.filter((l) => l.area === slug);
+  const sale = housesSale.filter((l) => l.area === slug);
+  const plots = plotsNearby.filter((l) => l.area === slug);
+  const parts = [
+    sale.length ? `for sale, the ${listPhrase(sale.map(listingSentence))}` : null,
+    rent.length ? `to rent, the ${listPhrase(rent.map(listingSentence))}` : null,
+    plots.length ? `the ${listPhrase(plots.map(listingSentence))}, which ${plural(plots.length, "is a plot, not a villa", "are plots, not villas")}` : null,
+  ].filter(Boolean);
+  return parts.length ? `What we list there now: ${parts.join("; ")}.` : `We list no villa there at the moment.`;
+};
+const HAMRA_TEXT = `${esc(hamra.name)} is ${lc(HAMRA_WHAT)}, about ${HAMRA_MIN} minutes from ${islandName}. Its homes: ${lc(HAMRA_HOMES)}. Our published range there is ${nd(esc(hamraHouseBuy))}, one range for townhouses and villas together; a ${villaBeds}-bed villa rents for about ${nd(esc(perYear(hamraVillaRent)))}; the indicative gross yield is ${nd(esc(yieldOf(hamra)))}, area-wide. ${villaListedIn(HAMRA)} Townhouses there: <a href="${HAMRA_TOWNHOUSES_PATH}">Al Hamra Village townhouses for sale</a>.`;
+const MINA_TEXT = `${esc(mina.name)} is ${lc(MINA_WHAT)}, with ${MINA_BEACH}. Its homes: ${lc(MINA_HOMES)}. Our published villa range there is ${nd(esc(minaVillaBuy))}; a ${villaBeds}-bed villa rents for about ${nd(esc(perYear(minaVillaRent)))}; the indicative gross yield is ${nd(esc(yieldOf(mina)))}, area-wide. ${villaListedIn(MINA)} Townhouses there: <a href="${MINA_TOWNHOUSES_PATH}">Mina Al Arab townhouses for sale</a>.`;
+
+// ---- Every off-plan launch -------------------------------------------------------------
+const PROJECTS_LEDE = `All ${word(nAll)} off-plan ${launchWord(nAll)} in our book, every one on ${islandName}, sorted by starting price. None is a standalone-villa or townhouse launch; the last column shows which list sky villas or penthouses. ${STARTING_NOTE}`;
+const projectRows = projects.map((p) =>
+  `              <tr><th scope="row">${projectLink(p)}</th><td>${esc(p.dev)}</td><td>From ${price(p.from)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td><td>${nd(esc(p.mix))}</td><td>${isSky(p) || isPent(p) ? cap(kindOf(p)) : "No"}</td></tr>`
+).join("\n");
+const PROJECTS_NOTE = `Starting prices run ${fromRangePlain}: ${cheapestProjects.length === 1 ? `${projectLink(cheapestProjects[0])} is` : `${projectLinks(cheapestProjects)} are`} the lowest. ${earliest.length === 1 ? `${projectLink(earliest[0])} has` : `${projectLinks(earliest)} have`} the earliest handover, ${esc(handoverFirst)}; the latest is ${esc(handoverLast)}. Payment plans run ${planRange}. All the launches: <a href="/off-plan#off-plan-projects-list">off-plan projects in Ras Al Khaimah</a>.`;
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const faq = [
+  ["Are there villas for sale on Al Marjan Island?", `Not standalone ones in our book. ${NO_VILLA_SALE ? `${NO_VILLA_SALE}, and on` : "On"} ${islandName} we list apartments only${islandListings.length ? `: ${listPhrase(islandListings.map(listingSentence))}` : ""}. The island&rsquo;s villa-type homes are off-plan units in towers: sky villas at ${projectLinks(skyProjects, "ulink")} and penthouses at ${projectLinks(pentProjects, "ulink")}. Standalone freehold villas are in ${esc(hamra.name)} and ${esc(mina.name)}. Plenty of what we sell never gets listed, so <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  ["How much does a villa on Al Marjan Island cost?", `We publish no villa price benchmark for ${islandName}, so we don&rsquo;t quote a villa figure: our island figures cover apartments and branded units (${nd(esc(island.buy))}). The launches with sky villas or penthouses have launch starting prices of ${largeFromRange}; ${lc(STARTING_NOTE)} Next door, ${esc(hamra.name)} townhouses and villas run about ${nd(esc(hamraRange))} and ${esc(mina.name)} villas about ${nd(esc(minaRange))}. Ranges are indicative, not a valuation; ask us for exact figures.`],
+  ["What are the sky villas on Al Marjan Island?", `${SKY_TEXT} Full details: ${skyProjects.map((p) => projectLink(p, "ulink")).join(", ")}.`],
+  ["Are there beachfront villas for sale on Al Marjan Island?", `${BEACHFRONT_SRC} We list no standalone beachfront villa on the island; its beachfront homes are apartments, sky villas and penthouses in towers.${largeBeach.length ? ` Of the launches with sky villas or penthouses, our off-plan book describes ${listPhrase(largeBeach.map((p) => `${projectLink(p, "ulink")} as &ldquo;${esc(beachPhrase(p))}&rdquo;`))}.` : ""} Homes on the beach, area by area: <a class="ulink" href="${BF}">beachfront property in Ras Al Khaimah</a>.`],
+  ["Where can I buy a standalone villa near Al Marjan Island?", `In ${areaLink(hamra, "ulink")}, about ${HAMRA_MIN} minutes away (${nd(esc(hamraHouseBuy))}, one range for both; ${nd(esc(hamraVillaRent))}; ${nd(esc(yieldOf(hamra)))}, area-wide), and in ${areaLink(mina, "ulink")}, a lagoon community (${nd(esc(minaVillaBuy))}; ${nd(esc(minaVillaRent))}; ${nd(esc(yieldOf(mina)))}, area-wide). ${NO_VILLA_SALE ? `${NO_VILLA_SALE}; we source ready and resale villas on enquiry.` : ""}${housesRent.length ? ` To rent, we list the ${listPhrase(housesRent.map(listingSentence))}.` : ""} The guides: <a class="ulink" href="${HAMRA_VILLAS_PATH}">Al Hamra Village villas for sale</a> and <a class="ulink" href="${MINA_VILLAS_PATH}">Mina Al Arab villas for sale</a>.`],
+  ["Can foreigners buy a villa on Al Marjan Island?", `Yes. ${OWNERSHIP_CORE} Full guide: <a class="ulink" href="${CFB}">can foreigners buy property in Ras Al Khaimah?</a>`],
+  ["What fees do I pay when I buy a villa on Al Marjan Island?", `${FEES_TEXT} Full details: <a class="ulink" href="${FEES}">property registration fees in Ras Al Khaimah</a>.`],
+  ["Does a sky villa or penthouse on Al Marjan Island qualify for a Golden Visa?", `It depends on the price: the property value has to reach the threshold. ${GV_CORE} RFR does not issue visas or give immigration advice. The published rules: <a class="ulink" href="${GV}">Golden Visa through property in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+
+const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, handover, payment plan, size,
+// travel time, project, developer, listing or community fact: all are rendered here.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\bQ[1-4]\s+20\d\d|\b\d{2}\s*\/\s*\d{2}\b|\d\s*sq\s*ft|\d\s*(K|M)\b|\d\s*min\b|\d\s*minutes\b|\d-bed|\d\s*bed\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, handover, plan, size, price, bedroom count or travel time in the partial; render it from data.js`);
+for (const name of [...R.projects.map((p) => p.name), ...R.projects.map((p) => p.dev), ...R.listings.map((l) => l.title), ISLAND_WHERE, MINA_BEACH, "Anantara", "InterContinental", "Waldorf", "Falcon Island", "Juwais", "Marriott", "Sora", "Emaar", "coral-shaped", "family-led", "beachfront one"])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js or a published page`);
+if (/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(off-plan\s+)?(launch|launches|projects|listings|apartments|villas|townhouses|homes|communities|areas)\b/i.test(toText(partialText))) throw new Error(`${TAG}: hand-typed count in the partial; render it from data.js`);
+
+const shortWords = toText(SHORT_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 75) throw new Error(`${TAG}: short answer is ${shortWords} words; keep it 40-75`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
+  .replace("<!--RFR:SHORT_FACTS-->", SHORT_FACTS)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:LARGE_LEDE-->", LARGE_LEDE)
+  .replace("<!--RFR:LARGE_ROWS-->", largeRows)
+  .replace("<!--RFR:LARGE_NOTE-->", LARGE_NOTE)
+  .replace("<!--RFR:SKY_TEXT-->", SKY_TEXT)
+  .replace("<!--RFR:PENT_TEXT-->", PENT_TEXT)
+  .replace("<!--RFR:NO_BENCH_TEXT-->", NO_BENCH_TEXT)
+  .replace("<!--RFR:LIVE_LEDE-->", LIVE_LEDE)
+  .replace("<!--RFR:ISLAND_CARDS-->", islandCards)
+  .replace("<!--RFR:LIVE_NOTE-->", LIVE_NOTE)
+  .replace("<!--RFR:NEARBY_LEDE-->", NEARBY_LEDE)
+  .replace("<!--RFR:NEARBY_CARDS-->", nearbyCards)
+  .replace("<!--RFR:CMP_LEDE-->", CMP_LEDE)
+  .replace("<!--RFR:CMP_HEAD-->", CMP_HEAD)
+  .replace("<!--RFR:CMP_ROWS-->", cmpRows)
+  .replace("<!--RFR:CMP_NOTE-->", CMP_NOTE)
+  .replace("<!--RFR:ALT_LEDE-->", ALT_LEDE)
+  .replace("<!--RFR:HAMRA_TEXT-->", HAMRA_TEXT)
+  .replace("<!--RFR:MINA_TEXT-->", MINA_TEXT)
+  .replace("<!--RFR:BEACH_TEXT-->", BEACH_TEXT)
+  .replace("<!--RFR:PROJECTS_LEDE-->", PROJECTS_LEDE)
+  .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
+  .replace("<!--RFR:PROJECTS_NOTE-->", PROJECTS_NOTE)
+  .replace("<!--RFR:OWNERSHIP_TEXT-->", OWNERSHIP_TEXT)
+  .replace("<!--RFR:COST_ROWS-->", costRows)
+  .replace("<!--RFR:FEES_TEXT-->", FEES_TEXT)
+  .replace("<!--RFR:GV_TEXT-->", GV_CORE)
+  .replace("<!--RFR:STEPS-->", stepItems)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const p of projects) {
+  if (!mainHtml.includes(`<th scope="row">${projectLink(p)}</th><td>${esc(p.dev)}</td><td>From ${price(p.from)}</td><td>${esc(p.handover)}</td><td>${planOf(p)}</td><td>${nd(esc(p.mix))}</td>`)) throw new Error(`${TAG}: ${p.slug} missing from an off-plan table`);
+}
+if ((projectRows.match(/<tr>/g) || []).length !== R.projects.length) throw new Error(`${TAG}: off-plan table does not have every data.js project`);
+if ((largeRows.match(/<tr>/g) || []).length !== largeProjects.length) throw new Error(`${TAG}: sky villa and penthouse table does not have every such data.js project`);
+for (const p of largeProjects) if (!pageText.includes(toText(largeLinePlain(p)))) throw new Error(`${TAG}: ${p.slug} is not described as data.js describes it`);
+for (const l of [...islandListings, ...nearby]) {
+  if (!mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: listing ${l.slug} has no card`);
+  if (!mainHtml.includes(`<p class="lfacts">${esc(l.type)}`)) throw new Error(`${TAG}: listing ${l.slug} card does not say what it is`);
+  if (!pageText.includes(toText(listingSentencePlain(l)))) throw new Error(`${TAG}: listing ${l.slug} is not described as what it is`);
+}
+for (const l of R.listings) if (![...islandListings, ...nearby].includes(l) && mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: ${l.slug} has a card but is neither an island listing nor a nearby villa or plot`);
+if (/Price on request/i.test(pageText) && !nearby.some((l) => l.price == null)) throw new Error(`${TAG}: "price on request" shown with no unpriced listing`);
+// A non-villa listing is never called a villa.
+for (const l of R.listings.filter((x) => !isHouse(x))) if (mainHtml.includes(`${esc(lc(l.title))} (villa`) || mainHtml.includes(`${esc(l.title)} (villa`)) throw new Error(`${TAG}: ${l.slug} is described as a villa`);
+for (const [a, parts] of [[island, [island.buy, island.rent, yieldOf(island)]], [hamra, [hamraHouseBuy, hamraVillaRent, yieldOf(hamra)]], [mina, [minaVillaBuy, minaVillaRent, yieldOf(mina)]]]) for (const s of parts) if (!pageText.includes(s)) throw new Error(`${TAG}: benchmark "${s}" for ${a.slug} missing from the page`);
+if (!pageText.includes(toText(NO_BENCH)) || !pageText.includes("we don’t publish a sky-villa price") || !pageText.includes("not the price of a sky villa or penthouse")) throw new Error(`${TAG}: the no-villa-benchmark or no-sky-villa-price statement is missing`);
+if (!pageText.includes(BEACHFRONT_SRC)) throw new Error(`${TAG}: the published beachfront sentence is missing`);
+if (!housesSale.length && !pageText.includes(NO_VILLA_SALE)) throw new Error(`${TAG}: no villa for sale in data.js, but the notice is missing`);
+// Never attach a price to an island villa, sky villa or penthouse as if it were a unit price.
+for (const m of pageText.matchAll(/(?:sky villas?|penthouses?|villas? on Al Marjan Island|Al Marjan Island villas?) (?:from|at|cost|costs|run|runs|priced at|start at|starts at)\b[^.;?]*?AED/gi)) throw new Error(`${TAG}: "${m[0]}" reads as a sky-villa, penthouse or island villa price`);
+// Never call Al Hamra Village or Mina Al Arab, or a villa there, beachfront.
+if (/(?:Al Hamra Village|Mina Al Arab)(?:’s)? (?:villas? )?(?:is|are) (?:the |a )?beach(?:front)?\b|beachfront villas? (?:in|at) (?:Al Hamra Village|Mina Al Arab)/i.test(pageText)) throw new Error(`${TAG}: copy calls Al Hamra Village or Mina Al Arab beachfront`);
+// Drive times: only those published on /al-marjan-island and /al-hamra-village.
+if (new RegExp(`${mina.name}[^.]*?\\d+ min`).test(pageText.replace(/Mina Al Arab side of the city/g, ""))) throw new Error(`${TAG}: a drive time is attached to ${mina.name}, but ${MA} publishes none to the island`);
+const allowedMin = new Set([...islandTravel.map((t) => t.min), HAMRA_MIN]);
+for (const m of pageText.matchAll(/(\d+) min(?:utes)?\b/g)) if (!allowedMin.has(Number(m[1]))) throw new Error(`${TAG}: travel time "${m[0]}" is not published`);
+// Every full AED amount on the page is a data.js project or listing price, a published fee or the Golden Visa threshold.
+const allowed = new Set([...projects.map((p) => p.from), ...R.listings.filter((l) => l.price != null).map((l) => l.price), PLAN_FEE, DEED_FEE, PLAN_FEE + DEED_FEE, GOLDEN_VISA]);
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js or published figure`);
+}
+const areaStrings = R.areas.flatMap((a) => [a.buy, a.rent]).join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark`);
+const allowedPct = new Set([`${REG_PCT}`, `${MORTGAGE_PCT}`, `${RFR_FEE_PCT}`, ...plans.flatMap((p) => p.split("/")), ...R.areas.flatMap((a) => yieldOf(a).match(/[\d.]+/g))]);
+for (const m of pageText.matchAll(/([\d.]+)%/g)) if (!allowedPct.has(m[1])) throw new Error(`${TAG}: percentage "${m[0]}" is not a data.js or published figure`);
+const allowedBeds = new Set([...R.areas.flatMap((a) => [...`${a.buy} ${a.rent}`.matchAll(/(\d)-bed/g)].map((m) => m[1])), ...R.listings.map((l) => String(l.beds))]);
+for (const m of pageText.matchAll(/\b(\d)-bed(?:room)?\b/g)) if (!allowedBeds.has(m[1])) throw new Error(`${TAG}: bedroom count "${m[0]}" is not from data.js`);
+if (!pageText.includes("does not by itself meet that threshold")) throw new Error(`${TAG}: Golden Visa caveat missing`);
+if (!pageText.includes("Law No. 11 of 2021") || !pageText.includes(`${REG_PCT}% + ${aed(PLAN_FEE + DEED_FEE)}`) || !pageText.includes(aed(GOLDEN_VISA))) throw new Error(`${TAG}: ownership, fee or Golden Visa fact missing`);
+const INTERNAL = [...Object.values(AREA_PAGES).filter((p) => p !== "/downtown-ras-al-khaimah"), ...projects.map((p) => PROJECT_PAGES[p.slug]), MARJAN_APTS_PATH, HAMRA_VILLAS_PATH, MINA_VILLAS_PATH, HAMRA_TOWNHOUSES_PATH, MINA_TOWNHOUSES_PATH, VFS, BF, "/villas-for-rent-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/rental-yield-ras-al-khaimah", "/freehold-areas-ras-al-khaimah", "/al-marjan-island-vs-mina-al-arab", "/al-marjan-island-vs-al-hamra-village", "/branded-residences-ras-al-khaimah", "/property-near-wynn-al-marjan-island", "/off-plan-vs-ready-property-ras-al-khaimah", "/off-plan-payment-plans-ras-al-khaimah", "/property-management-ras-al-khaimah", "/how-to-buy-property-in-ras-al-khaimah", "/mortgage-ras-al-khaimah", GV, FEES, CFB, "/off-plan"];
+for (const href of [...INTERNAL, WA, "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+const builds = (p) => {
+  const slug = p.replace(/^\//, "");
+  return existsSync(path.join(process.cwd(), "src/pages", `${slug}.astro`)) || existsSync(path.join(process.cwd(), "src", `${slug}-main.html`)) || existsSync(path.join(process.cwd(), "src/pages", slug, "index.astro"));
+};
+for (const href of INTERNAL.filter((h) => !Object.values(PROJECT_PAGES).includes(h))) if (!builds(href)) throw new Error(`${TAG}: link target ${href} is not a page on this site`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Al Marjan Island","item":`${SITE}/al-marjan-island`},{"@type":"ListItem","position":3,"name":"Al Marjan Island Villas for Sale","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Al Marjan Island villas for sale: why RFR publishes no villa price benchmark for Al Marjan Island (its island figures cover apartments and branded units), the island's villa-type homes (off-plan sky villas and penthouses in towers, with launch starting prices that are not sky-villa or penthouse prices), what RFR lists on the island and what it does not, the island compared with the standalone freehold villas in Al Hamra Village and Mina Al Arab, the beachfront distinction, every off-plan launch on the island, and the ownership rules, buying costs, buying steps and Golden Visa threshold.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Al Marjan Island","url":`${SITE}/al-marjan-island`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}},"citation":{"@type":"Legislation","name":"Ras Al Khaimah Law No. 11 of 2021 on the Land Register","url":LAW_URL}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="al-marjan-island-villas-for-sale" title={TITLE} description={DESCRIPTION_FINAL} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

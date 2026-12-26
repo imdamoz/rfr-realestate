@@ -129,6 +129,11 @@ export const HAMRA_TOWNHOUSES_PATH = "/al-hamra-village-townhouses-for-sale";
 // price), which compares every project here as the (apartment-only, no townhouse)
 // off-plan option on Al Marjan Island.
 export const MINA_TOWNHOUSES_PATH = "/mina-al-arab-townhouses-for-sale";
+// Al Marjan Island villas: the villa buying guide for the island itself (no published
+// villa benchmark there; its villa-type homes are the sky villas and penthouses in the
+// off-plan towers here), which compares every project here and points to the standalone
+// villas in Al Hamra Village and Mina Al Arab.
+export const MARJAN_VILLAS_PATH = "/al-marjan-island-villas-for-sale";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
