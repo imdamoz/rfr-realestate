@@ -1,0 +1,583 @@
+---
+// "Al Marjan Island apartments for rent" renter & landlord guide (published 26 Dec 2026),
+// targeting "apartments for rent on Al Marjan Island", "Al Marjan Island apartments for
+// rent Ras Al Khaimah", "rent an apartment on Al Marjan Island" and "Al Marjan Island
+// studio and 1 bedroom apartments for rent". Same architecture as
+// /al-marjan-island-villas-for-sale (the template): copy lives in
+// ../al-marjan-island-apartments-for-rent-main.html and only restates what the site
+// already publishes. Every rent, yield, listing detail, count, travel time, fee and
+// community fact is rendered here at build time, never hand-typed in the partial:
+//   - the island rent lines: areas[] "al-marjan-island" (today a 1-bed and a 2-bed line).
+//     data.js publishes NO studio rent benchmark, for the island or any area, and we list
+//     no studio to rent, so the page says so and never derives a studio rent. The island
+//     "studio" figure in data.js is a purchase entry point, and the page says that too;
+//   - the furnished one-bedroom sentence and the holiday-lets sentence: read from the
+//     published /al-marjan-island partial, guarded against data.js;
+//   - what we let on the island now: every listings[] rent entry whose area is
+//     "al-marjan-island" (today a furnished 2-bed duplex and a 1-bed with utilities
+//     included). The build fails if one becomes a studio, villa, townhouse or anything
+//     but an apartment, so the copy is re-read. The island listings for sale are shown as
+//     what they are: off-plan apartments for sale, not rentals;
+//   - the homes we let elsewhere (Al Hamra Village, Mina Al Arab, Downtown RAK), each
+//     shown as what it is (a villa is called a villa);
+//   - the comparison: areas[] rent lines and area-wide yields, the data.js area tags, the
+//     key facts tables of /al-marjan-island, /al-hamra-village and /mina-al-arab (Al
+//     Hamra Village publishes a drive time to the island, Mina Al Arab does not, so the
+//     page has none for it) and the beachfront sentence of /beachfront-property-...;
+//   - the renting steps: read from the #steps-to-rent list of
+//     /how-to-rent-property-in-ras-al-khaimah; contract, deposit, cheques, tenant checks
+//     and keys text from the same page; letting fees from it and
+//     /apartments-for-rent-ras-al-khaimah; management from /property-management-...
+// The site publishes no deposit amount, Ejari, utility or tenancy-law facts, so this page
+// states none. The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../al-marjan-island-apartments-for-rent-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, MARJAN_RENT_APTS_PATH, MARJAN_APTS_PATH, MARJAN_VILLAS_PATH, HAMRA_APTS_PATH, MINA_APTS_PATH, STUDIOS_PATH, STUDIO_PROJECTS } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "al-marjan-island-apartments-for-rent";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/al-marjan-island-apartments-for-rent";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Al Marjan Island Apartments for Rent: Rents & Listings | RFR";
+const H1 = "Al Marjan Island apartments for rent: rents, listings and how renting works";
+const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
+const PUBLISHED = "2026-12-26";
+const MODIFIED = "2026-12-26";
+const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20an%20apartment%20to%20rent%20on%20Al%20Marjan%20Island.";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== MARJAN_RENT_APTS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_RENT_APTS_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${WA}"`)) throw new Error(`${TAG}: the contact band's WhatsApp link does not match WA`);
+if (!rawHtml.includes("Published 26 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+// Listing sentences carry commas of their own, so lists of them are joined with semicolons.
+const listSemi = (arr) => arr.join("; ");
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const plural = (n, one, many) => (n === 1 ? one : many);
+const art = (s) => (/^(?:[aeiu]|o(?!ne\b|ne-)|8|11|18)/i.test(s) ? "an " : "a ");
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + esc(a.name);
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+const BED_WORD = { 1: "one-bedroom", 2: "two-bedroom", 3: "three-bedroom", 4: "four-bedroom" };
+const bedWord = (n) => { if (!BED_WORD[n]) throw new Error(`${TAG}: no word for a ${n}-bed line`); return BED_WORD[n]; };
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const ISLAND = "al-marjan-island";
+const HAMRA = "al-hamra-village";
+const MINA = "mina-al-arab";
+const DOWNTOWN = "downtown-rak";
+const COMPARE = [ISLAND, HAMRA, MINA];
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area guide here; update AREA_PAGES`);
+for (const slug of [...COMPARE, DOWNTOWN]) if (!areaBy(slug)) throw new Error(`${TAG}: area ${slug} missing from data.js`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const YIELD_RE = /^[\d.]+–[\d.]+% gross \(indicative\)$/;
+for (const a of R.areas) if (!/AED/.test(a.rent) || !YIELD_RE.test(a.yield)) throw new Error(`${TAG}: unrecognised rent or yield for ${a.slug} in data.js`);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const island = areaBy(ISLAND);
+const hamra = areaBy(HAMRA);
+const mina = areaBy(MINA);
+const downtown = areaBy(DOWNTOWN);
+const islandName = esc(island.name);
+if (IMAGE !== `${SITE}/${island.img}`) throw new Error(`${TAG}: IMAGE is not the data.js Al Marjan Island image (${island.img})`);
+if (!rawHtml.includes(`src="${island.img}"`)) throw new Error(`${TAG}: hero image is not the data.js Al Marjan Island image`);
+
+// Every rent line, split into segments: "1-bed ~AED 65–90K / yr", "2-bed apt ~...",
+// "3-bed villa ~...". Unknown shapes fail the build.
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const RENT_SEG_RE = /^(\d)-bed(?: (apt|villa))? ~AED ([\d.]+)–([\d.]+)K \/ yr$/;
+const rentSegs = (a) => segs(a.rent).map((seg) => {
+  const m = seg.match(RENT_SEG_RE);
+  if (!m) throw new Error(`${TAG}: unrecognised rent line "${seg}" for ${a.slug} in data.js; re-check the copy`);
+  return { seg, beds: Number(m[1]), kind: m[2] === "villa" ? "villa" : "apt", lo: Number(m[3]) * 1000, hi: Number(m[4]) * 1000, range: `AED ${m[3]}–${m[4]}K` };
+});
+// No area publishes a studio rent line: the page says so and never derives one.
+for (const a of R.areas) if (/studio/i.test(a.rent)) throw new Error(`${TAG}: data.js now publishes a studio rent line for ${a.slug}; re-write the "no studio rent benchmark" copy`);
+const islandSegs = rentSegs(island);
+if (islandSegs.some((s) => s.kind !== "apt")) throw new Error(`${TAG}: the island rent line now has a villa segment; re-check the copy`);
+const isl1 = islandSegs.find((s) => s.beds === 1);
+const isl2 = islandSegs.find((s) => s.beds === 2);
+if (!isl1 || !isl2) throw new Error(`${TAG}: expected a 1-bed and a 2-bed rent line for ${island.name} in data.js ("${island.rent}"); re-check the copy`);
+const islBeds = islandSegs.map((s) => s.beds).sort((a, b) => a - b);
+const maxIslBeds = islBeds[islBeds.length - 1];
+const islBedsPhrase = listPhrase(islBeds.map((b) => `${bedWord(b)}s`));
+const aptSegs = (a) => rentSegs(a).filter((s) => s.kind === "apt");
+const villaSegs = (a) => rentSegs(a).filter((s) => s.kind === "villa");
+for (const a of [hamra, mina]) if (!aptSegs(a).length || !villaSegs(a).length) throw new Error(`${TAG}: expected an apartment and a villa rent line for ${a.slug} in data.js; re-check the copy`);
+if (villaSegs(downtown).length || !aptSegs(downtown).length) throw new Error(`${TAG}: the ${downtown.name} rent line changed shape in data.js; re-check the copy`);
+const segList = (arr) => arr.map((s) => nd(esc(s.seg))).join(" &middot; ");
+const perYear = (s) => `about ${nd(s.range)} a year`;
+const STUDIO_BUY_RE = /^From ~AED ([\d.]+K) \(studio\)$/;
+const studioBuy = segs(island.buy).find((s) => STUDIO_BUY_RE.test(s)) ?? null;
+if (!studioBuy) throw new Error(`${TAG}: the island studio purchase line changed in data.js ("${island.buy}"); re-check the studio copy`);
+
+// ---- Listings (data.js listings[]) ------------------------------------------------
+const isApt = (l) => /apartment/i.test(l.type) && !/villa|townhouse|studio|plot/i.test(l.type);
+for (const l of R.listings) {
+  if (!l.type || !l.imgs?.[0] || !l.status || !l.sqft || !["buy", "rent"].includes(l.cat) || !areaBy(l.area)) throw new Error(`${TAG}: listing ${l.slug} has no type, image, status, size, category or area in data.js`);
+  if (l.price != null && !Number.isFinite(l.price)) throw new Error(`${TAG}: listing ${l.slug} has a non-numeric price in data.js`);
+  if (l.cat === "rent" && l.price == null) throw new Error(`${TAG}: rental ${l.slug} has no yearly rent in data.js`);
+}
+// No studio is listed to rent anywhere: the page says so.
+const studioRentals = R.listings.filter((l) => l.cat === "rent" && (!l.beds || /studio/i.test(`${l.type} ${l.title}`)));
+if (studioRentals.length) throw new Error(`${TAG}: data.js now lists a studio to rent (${studioRentals.map((l) => l.slug).join(", ")}); re-write the "no studio to rent" copy`);
+const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+const islandRent = R.listings.filter((l) => l.area === ISLAND && l.cat === "rent").sort(byPrice);
+const islandSale = R.listings.filter((l) => l.area === ISLAND && l.cat === "buy").sort(byPrice);
+// What we let on the island must be an apartment with bedrooms: anything else needs the copy re-read.
+for (const l of islandRent) if (!isApt(l) || !(l.beds >= 1)) throw new Error(`${TAG}: island rental ${l.slug} is "${l.type}" (${l.beds} bed), not an apartment with bedrooms; re-read the copy`);
+if (!islandRent.length) throw new Error(`${TAG}: we let nothing on ${island.name} any more; re-write the "on RFR now" copy`);
+// What we list for sale on the island must be off-plan apartments with a price: the copy says so.
+for (const l of islandSale) if (!l.offplan || !isApt(l) || l.price == null) throw new Error(`${TAG}: island listing ${l.slug} for sale is not a priced off-plan apartment; re-read the copy`);
+const nearbyRent = R.listings.filter((l) => l.cat === "rent" && l.area !== ISLAND).sort((a, b) => R.areas.findIndex((x) => x.slug === a.area) - R.areas.findIndex((x) => x.slug === b.area) || byPrice(a, b));
+const sqft = (l) => `${Number(l.sqft).toLocaleString("en-US")} sq ft`;
+const hasValue = (v) => v && v !== "—";
+// Where a listing sits, when its data.js description says (as /mina-al-arab-villas-for-sale shows it).
+const LOC_RE = /\b(in Al [A-Z][a-z]+)\b[^.]*?\b(on the Mina Al Arab side of the city)\b/;
+const locOf = (l) => (l.desc && LOC_RE.test(l.desc) ? l.desc.match(LOC_RE).slice(1).join(", ") : null);
+const notApt = (l) => (isApt(l) ? "" : `, which is ${art(lc(l.type))}${esc(lc(l.type))}, not an apartment`);
+const rentExtras = (l) => [hasValue(l.furnishing) && !/furnished/i.test(l.title) ? esc(lc(l.furnishing)) : null, hasValue(l.view) ? `${esc(lc(l.view))} view` : null, /under offer/i.test(l.status) ? "under offer" : null].filter(Boolean).map((s) => `, ${s}`).join("");
+const listingSentence = (l) => l.cat === "rent"
+  ? `${esc(lc(l.title))} (${esc(lc(l.type))}) to rent ${onIn(areaBy(l.area))}${locOf(l) ? `, ${esc(locOf(l))}` : ""}, ${price(l.price)} a year${rentExtras(l)}${notApt(l)}`
+  : `${esc(lc(l.title))} (${esc(lc(l.type))}${l.offplan ? ", off-plan" : ""}) for sale ${onIn(areaBy(l.area))}, ${price(l.price)}${l.offplan && l.handover ? `, handover ${esc(l.handover)}` : ""}`;
+const listingSentencePlain = (l) => listingSentence(l).replace(/<[^>]+>/g, "");
+const shortRental = (l) => `${art(lc(l.title))}${esc(lc(l.title))} (${price(l.price)} a year)`;
+
+function card(l) {
+  const area = areaBy(l.area);
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  const meta = l.cat === "rent" ? "Rent" : l.offplan ? "Off-plan" : "Buy";
+  const priceHtml = `${price(l.price)}${l.cat === "rent" ? " <small>/ yr</small>" : ""}`;
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? sqft(l) : null].filter(Boolean).join(" &middot; ");
+  const extra = [l.type, hasValue(l.furnishing) ? l.furnishing : null, hasValue(l.view) ? `${l.view} view` : null].filter(Boolean).map(esc).join(" &middot; ");
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(area.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">${meta} &mdash; ${esc(area.name)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice">${priceHtml}</p>
+            <p class="lfacts">${facts}</p>
+            <p class="lfacts">${extra}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const aptCount = (arr) => `${word(arr.length)} ${plural(arr.length, "apartment", "apartments")}`;
+// Where each island rental sits against the published line for its size.
+const lineFor = (l) => islandSegs.find((s) => s.beds === l.beds) ?? null;
+const inLine = (l) => { const s = lineFor(l); if (!s) return null; return l.price >= s.lo && l.price <= s.hi ? "inside" : l.price < s.lo ? "below" : "above"; };
+const islandRentLines = islandRent.map((l) => `${listingSentence(l)}${lineFor(l) ? ` (${inLine(l)} the published ${l.beds}-bed line, ${nd(esc(lineFor(l).seg))})` : " (no published line for its size)"}`);
+const utilIncl = islandRent.filter((l) => /utilities included/i.test(l.title));
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const keyFactOf = (html, where) => (k) => {
+  const m = html.match(new RegExp(`<tr><th scope="row">${k}</th><td>(.*?)</td></tr>`));
+  if (!m) throw new Error(`${TAG}: ${where} no longer has a "${k}" key fact`);
+  return m[1];
+};
+const AMI = "/al-marjan-island";
+const AHV = "/al-hamra-village";
+const MA = "/mina-al-arab";
+const HTR = "/how-to-rent-property-in-ras-al-khaimah";
+const AFR = "/apartments-for-rent-ras-al-khaimah";
+const PM = "/property-management-ras-al-khaimah";
+const BSL = "/buy-sell-lease";
+const BF = "/beachfront-property-ras-al-khaimah";
+const amiHtml = read("src/al-marjan-island-main.html");
+const hamraHtml = read("src/al-hamra-village-main.html");
+const minaHtml = read("src/mina-al-arab-main.html");
+const htrHtml = read("src/how-to-rent-property-in-ras-al-khaimah-main.html");
+const afrHtml = read("src/apartments-for-rent-ras-al-khaimah-main.html");
+const afrPage = read("src/pages/apartments-for-rent-ras-al-khaimah.astro");
+const pmHtml = read("src/property-management-ras-al-khaimah-main.html");
+const bslHtml = read("src/buy-sell-lease-main.html");
+const beachHtml = read("src/beachfront-property-ras-al-khaimah-main.html");
+const amisHtml = read("src/al-marjan-island-apartments-for-sale-main.html");
+const cfbHtml = read("src/can-foreigners-buy-property-in-ras-al-khaimah-main.html");
+
+// Community key facts.
+const amiFact = keyFactOf(amiHtml, AMI);
+const hamraFact = keyFactOf(hamraHtml, AHV);
+const minaFact = keyFactOf(minaHtml, MA);
+const ISLAND_WHERE = amiFact("Where");
+const ISLAND_OWNERSHIP = amiFact("Ownership");
+const ISLAND_WYNN = amiFact("Wynn");
+const ISLAND_TRAVEL = amiFact("Getting there");
+if (ISLAND_WHERE !== "Four man-made, coral-shaped islands off the Al Hamra coast, Ras Al Khaimah, UAE" || ISLAND_OWNERSHIP !== "Designated freehold area: foreign buyers can own property outright, including off-plan units") throw new Error(`${TAG}: ${AMI} key facts changed; re-check the island copy`);
+if (amiFact("To rent") !== nd(esc(island.rent)) || amiFact("Gross yield") !== nd(esc(island.yield))) throw new Error(`${TAG}: ${AMI} key facts no longer match the data.js island rent or yield`);
+const islandTravel = [...ISLAND_TRAVEL.matchAll(/([A-Z][A-Za-z()& ]+?) (\d+) min/g)].map((m) => ({ to: m[1].trim(), min: Number(m[2]) }));
+if (islandTravel.length !== 3) throw new Error(`${TAG}: could not read the travel times on ${AMI}`);
+const HAMRA_WHAT = hamraFact("What it is");
+const HAMRA_HOMES = hamraFact("Homes");
+const HAMRA_OWN = hamraFact("Ownership");
+const hamraDrive = hamraFact("Getting there").match(new RegExp(`${island.name} about (\\d+) min`));
+if (!hamraDrive) throw new Error(`${TAG}: ${AHV} no longer publishes a drive time to ${island.name}`);
+const HAMRA_MIN = Number(hamraDrive[1]);
+if (HAMRA_OWN !== "Designated freehold area: foreign buyers can own property outright") throw new Error(`${TAG}: ${AHV} key facts changed; re-check the copy`);
+if (hamraFact("To rent") !== nd(esc(hamra.rent)) || hamraFact("Gross yield") !== nd(esc(hamra.yield))) throw new Error(`${TAG}: ${AHV} key facts no longer match data.js`);
+const MINA_WHAT = minaFact("What it is");
+const MINA_HOMES = minaFact("Homes");
+const MINA_OWN = minaFact("Ownership");
+if (MINA_HOMES !== "Villas, townhouses and lagoon-front apartments" || MINA_OWN !== "Designated freehold area: foreign buyers can own property outright") throw new Error(`${TAG}: ${MA} key facts changed; re-check the copy`);
+if (minaFact("To rent") !== nd(esc(mina.rent)) || minaFact("Gross yield") !== nd(esc(mina.yield))) throw new Error(`${TAG}: ${MA} key facts no longer match data.js`);
+// /mina-al-arab publishes no drive time to the island, so this page has none for it.
+if (new RegExp(`${island.name} (?:about )?\\d+ min`).test(minaFact("Getting there"))) throw new Error(`${TAG}: ${MA} now publishes a drive time to ${island.name}; consider adding it`);
+
+// What /al-marjan-island says about renting there.
+const FURN_RE = /Furnished one-bedrooms in our book rent for between <span class="price" data-aed="(\d+)">AED ([\d,]+)<\/span> and <span class="price" data-aed="(\d+)">AED ([\d,]+)<\/span> a year/;
+const furnM = amiHtml.match(FURN_RE);
+if (!furnM) throw new Error(`${TAG}: ${AMI} no longer publishes its furnished one-bedroom rent sentence`);
+const FURN_LO = Number(furnM[1]);
+const FURN_HI = Number(furnM[3]);
+if (FURN_LO !== isl1.lo || FURN_HI !== isl1.hi || aed(FURN_LO) !== `AED ${furnM[2]}` || aed(FURN_HI) !== `AED ${furnM[4]}`) throw new Error(`${TAG}: the ${AMI} furnished one-bedroom figures no longer match the data.js 1-bed line`);
+const FURN_TEXT = `Furnished one-bedrooms in our book rent for between ${price(FURN_LO)} and ${price(FURN_HI)} a year`;
+const HOLIDAY_SRC = "Holiday lets, furnished homes rented short-term to visitors, are common on Al Marjan Island near the resorts.";
+need(amiHtml, HOLIDAY_SRC, AMI);
+const FAMILY = "the most family-led";
+need(amiHtml, "If you want tenants in place from day one, or a quieter family community, compare the", AMI);
+need(amiHtml, `<a class="ulink" href="/mina-al-arab">Mina Al Arab</a> are ${FAMILY}.`, AMI);
+const utilName = (l) => `${bedWord(l.beds)} ${esc(lc(l.type))}`;
+const UTIL_TEXT = utilIncl.length
+  ? `The ${listPhrase(utilIncl.map(utilName))} we let on the island ${plural(utilIncl.length, "has", "have")} utilities included in the rent, per ${plural(utilIncl.length, "its listing", "their listings")}; ask us what each home includes.`
+  : "Ask us what each home includes.";
+const workM = amiHtml.match(/is the closest established community, around (\d+) minutes away, and is where much of the resort workforce is expected to rent\./);
+if (!workM || Number(workM[1]) !== HAMRA_MIN) throw new Error(`${TAG}: ${AMI} no longer says ${hamra.name} is where the resort workforce is expected to rent, about ${HAMRA_MIN} minutes away`);
+const WORKFORCE = `${esc(hamra.name)} is the closest established community, around ${HAMRA_MIN} minutes away, and is where much of the resort workforce is expected to rent`;
+const WYNN_TENANT_RE = /A unit handing over in (Q[1-4] \d{4}) can be tenanted before the scheduled (\d{4}) Wynn opening\./;
+const wynnM = amiHtml.match(WYNN_TENANT_RE);
+if (!wynnM) throw new Error(`${TAG}: ${AMI} no longer publishes its "tenanted before the Wynn opening" sentence`);
+if (!ISLAND_WYNN.includes(wynnM[2])) throw new Error(`${TAG}: the Wynn year on ${AMI} is inconsistent`);
+const SERVICE_CHARGE = "Before you buy to let, ask for the service charge in writing and for rents achieved in completed buildings nearby rather than a projected yield.";
+need(amisHtml, SERVICE_CHARGE, MARJAN_APTS_PATH);
+
+// The beachfront distinction.
+const BEACHFRONT_SRC = "Of the areas we cover, Al Marjan Island is the beachfront one. Mina Al Arab is on the water around lagoons, and Al Hamra Village is on the coast with a marina.";
+need(beachHtml, BEACHFRONT_SRC, BF);
+
+// data.js has no area field on a project: this is where the site says they are all on the island.
+const nAll = R.projects.length;
+need(cfbHtml, `Our current book carries ${word(nAll)} off-plan launches on Al Marjan Island`, "/can-foreigners-buy-property-in-ras-al-khaimah");
+const studioProjects = [...STUDIO_PROJECTS].sort((a, b) => a.from - b.from);
+
+// Renting: /how-to-rent-property-in-ras-al-khaimah (+ /apartments-for-rent, /buy-sell-lease).
+const stepsBlock = htrHtml.match(/id="steps-to-rent"[\s\S]*?<ol>([\s\S]*?)<\/ol>/);
+if (!stepsBlock) throw new Error(`${TAG}: ${HTR} no longer has its #steps-to-rent list`);
+const steps = [...stepsBlock[1].matchAll(/<li><b>([\s\S]*?)<\/b>\s*([\s\S]*?)<\/li>/g)].map((m) => ({ name: m[1].trim(), text: m[2].trim() }));
+if (steps.length !== 4) throw new Error(`${TAG}: expected four renting steps on ${HTR}, found ${steps.length}`);
+const stepItems = steps.map((s) => `            <li><b>${s.name}</b> ${s.text}</li>`).join("\n");
+const CHEQUES_RE = /<p>Most landlords here accept up to (\d+) cheques a year\. Confirm the exact cheque terms with your advisor before you make an offer\.<\/p>/;
+const chequesM = htrHtml.match(CHEQUES_RE);
+if (!chequesM) throw new Error(`${TAG}: ${HTR} no longer publishes its cheques paragraph`);
+const CHEQUES = Number(chequesM[1]);
+const CHEQUES_SRC = `Most landlords here accept up to ${CHEQUES} cheques a year. Confirm the exact cheque terms with your advisor before you make an offer.`;
+need(afrHtml, `Most landlords here accept up to ${CHEQUES} cheques a year.`, AFR);
+need(bslHtml, `Most landlords here accept up to ${CHEQUES} cheques a year.`, BSL);
+if (!steps.some((s) => s.text.includes(`up to ${CHEQUES} cheques a year`))) throw new Error(`${TAG}: the ${HTR} steps no longer quote the cheque terms`);
+const FAST_SRC = "Furnished island units move fast.";
+if (!steps.some((s) => s.text.includes(FAST_SRC))) throw new Error(`${TAG}: the ${HTR} steps no longer say "${FAST_SRC}"`);
+const CONTRACT_SRC = "The terms, the deposit and the cheques are agreed and signed in the contract. Rents here are quoted per year. We publish no standard deposit amount: it is agreed with the landlord for each home, so ask your advisor for the exact figures in writing before you sign.";
+need(htrHtml, CONTRACT_SRC, HTR);
+need(afrPage, "Rents here are quoted per year", AFR);
+const CHECKS_SRC = "For landlords we check a tenant&rsquo;s ID, visa, income and past landlord references, and the landlord approves every tenant. Having those ready speeds things up.";
+need(htrHtml, CHECKS_SRC, HTR);
+need(bslHtml, "We check ID, visa, income and past landlord references. You approve every tenant.", BSL);
+const KEYS_SRC = "Move-in, utilities and one contact for anything after.";
+need(htrHtml, KEYS_SRC, HTR);
+const sendBlock = htrHtml.match(/id="what-to-send">\s*<h3>What to send us first<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
+if (!sendBlock) throw new Error(`${TAG}: ${HTR} no longer has its "What to send us first" list`);
+const sendItems = [...sendBlock[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1].trim());
+if (sendItems.length !== 4) throw new Error(`${TAG}: expected four items in the ${HTR} "What to send us first" list`);
+const VIEWINGS_SRC = "Send your budget and move-in date and we&rsquo;ll line up viewings this week.";
+need(htrHtml, VIEWINGS_SRC, HTR);
+
+// Letting fees and management.
+const LEASE_PCT = 5;   // RFR leasing fee, % + VAT (landlords)
+const MGMT_PCT = 5;    // RFR management, from % of the annual rent (+ VAT)
+for (const s of [`<tr><th scope="row">Leasing fee (landlords)</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, `<tr><th scope="row">Management (landlords)</th><td>From ${MGMT_PCT}% of the annual rent</td></tr>`]) need(htrHtml, s, HTR);
+for (const s of [`<tr><th scope="row">Leasing fee</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, `<tr><th scope="row">Management</th><td>From ${MGMT_PCT}% of the annual rent</td></tr>`, `<tr><th scope="row">Tenant checks</th><td>ID, visa, income and references</td></tr>`]) need(afrHtml, s, AFR);
+need(pmHtml, `Management costs from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start`, PM);
+need(bslHtml, `${LEASE_PCT}% + VAT, in writing up front.`, BSL);
+need(bslHtml, `From ${MGMT_PCT}% of the annual rent.`, BSL);
+const LETTING_SRC = "A rent estimate, furnished or not; the right tenant, approved by you; the contract; and, if you want it, management: rent, repairs and a clear statement every quarter.";
+need(afrHtml, LETTING_SRC, AFR);
+need(htrHtml, LETTING_SRC, HTR);
+const PM_SRC = "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter. One contact handles all of it.";
+need(pmHtml, PM_SRC, PM);
+const OVERSEAS_SRC = "Many of our clients live overseas. We view properties for you on video and can manage the place once you own it, so the rent, the repairs and the statements all come through one contact.";
+need(pmHtml, OVERSEAS_SRC, PM);
+const GROSS_SRC = "<b>Gross yield:</b> annual rent divided by purchase price, before costs like service charges and management fees.";
+need(pmHtml, GROSS_SRC, PM);
+const BSL_CONTRACT = "Terms, deposit and cheques agreed and signed.";
+need(bslHtml, BSL_CONTRACT, BSL);
+
+// ---- Rendered copy --------------------------------------------------------------
+const NO_STUDIO = `We publish no studio rent benchmark for ${islandName}, or for any area we cover, and we list no studio to rent, so we don&rsquo;t quote a studio rent`;
+const studioSale = islandSale.filter((l) => !l.beds);
+const STUDIO_SALE_TEXT = studioSale.length ? `The only ${plural(studioSale.length, "studio", "studios")} we list on the island ${plural(studioSale.length, "is", "are")} for sale, not to rent: the ${listPhrase(studioSale.map(listingSentence))}.` : "We list no studio on the island at the moment, to rent or for sale.";
+const STUDIO_PROJ_TEXT = studioProjects.length ? `Studios are in the unit mix of ${word(studioProjects.length)} off-plan ${plural(studioProjects.length, "launch", "launches")} on the island, ${listPhrase(studioProjects.map((p) => esc(p.name)))}, which are for sale off-plan.` : "";
+const STUDIO_BUY_TEXT = `The studio figure in our island benchmarks, ${nd(esc(studioBuy))}, is a purchase entry point, not a rent.`;
+const NO_STUDIO_TEXT = `${NO_STUDIO}. Our island rent lines are for ${islBedsPhrase} only: ${segList(islandSegs)}. ${STUDIO_BUY_TEXT} ${STUDIO_SALE_TEXT} ${STUDIO_PROJ_TEXT} If a studio comes up to rent, <a href="#contact">ask us</a>.`;
+
+const QUICK_ANSWER = `We publish ${word(islandSegs.length)} yearly rent lines for apartments on ${islandName}: ${listPhrase(islandSegs.map((s) => nd(esc(s.seg))))}. We publish no studio rent benchmark and list no studio to rent. On RFR now we let ${listPhrase(islandRent.map(shortRental))} on the island; the island apartments we list for sale are off-plan, not rentals.`;
+const QUICK_FACTS = `${FURN_TEXT}, as our <a href="${AMI}">area guide</a> puts it. ${HOLIDAY_SRC} Renting takes ${word(steps.length)} steps, from budget to keys; rents are quoted per year, and most landlords here accept up to ${CHEQUES} cheques a year. We publish no standard deposit amount: it is agreed with the landlord for each home. For landlords, our leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT; the indicative gross yield we publish for the island is ${nd(esc(yieldOf(island)))}, area-wide.`;
+
+const listedFor = (s) => { const ls = islandRent.filter((l) => l.beds === s.beds); return ls.length ? cap(listPhrase(ls.map(listingSentence))) : "Nothing at the moment"; };
+const rentRows = [
+  ...islandSegs.map((s) => `              <tr><th scope="row">${cap(bedWord(s.beds))}</th><td>${nd(esc(s.seg))}</td><td>${listedFor(s)}</td></tr>`),
+  `              <tr><th scope="row">Studio</th><td>None published</td><td>Nothing; we list no studio to rent</td></tr>`,
+].join("\n");
+const unlisted = islandRent.filter((l) => !lineFor(l));
+if (unlisted.length) throw new Error(`${TAG}: island rental ${unlisted[0].slug} has no published line for its size; decide how to show it`);
+const RENT_LEDE = `The yearly rents we publish for apartments on ${islandName} are ${listPhrase(islandSegs.map((s) => `${perYear(s)} for ${art(bedWord(s.beds))}${bedWord(s.beds)}`))}. Rents here are quoted per year. We publish no line for studios, and none above ${word(maxIslBeds)} bedrooms.`;
+const RENT_NOTE = `${FURN_TEXT}. What we let now sits against those lines: ${listSemi(islandRentLines)}. For any other size, <a href="#contact">ask us for exact figures</a>.`;
+const FURNISHED_TEXT = `${FURN_TEXT}, and ${lc(FAST_SRC.replace(".", ""))}, so ask for a viewing early. ${HOLIDAY_SRC} If you want tenants in place from day one, or a quieter family community, our area guide points to ${areaLink(hamra)} and ${areaLink(mina)} as ${FAMILY}. ${UTIL_TEXT}`;
+const YIELD_TEXT = `The indicative gross yield we publish for ${islandName} is ${nd(esc(yieldOf(island)))}, area-wide: not a figure for any one apartment and not a forecast; nobody can promise a return. ${GROSS_SRC.replace("<b>Gross yield:</b> annual rent", "Gross yield is annual rent")} ${SERVICE_CHARGE}`;
+
+const LIVE_LEDE = `Everything we let on ${islandName} right now, each card saying what it is: ${aptCount(islandRent)} to rent, ${listSemi(islandRent.map(listingSentence))}. None of them is a studio. Our book changes, so ask us what else is coming up.`;
+const LIVE_NOTE = islandSale.length
+  ? `We also list ${aptCount(islandSale)} for sale on the island${islandSale.every((l) => l.offplan) ? ", all off-plan" : ""}: the ${listSemi(islandSale.map(listingSentence))}. They are for sale, not to rent, so they are not rentals and have no cards here. Prices, launches and buying costs: <a href="${MARJAN_APTS_PATH}">Al Marjan Island apartments for sale</a>. Sky villas and penthouses: <a href="${MARJAN_VILLAS_PATH}">Al Marjan Island villas for sale</a>.`
+  : `We list nothing for sale on the island at the moment. Buying there: <a href="${MARJAN_APTS_PATH}">Al Marjan Island apartments for sale</a>.`;
+const NEARBY_LEDE = nearbyRent.length
+  ? `Off the island, and not counted as Al Marjan Island apartments: the ${listSemi(nearbyRent.map(listingSentence))}. ${WORKFORCE}.`
+  : `We let nothing off the island at the moment. ${WORKFORCE}.`;
+
+// ---- Comparison table -----------------------------------------------------------
+const rentListedIn = (slug) => {
+  const ls = R.listings.filter((l) => l.cat === "rent" && l.area === slug).sort(byPrice);
+  if (!ls.length) return "None at the moment";
+  const apts = ls.filter(isApt);
+  return `${cap(listPhrase(ls.map((l) => `${esc(lc(l.title))} (${esc(lc(l.type))}), ${price(l.price)} a year`)))}${apts.length ? "" : "; no apartment to rent at the moment"}`;
+};
+const CMP_HEAD = `<th scope="col">${areaLink(island)}</th><th scope="col">${areaLink(hamra)}</th><th scope="col">${areaLink(mina)}</th>`;
+const tagOf = (a) => esc(a.tag);
+const cmpRows = [
+  ["What it&rsquo;s like", tagOf(island), tagOf(hamra), tagOf(mina)],
+  ["What it is", esc(ISLAND_WHERE), HAMRA_WHAT, esc(MINA_WHAT)],
+  ["Homes", "&mdash;", HAMRA_HOMES, esc(MINA_HOMES)],
+  ["Apartment rent lines (indicative)", segList(aptSegs(island)), segList(aptSegs(hamra)), segList(aptSegs(mina))],
+  ["Villa rent line (indicative)", "None published", segList(villaSegs(hamra)), segList(villaSegs(mina))],
+  ["Studio rent benchmark", "None published", "None published", "None published"],
+  ["Indicative gross yield (area-wide)", nd(esc(yieldOf(island))), nd(esc(yieldOf(hamra))), nd(esc(yieldOf(mina)))],
+  ["What we let there now", rentListedIn(ISLAND), rentListedIn(HAMRA), rentListedIn(MINA)],
+  ["On the water", "The beachfront area we cover", "On the coast with a marina", "On the water around lagoons"],
+  [`Drive to ${islandName}`, "&mdash;", `About ${HAMRA_MIN} min`, "None published"],
+  ["Our guides", `<a href="${AMI}">Area guide</a> &middot; <a href="${MARJAN_APTS_PATH}">apartments for sale</a>`, `<a href="${AHV}">Area guide</a> &middot; <a href="${HAMRA_APTS_PATH}">apartments for sale</a>`, `<a href="${MA}">Area guide</a> &middot; <a href="${MINA_APTS_PATH}">apartments for sale</a>`],
+].map(([k, a, b, c]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${b}</td><td>${c}</td></tr>`).join("\n");
+// Same-size apartment lines next door, against the island line.
+const posOf = (s, isl) => (s.hi < isl.lo ? "entirely below the island line" : s.lo > isl.hi ? "entirely above the island line" : s.lo < isl.lo && s.hi < isl.hi ? "lower at both ends than the island line" : s.lo > isl.lo && s.hi > isl.hi ? "higher at both ends than the island line" : "overlapping the island line");
+const sameSize = (a) => aptSegs(a).map((s) => { const isl = islandSegs.find((x) => x.beds === s.beds); return isl ? { a, s, isl, pos: posOf(s, isl) } : null; }).filter(Boolean);
+const cmps = [...sameSize(hamra), ...sameSize(mina)];
+if (cmps.length < 2) throw new Error(`${TAG}: expected same-size apartment rent lines in ${hamra.name} and ${mina.name}; re-check the comparison copy`);
+const cmpPhrase = (c, cls = "") => `in ${areaLink(c.a, cls)}, ${art(bedWord(c.s.beds))}${bedWord(c.s.beds)} apartment is published at ${perYear(c.s)}, ${c.pos} (${perYear(c.isl)} on ${islandName})`;
+if (villaSegs(hamra).length !== 1 || villaSegs(mina).length !== 1) throw new Error(`${TAG}: expected exactly one villa rent line in ${hamra.name} and ${mina.name}; re-check the comparison copy`);
+const CMP_LEDE = `${cap(word(COMPARE.length))} designated freehold communities side by side, for someone renting an apartment: the rent lines we publish for each, the area-wide yields, and what we let in each now.`;
+const CMP_NOTE = `Size for size: ${cmps.map((c) => cmpPhrase(c)).join("; ")}. The rent lines differ by area: on the island they are apartment lines only, while in ${esc(hamra.name)} and ${esc(mina.name)} one line of each is for a villa. ${BEACHFRONT_SRC} The yields are area-wide, gross and indicative, not a figure for any one home and not a forecast.`;
+
+// ---- Renting ------------------------------------------------------------------------
+const STEPS_LEDE = `${cap(word(steps.length))} steps from budget to keys, the same on the island as anywhere we cover. ${VIEWINGS_SRC}`;
+const CONTRACT_TEXT = CONTRACT_SRC;
+const CHEQUES_TEXT = CHEQUES_SRC;
+const CHECKS_TEXT = CHECKS_SRC;
+const KEYS_TEXT = `${KEYS_SRC} ${UTIL_TEXT}`;
+const tenantChecklist = [
+  `What to send us first: ${listPhrase(sendItems.map(lc))}. Budget against the island lines: ${segList(islandSegs)}.`,
+  `Furnished or unfurnished: ${lc(FAST_SRC)}`,
+  `The papers landlords check: ID, visa, income and past landlord references. Having those ready speeds things up.`,
+  `Cheques: most landlords here accept up to ${CHEQUES} a year; confirm the exact terms before you make an offer.`,
+  `The deposit: we publish no standard amount; it is agreed with the landlord for each home, so ask for the exact figures in writing before you sign.`,
+  `What the rent includes: ${lc(UTIL_TEXT)}`,
+].map((s) => `            <li>${s.trim()}</li>`).join("\n");
+
+// ---- Landlords --------------------------------------------------------------------
+const LANDLORD_LEDE = `We find and check the tenants, and can manage the apartment for you. ${PM_SRC}`;
+const feeRows = [
+  ["Leasing fee", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+  ["Tenant checks", "ID, visa, income and references"],
+  ["Contract", BSL_CONTRACT.replace(/\.$/, "")],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const LETTING_TEXT = `${LETTING_SRC} On ${islandName} our published rent lines are ${segList(islandSegs)}, with an indicative gross yield of ${nd(esc(yieldOf(island)))}, area-wide.`;
+const landlordChecklist = [
+  `A rent estimate, furnished or not, against the island lines: ${segList(islandSegs)}.`,
+  `${FURN_TEXT}.`,
+  `Yearly tenant or short stays: ${HOLIDAY_SRC.replace("Holiday lets", "holiday lets")}`,
+  `Tenant checks: we check ID, visa, income and past landlord references, and you approve every tenant.`,
+  `The contract: terms, deposit and cheques agreed and signed; most landlords here accept up to ${CHEQUES} cheques a year.`,
+  `Fees in writing up front: leasing ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const OVERSEAS_TEXT = `${OVERSEAS_SRC} Management is from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start.`;
+const BUY_TO_LET_TEXT = `${wynnM[0]} ${SERVICE_CHARGE} The indicative gross yield we publish for the island, ${nd(esc(yieldOf(island)))}, is area-wide, not a forecast.`;
+
+// ---- Meta -------------------------------------------------------------------------
+const metaSeg = (s) => `${s.beds}-beds ~${s.range}`;
+const DESCRIPTION_FINAL = `Rent an apartment on Al Marjan Island: ${listPhrase(islandSegs.map(metaSeg))} a year, what RFR lets there now, no studio benchmark, steps and fees.`;
+if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
+
+const glance = [
+  ...islandSegs.map((s) => [`Published rent, ${bedWord(s.beds)} (indicative)`, nd(esc(s.seg))]),
+  ["Studio rent benchmark", "None published; we list no studio to rent"],
+  ["Furnished one-bedrooms", `${FURN_TEXT} (our area guide)`],
+  ["What we let on the island now", cap(listSemi(islandRent.map(listingSentence)))],
+  ["What we list for sale on the island", islandSale.length ? `${cap(aptCount(islandSale))}${islandSale.every((l) => l.offplan) ? ", all off-plan" : ""}: for sale, not to rent` : "Nothing at the moment"],
+  ["Indicative gross yield (area-wide)", nd(esc(yieldOf(island)))],
+  ["How rent is paid", `Quoted per year; most landlords accept up to ${CHEQUES} cheques a year`],
+  ["Deposit", "No standard amount published; agreed with the landlord for each home"],
+  ["Tenant checks", "ID, visa, income and references"],
+  ["Leasing fee (landlords)", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management (landlords)", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+  [`Next door: ${esc(hamra.name)}`, `About ${HAMRA_MIN} min away; ${segList(rentSegs(hamra))}; ${nd(esc(yieldOf(hamra)))}`],
+  [`Nearby: ${esc(mina.name)}`, `${segList(rentSegs(mina))}; ${nd(esc(yieldOf(mina)))}`],
+  ["Wynn", ISLAND_WYNN],
+  ["Getting there", ISLAND_TRAVEL],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const one = islandRent.filter((l) => l.beds === 1);
+const faq = [
+  ["How much does it cost to rent an apartment on Al Marjan Island?", `The yearly rents we publish for ${islandName} are ${listPhrase(islandSegs.map((s) => `${perYear(s)} for ${art(bedWord(s.beds))}${bedWord(s.beds)}`))}; rents here are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. ${FURN_TEXT}. What we let there now: ${listSemi(islandRent.map(listingSentence))}. Ranges are indicative, not a valuation; we send exact figures for any home.`],
+  ["Are there studio apartments for rent on Al Marjan Island?", `Not on our book. ${NO_STUDIO}. Our island rent lines are for ${islBedsPhrase} only. ${STUDIO_BUY_TEXT} ${STUDIO_SALE_TEXT} If a studio comes up to rent, <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>. Studios for sale: <a class="ulink" href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.`],
+  ["Can I rent a 1-bedroom apartment on Al Marjan Island?", `Yes. Our published island line is ${nd(esc(isl1.seg))}: ${lc(FURN_TEXT)}. ${one.length ? `On our book now: the ${listPhrase(one.map(listingSentence))}.` : "We let no one-bedroom on the island at the moment; ask us what is coming up."} ${FAST_SRC} Next door, ${cmps.filter((c) => c.s.beds === 1).map((c) => cmpPhrase(c, "ulink")).join("; ") || `${areaLink(hamra, "ulink")} publishes no one-bedroom line`}.`],
+  ["Which apartments does RFR have for rent on Al Marjan Island now?", `${cap(aptCount(islandRent))}: ${listSemi(islandRent.map(listingSentence))}. None is a studio. ${islandSale.length ? `The ${aptCount(islandSale)} we list for sale on the island ${islandSale.every((l) => l.offplan) ? "are all off-plan, and are" : "are"} for sale, not to rent.` : ""} Our book changes, so <a class="ulink" href="/listings#cat-rent">see our rentals</a> or ask us what else is coming up.`],
+  ["How do I rent an apartment on Al Marjan Island?", `With RFR it takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
+  ["What does a tenancy on Al Marjan Island involve: deposit, cheques and checks?", `${CONTRACT_SRC} ${CHEQUES_SRC} ${CHECKS_SRC} This is general information, not legal advice.`],
+  ["Is it cheaper to rent near Al Marjan Island, in Al Hamra Village or Mina Al Arab?", `On our published lines, size for size: ${cmps.map((c) => cmpPhrase(c, "ulink")).join("; ")}. ${WORKFORCE}. ${esc(mina.name)} is ${lc(MINA_WHAT)}; we publish no drive time from it to the island. Yields are area-wide and indicative: ${esc(island.name)} ${nd(esc(yieldOf(island)))}, ${esc(hamra.name)} ${nd(esc(yieldOf(hamra)))}, ${esc(mina.name)} ${nd(esc(yieldOf(mina)))}.`],
+  ["What does RFR charge landlords to let an apartment on Al Marjan Island?", `Our leasing fee is ${LEASE_PCT}% + VAT, in writing up front. If you want us to manage the apartment too, management is from ${MGMT_PCT}% of the annual rent, + VAT: ${lc(PM_SRC)} We check tenants&rsquo; ID, visa, income and past landlord references, and you approve every tenant. ${HOLIDAY_SRC} Full details: <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+
+const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, size, bedroom count, count,
+// travel time, cheque count, project, developer, listing or community fact.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\bQ[1-4]\s+20\d\d|\b\d{2}\s*\/\s*\d{2}\b|\d\s*sq\s*ft|\d\s*(K|M)\b|\d\s*min\b|\d\s*minutes\b|\d-bed|\d\s*bed\b|\d\s*cheques?\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, handover, plan, size, price, bedroom count, travel time or cheque count in the partial; render it`);
+for (const name of [...R.projects.map((p) => p.name), ...R.projects.map((p) => p.dev), ...R.listings.map((l) => l.title), ...R.areas.map((a) => a.tag), ISLAND_WHERE, "Anantara", "InterContinental", "Waldorf", "Falcon Island", "Juwais", "Julphar", "Marriott", "Emaar", "coral-shaped", "family-led", "workforce", "Holiday lets", "utilities included", "ID, visa", "move fast", "deposit amount", "beachfront one"])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js or a published page`);
+if (/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(off-plan\s+)?(launch|launches|projects|listings|apartments|villas|townhouses|homes|communities|areas|steps|cheques|studios|bedrooms|rentals)\b/i.test(toText(partialText))) throw new Error(`${TAG}: hand-typed count in the partial; render it from data.js or a published page`);
+
+const shortWords = toText(QUICK_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 75) throw new Error(`${TAG}: quick answer is ${shortWords} words; keep it 40-75`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
+  .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)
+  .replace("<!--RFR:RENT_ROWS-->", rentRows)
+  .replace("<!--RFR:RENT_NOTE-->", RENT_NOTE)
+  .replace("<!--RFR:NO_STUDIO_TEXT-->", NO_STUDIO_TEXT)
+  .replace("<!--RFR:FURNISHED_TEXT-->", FURNISHED_TEXT)
+  .replace("<!--RFR:YIELD_TEXT-->", YIELD_TEXT)
+  .replace("<!--RFR:LIVE_LEDE-->", LIVE_LEDE)
+  .replace("<!--RFR:ISLAND_CARDS-->", islandRent.map(card).join("\n"))
+  .replace("<!--RFR:LIVE_NOTE-->", LIVE_NOTE)
+  .replace("<!--RFR:NEARBY_LEDE-->", NEARBY_LEDE)
+  .replace("<!--RFR:NEARBY_CARDS-->", nearbyRent.map(card).join("\n"))
+  .replace("<!--RFR:CMP_LEDE-->", CMP_LEDE)
+  .replace("<!--RFR:CMP_HEAD-->", CMP_HEAD)
+  .replace("<!--RFR:CMP_ROWS-->", cmpRows)
+  .replace("<!--RFR:CMP_NOTE-->", CMP_NOTE)
+  .replace("<!--RFR:STEPS_LEDE-->", STEPS_LEDE)
+  .replace("<!--RFR:STEPS-->", stepItems)
+  .replace("<!--RFR:CONTRACT_TEXT-->", CONTRACT_TEXT)
+  .replace("<!--RFR:CHEQUES_TEXT-->", CHEQUES_TEXT)
+  .replace("<!--RFR:CHECKS_TEXT-->", CHECKS_TEXT)
+  .replace("<!--RFR:KEYS_TEXT-->", KEYS_TEXT)
+  .replace("<!--RFR:TENANT_CHECKLIST-->", tenantChecklist)
+  .replace("<!--RFR:LANDLORD_LEDE-->", LANDLORD_LEDE)
+  .replace("<!--RFR:FEE_ROWS-->", feeRows)
+  .replace("<!--RFR:LETTING_TEXT-->", LETTING_TEXT)
+  .replace("<!--RFR:LANDLORD_CHECKLIST-->", landlordChecklist)
+  .replace("<!--RFR:OVERSEAS_TEXT-->", OVERSEAS_TEXT)
+  .replace("<!--RFR:BUY_TO_LET_TEXT-->", BUY_TO_LET_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const l of [...islandRent, ...nearbyRent]) {
+  if (!mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: rental ${l.slug} has no card`);
+  if (!mainHtml.includes(`<p class="lfacts">${esc(l.type)}`)) throw new Error(`${TAG}: rental ${l.slug} card does not say what it is`);
+  if (!pageText.includes(toText(listingSentencePlain(l)))) throw new Error(`${TAG}: rental ${l.slug} is not described as what it is`);
+}
+for (const l of islandSale) {
+  if (mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: ${l.slug} is for sale but has a rental card`);
+  if (!pageText.includes(toText(listingSentencePlain(l)))) throw new Error(`${TAG}: island listing ${l.slug} for sale is not disclosed as what it is`);
+}
+for (const l of R.listings) if (![...islandRent, ...nearbyRent].includes(l) && mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: ${l.slug} has a card but is not a rental`);
+// A non-apartment is never called an apartment; a sale listing is never called a rental.
+for (const l of nearbyRent.filter((x) => !isApt(x))) if (!pageText.includes(`not an apartment`)) throw new Error(`${TAG}: ${l.slug} is not flagged as not an apartment`);
+for (const l of islandSale) if (pageText.includes(`${toText(esc(lc(l.title)))} (${lc(l.type)}) to rent`)) throw new Error(`${TAG}: ${l.slug} is described as a rental`);
+for (const a of [island, hamra, mina]) for (const s of rentSegs(a)) if (!pageText.includes(s.seg)) throw new Error(`${TAG}: rent line "${s.seg}" for ${a.slug} missing from the page`);
+for (const a of [island, hamra, mina]) if (!pageText.includes(yieldOf(a))) throw new Error(`${TAG}: yield for ${a.slug} missing from the page`);
+if (!pageText.includes(toText(NO_STUDIO))) throw new Error(`${TAG}: the no-studio-benchmark statement is missing`);
+if (!pageText.includes("We publish no standard deposit amount")) throw new Error(`${TAG}: the no-standard-deposit statement is missing`);
+if (!pageText.includes(toText(HOLIDAY_SRC)) || !pageText.includes(toText(BEACHFRONT_SRC))) throw new Error(`${TAG}: a published sentence is missing`);
+// Never attach a rent to a studio. Checked block by block (cell, paragraph, list item).
+for (const chunk of mainHtml.split(/<\/(?:td|th|p|li|h[1-6]|summary)>/).map(toText)) {
+  for (const m of chunk.matchAll(/\bstudios?\b[^.;?]*?(?:rents? for|to rent|rented|let for)[^.;?]*?AED[^.;?]*?(?:a year|\/ yr)/gi)) throw new Error(`${TAG}: "${m[0]}" reads as a studio rent`);
+  for (const m of chunk.matchAll(/AED[^.;?]*?(?:a year|\/ yr)[^.;?]*?\bfor (?:a |the )?studios?\b/gi)) throw new Error(`${TAG}: "${m[0]}" reads as a studio rent`);
+}
+// Drive times: only those published on /al-marjan-island and /al-hamra-village.
+if (new RegExp(`${mina.name}[^.]*?\\d+ min`).test(pageText.replace(/Mina Al Arab side of the city/g, ""))) throw new Error(`${TAG}: a drive time is attached to ${mina.name}, but ${MA} publishes none to the island`);
+const allowedMin = new Set([...islandTravel.map((t) => t.min), HAMRA_MIN]);
+for (const m of pageText.matchAll(/(\d+) min(?:utes)?\b/g)) if (!allowedMin.has(Number(m[1]))) throw new Error(`${TAG}: travel time "${m[0]}" is not published`);
+// Every full AED amount on the page is a data.js listing price or the published furnished one-bedroom figures.
+const allowed = new Set([...R.listings.filter((l) => l.price != null).map((l) => l.price), FURN_LO, FURN_HI]);
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js or published figure`);
+}
+const areaStrings = R.areas.flatMap((a) => [a.buy, a.rent]).join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark`);
+const allowedPct = new Set([`${LEASE_PCT}`, `${MGMT_PCT}`, ...R.areas.flatMap((a) => yieldOf(a).match(/[\d.]+/g))]);
+for (const m of pageText.matchAll(/([\d.]+)%/g)) if (!allowedPct.has(m[1])) throw new Error(`${TAG}: percentage "${m[0]}" is not a data.js or published figure`);
+const allowedBeds = new Set([...R.areas.flatMap((a) => [...`${a.buy} ${a.rent}`.matchAll(/(\d)-bed/g)].map((m) => m[1])), ...R.listings.map((l) => String(l.beds))]);
+for (const m of pageText.matchAll(/\b(\d)-beds?(?:room)?\b/g)) if (!allowedBeds.has(m[1])) throw new Error(`${TAG}: bedroom count "${m[0]}" is not from data.js`);
+for (const m of pageText.matchAll(/up to (\d+) cheques/g)) if (Number(m[1]) !== CHEQUES) throw new Error(`${TAG}: cheque count "${m[0]}" is not the published one`);
+const INTERNAL = [...Object.values(AREA_PAGES).filter((p) => p !== "/downtown-ras-al-khaimah"), MARJAN_APTS_PATH, MARJAN_VILLAS_PATH, HAMRA_APTS_PATH, MINA_APTS_PATH, STUDIOS_PATH, HTR, AFR, PM, "/buy-sell-lease", "/rental-yield-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/al-marjan-island-vs-al-hamra-village", "/al-marjan-island-vs-mina-al-arab", "/villas-for-rent-ras-al-khaimah", "/townhouses-for-rent-ras-al-khaimah", "/property-near-wynn-al-marjan-island"];
+for (const href of [...INTERNAL, WA, "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+const builds = (p) => {
+  const slug = p.replace(/^\//, "");
+  return existsSync(path.join(process.cwd(), "src/pages", `${slug}.astro`)) || existsSync(path.join(process.cwd(), "src", `${slug}-main.html`)) || existsSync(path.join(process.cwd(), "src/pages", slug, "index.astro"));
+};
+for (const href of INTERNAL) if (!builds(href)) throw new Error(`${TAG}: link target ${href} is not a page on this site`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Al Marjan Island","item":`${SITE}/al-marjan-island`},{"@type":"ListItem","position":3,"name":"Al Marjan Island Apartments for Rent","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Al Marjan Island apartments for rent: the yearly rent benchmarks RFR publishes for apartments on Al Marjan Island (and why it publishes no studio rent benchmark), the apartments RFR lets on the island now and the off-plan apartments it lists there for sale, not to rent, the island compared with Al Hamra Village and Mina Al Arab for renters, the renting steps, contract, deposit, cheque and tenant-check terms, and RFR's letting and management fees for landlords.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Al Marjan Island","url":`${SITE}/al-marjan-island`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="al-marjan-island-apartments-for-rent" title={TITLE} description={DESCRIPTION_FINAL} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

@@ -134,6 +134,11 @@ export const MINA_TOWNHOUSES_PATH = "/mina-al-arab-townhouses-for-sale";
 // off-plan towers here), which compares every project here and points to the standalone
 // villas in Al Hamra Village and Mina Al Arab.
 export const MARJAN_VILLAS_PATH = "/al-marjan-island-villas-for-sale";
+// Al Marjan Island apartments for rent: the renter & landlord guide for the island itself
+// (published 1-bed and 2-bed rent lines, no studio rent benchmark), which shows the
+// apartments RFR lets on the island and treats every project here as for sale off-plan,
+// not as a rental.
+export const MARJAN_RENT_APTS_PATH = "/al-marjan-island-apartments-for-rent";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
