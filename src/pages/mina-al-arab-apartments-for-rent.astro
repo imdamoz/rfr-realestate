@@ -161,7 +161,7 @@ const listingSentence = (l) => `${esc(lc(l.title))} (${esc(lc(l.type))}) to rent
 const listingSentencePlain = (l) => listingSentence(l).replace(/<[^>]+>/g, "");
 const shortRental = (l) => `${art(lc(l.title))}${esc(lc(l.title))} (${price(l.price)} a year)`;
 // Rentals elsewhere, labelled by area and type.
-const areaLabelled = (l) => `in ${esc(areaBy(l.area).name)}: the ${listingSentence(l)}`;
+const areaLabelled = (l) => `${esc(areaBy(l.area).name)} &mdash; the ${listingSentence(l)}`;
 
 function card(l) {
   const area = areaBy(l.area);
@@ -337,7 +337,7 @@ const NO_STUDIO = `We publish no studio rent benchmark for ${minaName}, or for a
 const NO_STUDIO_TEXT = `${NO_STUDIO}.`;
 const NO_APT_NOW = `We let no apartment in ${minaName} right now`;
 
-const QUICK_ANSWER = `We publish ${word(minaApt.length)} yearly rent ${plural(minaApt.length, "line", "lines")} for apartments in ${minaName}: ${listPhrase(minaApt.map((s) => nd(esc(s.seg))))}; our other line there, ${nd(esc(minV.seg))}, is for villas. We publish no one-bedroom or studio rent benchmark for it. ${NO_APT_NOW}: what we let there is ${listPhrase(minaRent.map(shortRental))}, not an apartment. Indicative yield: ${nd(esc(yieldOf(mina)))}, area-wide.`;
+const QUICK_ANSWER = `We publish ${word(minaApt.length)} yearly rent ${plural(minaApt.length, "line", "lines")} for apartments in ${minaName}: ${listPhrase(minaApt.map((s) => nd(esc(s.seg))))}; our other line there, ${nd(esc(minV.seg))}, is for villas. We publish no one-bedroom or studio rent benchmark for it. ${NO_APT_NOW}, only ${listPhrase(minaRent.map(shortRental))}. Indicative yield: ${nd(esc(yieldOf(mina)))}, area-wide.`;
 const QUICK_FACTS = `${minaName} is ${lc(MINA_WHAT)}; its homes are ${lc(MINA_HOMES)}. ${BEACHFRONT_SRC} Renting takes ${word(steps.length)} steps, from budget to keys; rents are quoted per year, and most landlords here accept up to ${CHEQUES} cheques a year. We publish no standard deposit amount: it is agreed with the landlord for each home. For landlords, our leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT.`;
 
 const listedApt = (beds) => { const ls = minaRent.filter((l) => isApt(l) && l.beds === beds); return ls.length ? cap(listSemi(ls.map(listingSentence))) : "Nothing at the moment"; };
@@ -351,7 +351,7 @@ const RENT_LEDE = `The yearly apartment rent we publish for ${minaName} is ${lis
 const RENT_NOTE = `${NO_APT_NOW}, so no apartment sits against the ${bedWord(min2.beds)} line. What we do let there is a villa: the ${listSemi(minaRentLines)}. For any size, <a href="#contact">ask us for exact figures</a>.`;
 const TWO_BED_TEXT = `Our published ${minaName} line is ${nd(esc(min2.seg))}, ${perYear(min2)}. ${NO_APT_NOW}, ${bedWord(min2.beds)} or otherwise. The ${bedWord(min2.beds)} apartments we let now are elsewhere: ${listSemi(nearbyApts.filter((l) => l.beds === min2.beds).map(areaLabelled)) || "none at the moment"}. Two-bedroom apartments across the Emirate are compared on <a href="${AFR}">apartments for rent in Ras Al Khaimah</a>.`;
 const islandApts = nearbyApts.filter((l) => l.area === ISLAND);
-const BEACH_TEXT = `${BEACHFRONT_SRC} Our area guide describes the community this way: &ldquo;${MINA_SETTING_SRC}&rdquo; Its homes are ${lc(MINA_HOMES)}, so a home here is on the lagoon, not on the open beach, and ${lc(NO_APT_NOW)}. ${islandApts.length ? `On ${esc(island.name)}, the beachfront area, we let ${word(islandApts.length)} ${plural(islandApts.length, "apartment", "apartments")}: ${listSemi(islandApts.map((l) => `the ${listingSentence(l)}`))}; see <a href="${MARJAN_RENT_APTS_PATH}">Al Marjan Island apartments for rent</a>.` : ""}`;
+const BEACH_TEXT = `${BEACHFRONT_SRC} Our area guide describes the community this way: &ldquo;${MINA_SETTING_SRC}&rdquo; Its homes are ${lc(MINA_HOMES)}, so we describe them as on the water around lagoons, not as beachfront; and ${lc(NO_APT_NOW)}. ${islandApts.length ? `On ${esc(island.name)}, the beachfront area, we let ${word(islandApts.length)} ${plural(islandApts.length, "apartment", "apartments")}: ${listSemi(islandApts.map((l) => `the ${listingSentence(l)}`))}; see <a href="${MARJAN_RENT_APTS_PATH}">Al Marjan Island apartments for rent</a>.` : ""}`;
 const WHO_TEXT = `${cap(esc(mina.tag).replace(/\.$/, ""))}, as our <a href="${MA}">area guide</a> puts it. Who it suits: ${lc(WHO_SRC)} Getting there, as published: ${MINA_TRAVEL}.`;
 const lowestBoth = R.areas.every((a) => a === mina || (yLo(mina) < yLo(a) && yHi(mina) < yHi(a)));
 const others = cmpOrder().filter((a) => a !== mina);
@@ -431,10 +431,10 @@ const feeRows = [
   ["Tenant checks", "ID, visa, income and references"],
   ["Contract", CONTRACT_SHORT],
 ].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
-const LETTING_TEXT = `${LETTING_SRC} In ${minaName} our published rent lines are ${segList(minaSegs)} (the ${minaSegs.indexOf(minV) === 0 ? "first" : "second"} is for villas), with an indicative gross yield of ${nd(esc(yieldOf(mina)))}, area-wide. With no apartment on our rental book there today, a new listing here is the only one of its kind we show.`;
+const LETTING_TEXT = `${LETTING_SRC} In ${minaName} our published rent lines are ${segList(minaSegs)} (the ${minaSegs.findIndex((s) => s.kind === "villa") === 0 ? "first" : "second"} is for villas), with an indicative gross yield of ${nd(esc(yieldOf(mina)))}, area-wide.`;
 const landlordChecklist = [
   `A rent estimate, furnished or not, against the ${minaName} apartment line: ${segList(minaApt)}. We publish no one-bedroom or studio line here, so we estimate those home by home.`,
-  `Who rents here: ${lc(WHO_SRC)}`,
+  `Who the area suits, as our area guide puts it: ${lc(WHO_SRC)}`,
   `Tenant checks: we check ID, visa, income and past landlord references, and you approve every tenant.`,
   `The contract: terms, deposit and cheques agreed and signed; most landlords here accept up to ${CHEQUES} cheques a year.`,
   `Fees in writing up front: leasing ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT.`,
@@ -444,7 +444,7 @@ const BUY_TO_LET_TEXT = `Apartments in ${minaName} start from about ${nd(esc(min
 
 // ---- Meta -------------------------------------------------------------------------
 const metaSeg = (s) => `${s.beds}-beds ~${s.range}`;
-const DESCRIPTION_FINAL = `Rent an apartment in Mina Al Arab: ${listPhrase(minaApt.map(metaSeg))} a year, no 1-bed or studio benchmark, what RFR lets now, steps and fees.`;
+const DESCRIPTION_FINAL = `Rent an apartment in Mina Al Arab: ${listPhrase(minaApt.map(metaSeg))} a year, no 1-bed or studio benchmark, no apartment on RFR now, steps and fees.`;
 if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
 
 const glance = [
@@ -471,7 +471,7 @@ const faq = [
   ["How much does it cost to rent an apartment in Mina Al Arab?", `The yearly apartment rent we publish for ${minaName} is ${perYear(min2)} for ${art(bedWord(min2.beds))}${bedWord(min2.beds)}; our other line there, ${perYear(minV)}, is for ${art(bedWord(minV.beds))}${bedWord(minV.beds)} villa. We publish no one-bedroom or studio line for it. Rents here are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. Ranges are indicative, not a valuation; we send exact figures for any home.`],
   ["Does RFR have an apartment to rent in Mina Al Arab right now?", `No. ${NO_APT_NOW}. What we let there is a villa: the ${listSemi(minaRentLines)}. Tell us your budget, size and move-in date and we&rsquo;ll look for an apartment there and tell you when one comes up: <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>. The apartments we let elsewhere: ${listSemi(nearbyApts.map(areaLabelled))}.`],
   ["Can I rent a 1-bedroom apartment in Mina Al Arab?", `Not from our book today. ${NO_ONE_BED}, and we let no one-bedroom there now. The one-bedroom lines we publish are for other areas: ${oneBedPhrase("ulink")}. ${oneBedApts.length ? `The one-bedrooms we let now: ${listSemi(oneBedApts.map(areaLabelled))}.` : ""} Ask us and we&rsquo;ll look for one in ${minaName}.`],
-  ["Are there beachfront apartments for rent in Mina Al Arab?", `${BEACHFRONT_SRC} Our area guide lists ${lc(MINA_HOMES)} there, so homes here are on the lagoon rather than the open beach, and ${lc(NO_APT_NOW)}. ${islandApts.length ? `On ${esc(island.name)}, we let ${listSemi(islandApts.map((l) => `the ${listingSentence(l)}`))}: <a class="ulink" href="${MARJAN_RENT_APTS_PATH}">Al Marjan Island apartments for rent</a>.` : ""}`],
+  ["Are there beachfront apartments for rent in Mina Al Arab?", `${BEACHFRONT_SRC} Our area guide lists ${lc(MINA_HOMES)} there, so we describe homes here as on the water around lagoons, not as beachfront; and ${lc(NO_APT_NOW)}. ${islandApts.length ? `On ${esc(island.name)}, we let ${listSemi(islandApts.map((l) => `the ${listingSentence(l)}`))}: <a class="ulink" href="${MARJAN_RENT_APTS_PATH}">Al Marjan Island apartments for rent</a>.` : ""}`],
   ["How do I rent an apartment in Mina Al Arab?", `With RFR it takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
   ["What does a tenancy in Mina Al Arab involve: deposit, cheques and checks?", `${CONTRACT_SRC} ${CHEQUES_SRC} ${CHECKS_SRC} This is general information, not legal advice.`],
   ["Is it cheaper to rent an apartment in Mina Al Arab or elsewhere in Ras Al Khaimah?", `On our published lines, ${sameSize.map((c) => cmpPhrase(c, "ulink")).join("; ")}. ${noSameSize.length ? `We publish no ${bedWord(min2.beds)} apartment line for ${listPhrase(noSameSize.map((a) => esc(a.name)))}.` : ""} Yields are area-wide and indicative: ${cmpAreas.map((a) => `${esc(a.name)} ${nd(esc(yieldOf(a)))}`).join(", ")}. Rents in every area: <a class="ulink" href="${AFR}">apartments for rent in Ras Al Khaimah</a>.`],
