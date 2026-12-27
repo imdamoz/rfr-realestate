@@ -144,6 +144,10 @@ export const MARJAN_RENT_APTS_PATH = "/al-marjan-island-apartments-for-rent";
 // benchmark), which shows the apartment RFR lets there and the homes it lets elsewhere,
 // each as what it is.
 export const HAMRA_RENT_APTS_PATH = "/al-hamra-village-apartments-for-rent";
+// Mina Al Arab apartments for rent: the renter & landlord guide for Mina Al Arab (published
+// 2-bed apartment and 3-bed villa rent lines, no 1-bed or studio rent benchmark), which says
+// plainly that RFR lets no apartment there now and shows the homes it lets, each as what it is.
+export const MINA_RENT_APTS_PATH = "/mina-al-arab-apartments-for-rent";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
