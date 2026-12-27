@@ -139,6 +139,11 @@ export const MARJAN_VILLAS_PATH = "/al-marjan-island-villas-for-sale";
 // apartments RFR lets on the island and treats every project here as for sale off-plan,
 // not as a rental.
 export const MARJAN_RENT_APTS_PATH = "/al-marjan-island-apartments-for-rent";
+// Al Hamra Village apartments for rent: the renter & landlord guide for Al Hamra Village
+// (published 1-bed apartment and 3-bed villa rent lines, no 2-bed apartment or studio rent
+// benchmark), which shows the apartment RFR lets there and the homes it lets elsewhere,
+// each as what it is.
+export const HAMRA_RENT_APTS_PATH = "/al-hamra-village-apartments-for-rent";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
