@@ -19,7 +19,7 @@ const H1 = "Apartments for rent in Ras Al Khaimah";
 const DESCRIPTION = "Rent an apartment in Ras Al Khaimah: 1-beds from ~AED 45–65K a year in Al Hamra Village, rents by area, the homes RFR has to rent now, and how viewings work.";
 const IMAGE = `${SITE}/media/rfr/onebed-1.jpg`;
 const PUBLISHED = "2026-11-26";
-const MODIFIED = "2026-12-01";
+const MODIFIED = "2026-12-28";
 
 // Area guide pages.
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -97,6 +97,26 @@ const perMonth = (k) => (Math.round((k * 1000) / 12 / 100) * 100).toLocaleString
 const monthly = (slug, label) => { const [lo, hi] = yearRange(slug, label); return `AED ${perMonth(lo)}–${perMonth(hi)}`; };
 const yearly = (slug, label) => { const [lo, hi] = yearRange(slug, label); return `AED ${lo}–${hi}K`; };
 
+// "Are there 1-/2-bedroom apartments for rent?" FAQs: only the apartment
+// rentals in data.js, with their real status, linking each community's rent
+// guide. Fail the build if those rentals change, so the answers get re-read.
+const RENT_GUIDES = { "al-marjan-island": "/al-marjan-island-apartments-for-rent", "mina-al-arab": "/mina-al-arab-apartments-for-rent", "al-hamra-village": "/al-hamra-village-apartments-for-rent", "downtown-rak": "/downtown-ras-al-khaimah-apartments-for-rent" };
+const BED_WORDS = ["studio", "one-bedroom", "two-bedroom", "three-bedroom"];
+  const BED_LABELS = ["studio", "1-bedroom", "2-bedroom", "3-bedroom"];
+const NUM_TEXT = ["no", "one", "two", "three", "four", "five"];
+const aptsWithBeds = (n) => rentals.filter((l) => l.beds === n && /apartment/i.test(l.type)).sort((a, b) => a.price - b.price);
+const bedSig = (n) => aptsWithBeds(n).map((l) => `${l.slug}:${l.area}:${l.price}:${l.status}`).join("|");
+if (bedSig(1) !== "onebed-falcon:al-hamra-village:65500:Available|onebed-hamra:al-marjan-island:85250:Available"
+  || bedSig(2) !== "duplex-marjan:al-marjan-island:75960:Available|duplex-julphar:downtown-rak:93580:Under offer")
+  throw new Error("apartments-for-rent: 1- or 2-bedroom apartment rentals in data.js changed; update the 1-bedroom and 2-bedroom FAQs");
+const aptPhrase = (l) => `a ${l.furnishing.toLowerCase()} ${BED_WORDS[l.beds]} ${l.type.toLowerCase()} ${where(l.area)}${/utilities included/i.test(l.title) ? ", utilities included" : ""}, ${Number(l.sqft).toLocaleString("en-US")} sq ft, at ${aed(l.price)} a year (${l.status.toLowerCase()})`;
+const guideLinks = (arr) => listPhrase([...new Set(arr.map((l) => l.area))].map((s) => `<a class="ulink" href="${RENT_GUIDES[s]}">${esc(areaBy(s).name)} apartments for rent</a>`));
+const bedFaq = (n) => {
+  const apts = aptsWithBeds(n);
+  const available = apts.filter((l) => l.status === "Available").length;
+  return `Yes. We list ${NUM_TEXT[apts.length]} ${BED_LABELS[n]} apartment${apts.length === 1 ? "" : "s"} to rent in Ras Al Khaimah right now${available < apts.length ? `, ${NUM_TEXT[available]} of ${apts.length === 2 ? "them" : "which"} available` : ""}: ${esc(listPhrase(apts.map(aptPhrase)))}. Renting in a particular community: ${guideLinks(apts)}.`;
+};
+
 // [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
   ["What are the monthly rents for apartments in Ras Al Khaimah?", `Monthly rents for apartments in Ras Al Khaimah work out at about ${monthly("al-hamra-village", "1-bed")} for a one-bedroom in Al Hamra Village and ${monthly("al-marjan-island", "1-bed")} on Al Marjan Island, from our indicative yearly figures (${yearly("al-hamra-village", "1-bed")} and ${yearly("al-marjan-island", "1-bed")} a year). A two-bedroom works out at about ${monthly("downtown-rak", "2-bed")} a month in Downtown RAK and ${monthly("al-marjan-island", "2-bed")} on Al Marjan Island. Rents here are quoted per year, and most landlords accept up to 4 cheques a year. Compare the <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a>.`],
@@ -104,6 +124,8 @@ const faq = [
   ["How much is rent for an apartment in Ras Al Khaimah?", `Indicative yearly rents by area: ${esc(rentByArea)}. The homes we list to rent right now range from ${aed(Math.min(...prices))} to ${aed(Math.max(...prices))} a year. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
   ["Which area of Ras Al Khaimah is best for renting?", `It depends on how you will live. <a class="ulink" href="/al-hamra-village">Al Hamra Village</a> (${esc(lower(tag("al-hamra-village")))}). <a class="ulink" href="/al-marjan-island">Al Marjan Island</a> (${esc(lower(tag("al-marjan-island")))}). <a class="ulink" href="/mina-al-arab">Mina Al Arab</a> (${esc(lower(tag("mina-al-arab")))}). Downtown RAK (${esc(lower(tag("downtown-rak")))}). Compare them on our <a class="ulink" href="/areas#best-areas">best areas in Ras Al Khaimah</a> guide.`],
   ["Are furnished apartments available to rent in Ras Al Khaimah?", `Yes. ${furnished.length} of the ${rentals.length} homes we list to rent right now are furnished: ${esc(furnishedList)}. Furnished island units move fast, so ask for a viewing early. <a class="ulink" href="/listings#cat-rent">See our rentals</a>.`],
+  ["Are there 1-bedroom apartments for rent in Ras Al Khaimah?", bedFaq(1)],
+  ["Are there 2-bedroom apartments for rent in Ras Al Khaimah?", bedFaq(2)],
   ["What does RFR charge to let an apartment?", `Our leasing fee is 5% + VAT, in writing up front. If you want us to manage the apartment too, management is from 5% of the annual rent, covering rent, repairs and a clear statement every quarter. We check tenants&rsquo; ID, visa, income and references, and you approve every tenant. <a class="ulink" href="/buy-sell-lease#guide">How letting works</a>.`],
   ["How do I arrange a viewing?", `Send us your budget and move-in date and we&rsquo;ll line up viewings this week, in person or on video. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20an%20apartment%20to%20rent%20in%20Ras%20Al%20Khaimah." target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
 ];
