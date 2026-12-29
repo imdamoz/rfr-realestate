@@ -118,6 +118,8 @@ const projects = [...R.projects].sort((a, b) => a.from - b.from || a.name.locale
 const pLow = projects[0];
 const pHigh = projects[projects.length - 1];
 const pLowLink = (cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${projectHref(pLow.slug)}">${esc(pLow.name)}</a>`;
+// The partial says Manta Bay has the next-lowest starting price after the lowest launch.
+{ const byFrom = [...R.projects].sort((a, b) => a.from - b.from); if (byFrom[1]?.slug !== "manta" || byFrom[0].from === byFrom[1].from || byFrom[1].from === byFrom[2]?.from) throw new Error("cheapest-area: Manta Bay is no longer the next-lowest starting price; re-write the Manta Bay sentence in the partial"); }
 const offplanText = `Of the ${words(projects.length)} off-plan launches we list, all on ${areaLink(areaBy("al-marjan-island"))}, ${pLowLink()} by ${esc(pLow.dev)} has the lowest starting price, ${price(pLow.from, aed(pLow.from))}, for ${esc(pLow.mix.replace(/–/g, " to ").toLowerCase())}, on a ${esc(String(pLow.plan).replace(/\s+/g, ""))} payment plan with handover in ${esc(pLow.handover)}. Starting prices across the launches run to ${price(pHigh.from, aed(pHigh.from))} (${esc(pHigh.name)}).`;
 
 // Value: entry price against yield.

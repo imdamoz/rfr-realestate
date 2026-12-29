@@ -11,6 +11,8 @@
 // steps and fees are the ones on /buy-sell-lease. Do not add villa prices,
 // yields, listings or developer names that are not in data.js.
 // The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../villas-for-sale-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
@@ -22,7 +24,7 @@ const TITLE = "Villas for Sale in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Villas for Sale in Ras Al Khaimah: Areas, Prices and How to Buy";
 const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
 const PUBLISHED = "2026-11-27";
-const MODIFIED = "2026-12-01";
+const MODIFIED = "2026-12-29";
 if (TITLE.length > 60) throw new Error("villas-for-sale: title over 60 chars");
 
 // Area guide pages.
@@ -150,6 +152,31 @@ const rHi = Math.max(...rents.map((v) => v.rent.hi));
 const villaCase = `More space, in the two most family-led areas we cover, with schools, villas and townhouses nearby: ${areaLink(hamra.area)} adds a golf course and marina, and ${areaLink(mina.area)} is a quieter, low-rise lagoon community. Townhouses and villas there run about AED ${vLo}&ndash;${vHi}M (indicative)${rents.length ? `, and a three-bedroom villa rents for about AED ${rLo}&ndash;${rHi}K a year` : ""}.${villaProjects.length ? ` Off-plan, the only villa-type homes in our book are the sky villas at ${listPhrase(villaProjects.map((p) => esc(p.name)))}.` : ""}`;
 const aptCase = `A lower entry price and the most off-plan choice. <a href="/cheapest-area-to-buy-property-in-ras-al-khaimah">Apartments start from about AED ${aptFrom[0].k}K ${onIn(aptFrom[0].area)}</a> (indicative), and all ${n(R.projects.length)} off-plan launches in our book are on ${esc(projectArea.name)}, with payment plans ${planRange}. <a href="/rental-yield-ras-al-khaimah">Indicative gross yields</a> across the areas we cover run from ${Math.min(...yields)}% to ${Math.max(...yields)}%.`;
 
+// Three FAQs added 29 Dec 2026: Al Hamra Village vs Mina Al Arab villa prices, townhouses
+// instead of villas, and what a foreign buyer checks first. Figures from data.js; the
+// foreign-buyer steps quoted from /can-foreigners-buy-property-in-ras-al-khaimah.
+const CFB_HTML = readFileSync(path.join(process.cwd(), "src/can-foreigners-buy-property-in-ras-al-khaimah-main.html"), "utf8");
+const CFB_CHECK = "Before you pay a deposit, confirm that the exact plot or building sits inside a freehold area.";
+const CFB_FEE = "include the 2% registration fee in the budget";
+const CFB_NOC = "In freehold areas the developer issues a no-objection certificate before the transfer.";
+const CFB_TRANSFER = "Complete the transfer at RAK Municipality, pay the registration fee and receive the title deed.";
+const CFB_ABROAD = "We run video viewings for overseas buyers, and a power of attorney can be used if someone acts for you at the transfer.";
+for (const s of [CFB_CHECK, CFB_FEE, CFB_NOC, CFB_TRANSFER, CFB_ABROAD]) if (!CFB_HTML.includes(s)) throw new Error(`villas-for-sale: /can-foreigners-buy-property-in-ras-al-khaimah no longer publishes "${s}"`);
+if (hamra.kind !== "townhouses and villas" || mina.kind !== "villas") throw new Error("villas-for-sale: the Al Hamra Village / Mina Al Arab villa price lines changed in data.js; re-read the townhouse and comparison FAQs");
+if (!hamra.rent || !mina.rent) throw new Error("villas-for-sale: a villa rent line is missing in data.js; re-read the comparison FAQ");
+const [cheapV, dearV] = hamra.lo <= mina.lo ? [hamra, mina] : [mina, hamra];
+const topPhrase = cheapV.hi < dearV.hi ? "and tops out lower" : cheapV.hi > dearV.hi ? "but tops out higher" : "and tops out at the same figure";
+const rentCmp = (a, b) => (a.rent.hi >= b.rent.lo && b.rent.hi >= a.rent.lo ? "overlapping" : "apart");
+const VILLA_GUIDES = { "al-hamra-village": ["/al-hamra-village-villas-for-sale", "Al Hamra Village villas for sale"], "mina-al-arab": ["/mina-al-arab-villas-for-sale", "Mina Al Arab villas for sale"] };
+const TOWNHOUSE_GUIDES = { "al-hamra-village": ["/al-hamra-village-townhouses-for-sale", "Al Hamra Village townhouses for sale"], "mina-al-arab": ["/mina-al-arab-townhouses-for-sale", "Mina Al Arab townhouses for sale"] };
+const guideLink = (g) => `<a class="ulink" href="${g[0]}">${g[1]}</a>`;
+for (const g of [...Object.values(VILLA_GUIDES), ...Object.values(TOWNHOUSE_GUIDES), ["/townhouses-for-sale-ras-al-khaimah"]]) if (!existsSync(path.join(process.cwd(), "src", `${g[0].slice(1)}-main.html`))) throw new Error(`villas-for-sale: link target ${g[0]} is not a page`);
+const NEW_FAQ = [
+  ["Is a villa cheaper in Al Hamra Village or Mina Al Arab?", `On RFR Real Estate&rsquo;s indicative figures, ${esc(cheapV.area.name)} starts lower ${topPhrase}: ${cheapV.kind} there run about ${nd(cheapV.range)}, against ${dearV.kind} at about ${nd(dearV.range)} in ${esc(dearV.area.name)}.${hamra.kind !== mina.kind ? ` The ${esc(hamra.area.name)} range covers townhouses and villas together, so it is not a like-for-like villa figure.` : ""} To rent, a three-bedroom villa is about ${nd(hamra.rent.txt)} in ${esc(hamra.area.name)} and ${nd(mina.rent.txt)} in ${esc(mina.area.name)}${rentCmp(mina, hamra) === "overlapping" ? ", and the two ranges overlap" : ""}. Area by area: ${guideLink(VILLA_GUIDES["al-hamra-village"])} and ${guideLink(VILLA_GUIDES["mina-al-arab"])}.`],
+  ["Can I buy a townhouse instead of a villa in Ras Al Khaimah?", `Yes. In the areas RFR Real Estate covers, townhouses sit next to villas in ${esc(hamra.area.name)} and ${esc(mina.area.name)}. Our ${esc(hamra.area.name)} benchmark covers townhouses and villas together, about ${nd(hamra.range)}; for ${esc(mina.area.name)} we publish a villa range, about ${nd(mina.range)}, and no separate townhouse price, so ask us for exact figures. Townhouse guides: ${guideLink(TOWNHOUSE_GUIDES["al-hamra-village"])}, ${guideLink(TOWNHOUSE_GUIDES["mina-al-arab"])} and <a class="ulink" href="/townhouses-for-sale-ras-al-khaimah">townhouses for sale in Ras Al Khaimah</a>.`],
+  ["What should a foreigner check before buying a villa in Ras Al Khaimah?", `RFR Real Estate&rsquo;s first check for a foreign villa buyer in Ras Al Khaimah: ${CFB_CHECK.charAt(0).toLowerCase()}${CFB_CHECK.slice(1)} ${listPhrase(villaAreas.map((v) => esc(v.area.name)))}, where the villas we cover are, are designated freehold areas. Then ${CFB_FEE}. ${CFB_NOC} ${CFB_TRANSFER} ${CFB_ABROAD} Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+];
+
 // FAQ. [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
   ["How much does a villa cost in Ras Al Khaimah?", `On our indicative figures, ${listPhrase(villaAreas.map((v) => `${v.kind} in ${areaLink(v.area)} run about ${nd(v.range)}`))}. ${villaProjects.length ? `We don&rsquo;t publish a price for the sky villas at ${listPhrase(villaProjects.map((p) => esc(p.name)))} on ${esc(projectArea.name)}; ask us. ` : ""}Ranges are indicative, not a valuation; we send exact figures for any home.`],
@@ -158,7 +185,9 @@ const faq = [
   ["Can buying a villa in Ras Al Khaimah get me a UAE Golden Visa?", `It can. You need to own one or more UAE properties worth a total of at least AED 2,000,000, registered in your name (a loan from an approved local bank is allowed), or off-plan units totalling at least AED 2,000,000 bought from an approved local developer, plus health insurance for you and your family. RFR helps you find qualifying property; ICP issues the visa. Full guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
   ["How much does it cost to rent a villa in Ras Al Khaimah?", `On our indicative figures, a three-bedroom villa rents for about ${listPhrase(rents.map((v) => `${nd(v.rent.txt)} in ${areaLink(v.area)}`))}.${rentListing ? ` We list ${esc(describe(rentListing))} to rent ${onIn(areaBy(rentListing.area))} at ${aed(rentListing.price)} a year.` : ""} Ranges are indicative, not a valuation.`],
   ["Does RFR have villas for sale right now?", `${villaSale.length ? `Yes: ${listPhrase(villaSale.map((l) => `${esc(l.title)} ${onIn(areaBy(l.area))} (${l.price != null ? aed(l.price) : "price on request"})`))}.` : "Not on our listings right now."} Plenty of what we sell never gets listed, so send us your budget, the area and the bedrooms you need, and an advisor replies the same day. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20buy%20in%20Ras%20Al%20Khaimah." target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  ...NEW_FAQ,
 ];
+if (faq.length !== 9 || new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("villas-for-sale: expected 9 distinct FAQs");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq

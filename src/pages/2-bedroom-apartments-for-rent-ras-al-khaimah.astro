@@ -1,0 +1,429 @@
+---
+// "2-bedroom apartments for rent in Ras Al Khaimah" renter & landlord guide (published 29 Dec
+// 2026), targeting "2 bhk ras al khaimah", "2 bedroom apartments for rent in Ras Al Khaimah",
+// "2 bedroom apartment rent Ras Al Khaimah", "furnished 2 bedroom apartment for rent Ras Al
+// Khaimah" and "2 bhk for rent Ras Al Khaimah". The size-led companion to the community rental
+// guides and the rental twin of /2-bedroom-apartments-for-sale-ras-al-khaimah, with the same
+// architecture as /mina-al-arab-villas-for-rent: copy lives in
+// ../2-bedroom-apartments-for-rent-ras-al-khaimah-main.html and only restates what the site
+// already publishes. Every rent, yield, listing detail, count, status, fee and cheque figure
+// is rendered here at build time, never hand-typed:
+//   - the 2-bed rent lines: areas[] (today Al Marjan Island "2-bed", Mina Al Arab "2-bed apt"
+//     and Downtown RAK "2-bed"). data.js publishes NO 2-bed line for Al Hamra Village, so the
+//     page says so plainly and never derives one; the build fails if that set changes;
+//   - the two-bedroom homes we let: every listings[] rent entry with beds === 2 (today
+//     duplex-marjan, Available, and duplex-julphar, Under offer). The build fails if that
+//     set, a status, the furnishing or the type changes; an under-offer home is never
+//     presented as available;
+//   - what 2 BHK means: a plain definition (two bedrooms, a hall and a kitchen), the
+//     wording many renters from India use, tied to the "2-bed" wording of our listings;
+//   - the renting steps, contract, deposit, cheques, tenant checks and keys: read from
+//     /how-to-rent-property-in-ras-al-khaimah; viewings and furnished notes from
+//     /apartments-for-rent-ras-al-khaimah; landlord fees and management only from
+//     /property-management-ras-al-khaimah.
+// The site publishes no deposit amount, Ejari, utility or tenancy-law facts, so this page
+// states none. The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../2-bedroom-apartments-for-rent-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, TWO_BED_RENT_PATH, TWO_BED_PATH, MARJAN_RENT_APTS_PATH, HAMRA_RENT_APTS_PATH, MINA_RENT_APTS_PATH, DOWNTOWN_RENT_APTS_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "2-bedroom-apartments-for-rent-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/2-bedroom-apartments-for-rent-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "2 Bedroom Apartments for Rent in Ras Al Khaimah | RFR";
+const H1 = "2-bedroom apartments for rent in Ras Al Khaimah: rents, listings and 2 BHK homes";
+const HERO_IMG = "media/rfr/duplex-1.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2026-12-29";
+const MODIFIED = "2026-12-29";
+const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%202-bedroom%20apartment%20to%20rent%20in%20Ras%20Al%20Khaimah.";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== TWO_BED_RENT_PATH) throw new Error(`${TAG}: PATH does not match TWO_BED_RENT_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${WA}"`)) throw new Error(`${TAG}: the contact band's WhatsApp link does not match WA`);
+if (!rawHtml.includes("Published 29 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+if (!rawHtml.includes(`src="${HERO_IMG}"`)) throw new Error(`${TAG}: hero image does not match HERO_IMG`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const listSemi = (arr) => arr.join("; ");
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + esc(a.name);
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const ISLAND = "al-marjan-island";
+const HAMRA = "al-hamra-village";
+const MINA = "mina-al-arab";
+const DOWNTOWN = "downtown-rak";
+const ALL = [ISLAND, MINA, HAMRA, DOWNTOWN];
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+const RENT_GUIDES = { "al-marjan-island": MARJAN_RENT_APTS_PATH, "mina-al-arab": MINA_RENT_APTS_PATH, "al-hamra-village": HAMRA_RENT_APTS_PATH, "downtown-rak": DOWNTOWN_RENT_APTS_PATH };
+for (const a of R.areas) if (!AREA_PAGES[a.slug] || !RENT_GUIDES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area or rent guide here; update AREA_PAGES / RENT_GUIDES`);
+for (const slug of ALL) if (!areaBy(slug)) throw new Error(`${TAG}: area ${slug} missing from data.js`);
+if (R.areas.length !== ALL.length) throw new Error(`${TAG}: data.js now has ${R.areas.length} areas; re-check the "four areas" copy`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const rentGuideLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${RENT_GUIDES[a.slug]}">${esc(a.name)} apartments for rent</a>`;
+const YIELD_RE = /^([\d.]+)–([\d.]+)% gross \(indicative\)$/;
+for (const a of R.areas) if (!/AED/.test(a.rent) || !YIELD_RE.test(a.yield)) throw new Error(`${TAG}: unrecognised rent or yield for ${a.slug} in data.js`);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const island = areaBy(ISLAND);
+const hamra = areaBy(HAMRA);
+const mina = areaBy(MINA);
+const downtown = areaBy(DOWNTOWN);
+const hamraName = esc(hamra.name);
+
+// Every rent line, split into segments. Unknown shapes fail the build.
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const RENT_SEG_RE = /^(\d)-bed(?: (apt|villa))? ~AED ([\d.]+)–([\d.]+)K \/ yr$/;
+const rentSegs = (a) => segs(a.rent).map((seg) => {
+  const m = seg.match(RENT_SEG_RE);
+  if (!m) throw new Error(`${TAG}: unrecognised rent line "${seg}" for ${a.slug} in data.js; re-check the copy`);
+  return { seg, beds: Number(m[1]), kind: m[2] === "villa" ? "villa" : "apt", lo: Number(m[3]) * 1000, hi: Number(m[4]) * 1000, range: `AED ${m[3]}–${m[4]}K` };
+});
+const twoOf = (a) => {
+  const s = rentSegs(a).filter((x) => x.beds === 2 && x.kind === "apt");
+  if (s.length > 1) throw new Error(`${TAG}: more than one 2-bed rent line for ${a.slug} in data.js; re-check the copy`);
+  return s[0] ?? null;
+};
+// Today: a 2-bed line for Al Marjan Island, Mina Al Arab and Downtown RAK, none for Al Hamra Village.
+const TWO_AREAS_EXPECTED = [ISLAND, MINA, DOWNTOWN];
+const twoAreas = R.areas.filter((a) => twoOf(a));
+if (twoAreas.map((a) => a.slug).sort().join(",") !== [...TWO_AREAS_EXPECTED].sort().join(",")) throw new Error(`${TAG}: the areas with a published 2-bed rent line changed in data.js (now: ${twoAreas.map((a) => a.slug).join(", ") || "none"}); re-read the "no 2-bed benchmark for Al Hamra Village" copy`);
+if (twoOf(hamra)) throw new Error(`${TAG}: data.js now publishes a 2-bed rent line for ${hamra.name}; re-write the Al Hamra Village copy`);
+for (const a of R.areas) if (/studio/i.test(a.rent)) throw new Error(`${TAG}: data.js now publishes a studio rent line for ${a.slug}; re-check the copy`);
+const byLo = [...twoAreas].sort((a, b) => twoOf(a).lo - twoOf(b).lo || twoOf(a).hi - twoOf(b).hi);
+const cheapest = byLo[0];
+if (twoAreas.filter((a) => twoOf(a).lo === twoOf(cheapest).lo).length !== 1) throw new Error(`${TAG}: two areas share the lowest 2-bed starting figure; re-write the "costs least" copy`);
+const maxHi = Math.max(...twoAreas.map((a) => twoOf(a).hi));
+const topAreas = twoAreas.filter((a) => twoOf(a).hi === maxHi);
+if (topAreas.length !== 1) throw new Error(`${TAG}: two areas share the highest 2-bed top figure; re-write the "costs most" copy`);
+const priciest = topAreas[0];
+const allOverlap = twoAreas.every((a) => twoAreas.every((b) => twoOf(a).hi >= twoOf(b).lo));
+const perYear = (s) => `about ${nd(s.range)} a year`;
+const areaLines = (arr, linker = (a) => esc(a.name)) => listPhrase(arr.map((a) => `${linker(a)} ${perYear(twoOf(a))}`));
+const HAMRA_LINES = nd(esc(hamra.rent));
+const NO_HAMRA = `We publish no two-bedroom rent benchmark for ${hamraName}`;
+
+// ---- Listings (data.js listings[]) ------------------------------------------------
+for (const l of R.listings) {
+  if (!l.type || !l.imgs?.[0] || !l.status || !l.sqft || !["buy", "rent"].includes(l.cat) || !areaBy(l.area)) throw new Error(`${TAG}: listing ${l.slug} has no type, image, status, size, category or area in data.js`);
+  if (l.price != null && !Number.isFinite(l.price)) throw new Error(`${TAG}: listing ${l.slug} has a non-numeric price in data.js`);
+  if (l.cat === "rent" && l.price == null) throw new Error(`${TAG}: rental ${l.slug} has no yearly rent in data.js`);
+}
+const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+const twoRent = R.listings.filter((l) => l.cat === "rent" && l.beds === 2).sort(byPrice);
+// The two-bedroom rental set is pinned: if it changes, the copy must be re-read.
+const TWO_RENT_EXPECTED = { "duplex-marjan": "Available", "duplex-julphar": "Under offer" };
+if (twoRent.map((l) => `${l.slug}:${l.status}`).sort().join(",") !== Object.entries(TWO_RENT_EXPECTED).map(([s, st]) => `${s}:${st}`).sort().join(",")) throw new Error(`${TAG}: the two-bedroom rental set or a status changed in data.js (now: ${twoRent.map((l) => `${l.slug}:${l.status}`).join(", ") || "none"}); re-read the "on RFR now" copy and update TWO_RENT_EXPECTED`);
+for (const l of twoRent) {
+  if (!/^duplex apartment$/i.test(l.type)) throw new Error(`${TAG}: ${l.slug} is no longer a duplex apartment; re-read the "furnished duplex apartments" copy`);
+  if (!/^furnished$/i.test(l.furnishing)) throw new Error(`${TAG}: ${l.slug} furnishing is now "${l.furnishing}"; re-read the furnished copy`);
+  if (!twoOf(areaBy(l.area))) throw new Error(`${TAG}: ${l.slug} is in an area with no published 2-bed line; re-read the copy`);
+}
+const marjan2 = twoRent.find((l) => l.slug === "duplex-marjan");
+const julphar2 = twoRent.find((l) => l.slug === "duplex-julphar");
+if (IMAGE !== `${SITE}/${marjan2.imgs[0]}`) throw new Error(`${TAG}: hero image is not the duplex-marjan listing image`);
+const isUnderOffer = (l) => /under offer/i.test(l.status);
+const available2 = twoRent.filter((l) => /^available$/i.test(l.status));
+const offer2 = twoRent.filter(isUnderOffer);
+if (available2.length + offer2.length !== twoRent.length) throw new Error(`${TAG}: a two-bedroom rental has a status other than Available or Under offer; re-read the status copy`);
+const sqft = (l) => `${Number(l.sqft).toLocaleString("en-US")} sq ft`;
+const hasValue = (v) => v && v !== "—";
+const BLD_RE = /\bat ([A-Z][a-z]+ Residence), close to\b/;
+const bldOf = (l) => (l.desc && BLD_RE.test(l.desc) ? l.desc.match(BLD_RE)[1] : null);
+if (bldOf(julphar2) !== "Julphar Residence") throw new Error(`${TAG}: the duplex-julphar description no longer places it at Julphar Residence; re-read the copy`);
+const SUB_RE = /\bon (Falcon Island), in Al Hamra Village\b/;
+const subOf = (l) => (l.desc && SUB_RE.test(l.desc) ? l.desc.match(SUB_RE)[1] : null);
+const whereOf = (l) => (subOf(l) ? `on ${esc(subOf(l))}, ${onIn(areaBy(l.area))}` : bldOf(l) ? `at ${esc(bldOf(l))}, ${onIn(areaBy(l.area))}` : onIn(areaBy(l.area)));
+const statusOf = (l) => (isUnderOffer(l) ? `under offer, so we don&rsquo;t show it as available; ask us where it stands` : `listed as &ldquo;${esc(l.status)}&rdquo;`);
+const listingSentence = (l) => `${esc(lc(l.title))} to rent ${whereOf(l)}, ${price(l.price)} a year`;
+const listingSentencePlain = (l) => listingSentence(l).replace(/<[^>]+>/g, "");
+const inLineOf = (l, s) => (l.price >= s.lo && l.price <= s.hi ? "inside" : l.price < s.lo ? "below" : "above");
+const vsLine = (l) => { const a = areaBy(l.area); const s = twoOf(a); return `${inLineOf(l, s)} the ${esc(a.name)} two-bedroom line, ${nd(esc(s.seg))}`; };
+const withStatus = (l) => `${listingSentence(l)}, ${statusOf(l)}`;
+
+function card(l) {
+  const area = areaBy(l.area);
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? sqft(l) : null].filter(Boolean).join(" &middot; ");
+  const extra = [l.type, hasValue(l.furnishing) ? l.furnishing : null, hasValue(l.view) ? `${l.view} view` : null].filter(Boolean).map(esc).join(" &middot; ");
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(area.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">Rent &mdash; ${esc(area.name)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice">${price(l.price)} <small>/ yr</small></p>
+            <p class="lfacts">${facts}</p>
+            <p class="lfacts">${extra}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const blockHead = (l) => `${esc(l.title)} ${whereOf(l)}`;
+const blockText = (l) => `Our listing describes it as &ldquo;${esc(l.desc)}&rdquo; It has ${l.beds} bedrooms, ${l.baths} bathrooms, ${sqft(l)}, ${esc(lc(l.furnishing))}, ${esc(lc(l.view))} view, at ${price(l.price)} a year: ${vsLine(l)}. ${isUnderOffer(l) ? `Its status on our listings is &ldquo;${esc(l.status)}&rdquo;, so we don&rsquo;t show it as available; ask us whether it is still free.` : `Its status on our listings is &ldquo;${esc(l.status)}&rdquo;; tell us your move-in date and we&rsquo;ll line up a viewing.`} Renting in this community: ${rentGuideLink(areaBy(l.area))}.`;
+const listingBlocks = twoRent.map((l) => `        <div class="ans ans-wide" id="${esc(l.slug)}-details">
+          <h3>${blockHead(l)}</h3>
+          <p>${blockText(l)}</p>
+        </div>`).join("\n");
+const rentListedIn = (a) => {
+  const ls = twoRent.filter((l) => l.area === a.slug);
+  return ls.length ? cap(listPhrase(ls.map((l) => `${esc(lc(l.title))}${bldOf(l) ? ` at ${esc(bldOf(l))}` : ""}, ${price(l.price)} a year${isUnderOffer(l) ? ", under offer" : ""}`))) : "None at the moment";
+};
+const hamraRent = R.listings.filter((l) => l.cat === "rent" && l.area === HAMRA).sort(byPrice);
+if (hamraRent.some((l) => l.beds === 2)) throw new Error(`${TAG}: a 2-bed rental in ${hamra.name} contradicts the Al Hamra Village copy`);
+const sale2 = R.listings.filter((l) => l.cat === "buy" && l.beds === 2).sort(byPrice);
+if (!sale2.length || sale2.some((l) => !l.offplan)) throw new Error(`${TAG}: the two-bedroom for-sale set is no longer all off-plan; re-read the "buying instead" note`);
+const sale2Areas = [...new Set(sale2.map((l) => l.area))].map(areaBy);
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const HTR = "/how-to-rent-property-in-ras-al-khaimah";
+const AFR = "/apartments-for-rent-ras-al-khaimah";
+const PM = "/property-management-ras-al-khaimah";
+const htrHtml = read("src/how-to-rent-property-in-ras-al-khaimah-main.html");
+const afrSrc = read("src/pages/apartments-for-rent-ras-al-khaimah.astro");
+const pmHtml = read("src/property-management-ras-al-khaimah-main.html");
+
+// Renting: /how-to-rent-property-in-ras-al-khaimah.
+const stepsBlock = htrHtml.match(/id="steps-to-rent"[\s\S]*?<ol>([\s\S]*?)<\/ol>/);
+if (!stepsBlock) throw new Error(`${TAG}: ${HTR} no longer has its #steps-to-rent list`);
+const steps = [...stepsBlock[1].matchAll(/<li><b>([\s\S]*?)<\/b>\s*([\s\S]*?)<\/li>/g)].map((m) => ({ name: m[1].trim(), text: m[2].trim() }));
+if (steps.length !== 4) throw new Error(`${TAG}: expected four renting steps on ${HTR}, found ${steps.length}`);
+const stepItems = steps.map((s) => `            <li><b>${s.name}</b> ${s.text}</li>`).join("\n");
+const CHEQUES_RE = /<p>Most landlords here accept up to (\d+) cheques a year\. Confirm the exact cheque terms with your advisor before you make an offer\.<\/p>/;
+const chequesM = htrHtml.match(CHEQUES_RE);
+if (!chequesM) throw new Error(`${TAG}: ${HTR} no longer publishes its cheques paragraph`);
+const CHEQUES = Number(chequesM[1]);
+const CHEQUES_SRC = `Most landlords here accept up to ${CHEQUES} cheques a year. Confirm the exact cheque terms with your advisor before you make an offer.`;
+if (!steps.some((s) => s.text.includes(`up to ${CHEQUES} cheques a year`))) throw new Error(`${TAG}: the ${HTR} steps no longer quote the cheque terms`);
+const CONTRACT_SRC = "The terms, the deposit and the cheques are agreed and signed in the contract. Rents here are quoted per year. We publish no standard deposit amount: it is agreed with the landlord for each home, so ask your advisor for the exact figures in writing before you sign.";
+need(htrHtml, CONTRACT_SRC, HTR);
+const CHECKS_SRC = "For landlords we check a tenant&rsquo;s ID, visa, income and past landlord references, and the landlord approves every tenant. Having those ready speeds things up.";
+need(htrHtml, CHECKS_SRC, HTR);
+const KEYS_SRC = "Move-in, utilities and one contact for anything after.";
+need(htrHtml, KEYS_SRC, HTR);
+const sendBlock = htrHtml.match(/id="what-to-send">\s*<h3>What to send us first<\/h3>\s*<ul>([\s\S]*?)<\/ul>/);
+if (!sendBlock) throw new Error(`${TAG}: ${HTR} no longer has its "What to send us first" list`);
+const sendItems = [...sendBlock[1].matchAll(/<li>([\s\S]*?)<\/li>/g)].map((m) => m[1].trim());
+if (sendItems.length !== 4) throw new Error(`${TAG}: expected four items in the ${HTR} "What to send us first" list`);
+const FAST_SRC = "Furnished island units move fast.";
+if (!steps.some((s) => s.text.includes(FAST_SRC))) throw new Error(`${TAG}: the ${HTR} steps no longer say "${FAST_SRC}"`);
+// Viewings and furnished homes: /apartments-for-rent-ras-al-khaimah.
+const VIEWINGS_SRC = "Send us your budget and move-in date and we&rsquo;ll line up viewings this week, in person or on video.";
+need(afrSrc, VIEWINGS_SRC, AFR);
+need(afrSrc, "Furnished island units move fast, so ask for a viewing early.", AFR);
+
+// Landlord notes: only what /property-management-... publishes.
+const LEASE_PCT = 5;   // RFR leasing fee, % + VAT (landlords)
+const MGMT_PCT = 5;    // RFR management, from % of the annual rent (+ VAT)
+for (const s of [`<tr><th scope="row">Management</th><td>From ${MGMT_PCT}% of the annual rent, + VAT</td></tr>`, `<tr><th scope="row">Leasing fee</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, `<tr><th scope="row">Tenant checks</th><td>ID, visa, income and references</td></tr>`]) need(pmHtml, s, PM);
+need(pmHtml, `Management costs from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start`, PM);
+const PM_SRC = "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter. One contact handles all of it.";
+need(pmHtml, PM_SRC, PM);
+const OVERSEAS_SRC = "Many of our clients live overseas. We view properties for you on video and can manage the place once you own it, so the rent, the repairs and the statements all come through one contact.";
+need(pmHtml, OVERSEAS_SRC, PM);
+const GROSS_SRC = "<b>Gross yield:</b> annual rent divided by purchase price, before costs like service charges and management fees.";
+need(pmHtml, GROSS_SRC, PM);
+const CONTRACT_SHORT = "Terms, deposit and cheques agreed and signed";
+need(pmHtml, `<li><b>Contract.</b> ${CONTRACT_SHORT}. Most landlords here accept up to ${CHEQUES} cheques a year.</li>`, PM);
+
+// ---- Rendered copy --------------------------------------------------------------
+const BHK_DEF = "2 BHK is short for two bedrooms, a hall and a kitchen: in plain terms, a two-bedroom home, where the hall is the living room";
+const BHK_TEXT = `${BHK_DEF}. It is the wording many renters from India use, and it means the same as the &ldquo;2-bed&rdquo; or two-bedroom apartments in our listings and rent benchmarks. Each of our listings gives the bathroom count and size separately, so check those on the home itself. The two-bedroom rents we publish by area are below; the ${word(twoRent.length)} two-bedroom homes we let now are in <a href="#on-rfr-now">On RFR now</a>.`;
+const LINES_SENTENCE = `${areaLines(byLo)}`;
+const QUICK_ANSWER = `A 2 BHK is a two-bedroom home. Our published two-bedroom rent lines: ${LINES_SENTENCE}. ${NO_HAMRA}. Right now we let ${word(twoRent.length)} furnished two-bedroom duplexes: ${listSemi(twoRent.map((l) => `the ${esc(lc(l.title))} ${whereOf(l)}, ${price(l.price)} a year (${isUnderOffer(l) ? "under offer" : esc(lc(l.status))})`))}.`;
+const QUICK_FACTS = `Rents here are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. We publish no standard deposit amount: it is agreed with the landlord for each home. Renting takes ${word(steps.length)} steps, from budget to keys. For landlords, our leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT.`;
+
+const tableAreas = [...byLo, ...R.areas.filter((a) => !twoOf(a))];
+const rentRows = tableAreas.map((a) => {
+  const s = twoOf(a);
+  const lineCell = s ? nd(esc(s.seg)) : `None published (published there: ${HAMRA_LINES})`;
+  return `              <tr><th scope="row">${areaLink(a)}</th><td>${lineCell}</td><td>${rentListedIn(a)}</td><td>${nd(esc(yieldOf(a)))}</td><td>${esc(a.tag)}</td><td>${rentGuideLink(a)}</td></tr>`;
+}).join("\n");
+if (tableAreas.some((a) => !twoOf(a) && a !== hamra)) throw new Error(`${TAG}: only Al Hamra Village may lack a 2-bed line in the table`);
+const RENT_LEDE = `We publish a two-bedroom rent line for ${listPhrase(byLo.map((a) => esc(a.name)))}: ${LINES_SENTENCE}. ${NO_HAMRA}, so we don&rsquo;t quote one. Rents here are quoted per year.`;
+const RENT_NOTE = `What we let now sits against those lines: ${listSemi(twoRent.map((l) => `the ${listingSentence(l)} (${vsLine(l)}${isUnderOffer(l) ? "; under offer" : ""})`))}. For any home, <a href="#contact">ask us for exact figures</a>.`;
+const CHEAPEST_TEXT = `On our published lines, ${esc(cheapest.name)} has the lowest starting figure for a two-bedroom, ${perYear(twoOf(cheapest))}, and ${esc(priciest.name)} the highest top figure, ${perYear(twoOf(priciest))}. In order of starting figure: ${areaLines(byLo, (a) => areaLink(a))}.${allOverlap ? " The ranges overlap, so a home near the top of one line can cost more than one near the bottom of another." : ""} Yields are area-wide and indicative: ${listPhrase(byLo.map((a) => `${esc(a.name)} ${nd(esc(yieldOf(a)))}`))}.`;
+const HAMRA_TEXT = `${NO_HAMRA}. The rent lines we do publish there are ${HAMRA_LINES}, and we let no two-bedroom there now${hamraRent.length ? `; what we let there is the ${listSemi(hamraRent.map(listingSentence))}` : ""}. If you want a two-bedroom in ${hamraName}, <a href="#contact">ask us to look for one</a>; we won&rsquo;t quote a figure we don&rsquo;t publish. Renting there: ${rentGuideLink(hamra)}.`;
+
+const LIVE_LEDE = `We let ${word(twoRent.length)} two-bedroom homes now, both furnished duplex apartments: ${listSemi(twoRent.map(withStatus))}. Our book changes, so ask us what is coming up.`;
+const FURNISHED_TEXT = `Both two-bedroom homes we let now are furnished: ${listSemi(twoRent.map((l) => `the ${listingSentence(l)}${isUnderOffer(l) ? ", under offer" : ""}`))}. We publish no separate furnished or unfurnished rent benchmark, so the area lines above cover both. As our renting guide puts it: ${FAST_SRC.replace(/\.$/, "")}, so ask for a viewing early.`;
+const SOURCE_TEXT = `${VIEWINGS_SRC} Tell us your yearly budget (against the published lines: ${listPhrase(byLo.map((a) => `${esc(a.name)} ${nd(esc(twoOf(a).seg))}`))}), the area and your move-in date, and we&rsquo;ll look for a two-bedroom for you and tell you as soon as one comes up. <a href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a> or <a href="#contact">send us a message</a>.`;
+const LIVE_NOTE = `Buying a two-bedroom instead: we list ${word(sale2.length)} for sale, all off-plan ${listPhrase(sale2Areas.map(onIn))}: ${listPhrase(sale2.map((l) => `${art2(l)}${esc(lc(l.title))} (${price(l.price)})`))}. Prices by area: <a href="${TWO_BED_PATH}">2-bedroom apartments for sale in Ras Al Khaimah</a>. All our rentals: <a href="/listings#cat-rent">current rentals</a>.`;
+function art2(l) { return /^\d/.test(l.title) ? "a " : ""; }
+
+// ---- Renting ------------------------------------------------------------------------
+const STEPS_LEDE = `${cap(word(steps.length))} steps from budget to keys, the same for a two-bedroom as for any home we let. ${VIEWINGS_SRC}`;
+const KEYS_TEXT = `${KEYS_SRC} Ask us what each home includes.`;
+const tenantChecklist = [
+  `What to send us first: ${listPhrase(sendItems.map(lc))}. Budget against the two-bedroom lines: ${listPhrase(byLo.map((a) => `${esc(a.name)} ${nd(esc(twoOf(a).seg))}`))}; there is no published line for ${hamraName}.`,
+  `Furnished or not: both two-bedroom homes we let now are furnished; tell us if you need one unfurnished.`,
+  `The papers landlords check: ID, visa, income and past landlord references. Having those ready speeds things up.`,
+  `Cheques: most landlords here accept up to ${CHEQUES} a year; confirm the exact terms before you make an offer.`,
+  `The deposit: we publish no standard amount; it is agreed with the landlord for each home, so ask for the exact figures in writing before you sign.`,
+  `The contract: the terms, the deposit and the cheques are agreed and signed in it; rents are quoted per year.`,
+  `Keys and after: move-in, utilities and one contact for anything after; ask us what each home includes.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+
+// ---- Landlords --------------------------------------------------------------------
+const LANDLORD_LEDE = PM_SRC;
+const feeRows = [
+  ["Leasing fee", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+  ["Tenant checks", "ID, visa, income and references"],
+  ["Contract", CONTRACT_SHORT],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const LETTING_TEXT = `Our published two-bedroom rent lines are ${LINES_SENTENCE}; ${lc(NO_HAMRA)}, so we estimate a two-bedroom there home by home. Indicative gross yields, area-wide and not a forecast: ${listPhrase(R.areas.map((a) => `${esc(a.name)} ${nd(esc(yieldOf(a)))}`))}. ${GROSS_SRC.replace("<b>Gross yield:</b> annual rent", "Gross yield is annual rent")}`;
+const OVERSEAS_TEXT = `${OVERSEAS_SRC} Management is from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start.`;
+
+// ---- Meta -------------------------------------------------------------------------
+const DESCRIPTION_FINAL = `Rent a 2-bedroom (2 BHK) apartment in Ras Al Khaimah: 2-beds from ~${twoOf(cheapest).range} a year in ${cheapest.name}, the 2-beds RFR lets now, steps and fees.`;
+if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
+
+const glance = [
+  ["2 BHK", "Two bedrooms, a hall (living room) and a kitchen: a two-bedroom home"],
+  ...byLo.map((a) => [`Published two-bedroom rent, ${esc(a.name)} (indicative)`, nd(esc(twoOf(a).seg))]),
+  [`Published two-bedroom rent, ${hamraName}`, "None published"],
+  ...twoRent.map((l) => [`${esc(l.title)} ${whereOf(l)}`, `${price(l.price)} a year; ${isUnderOffer(l) ? "under offer, not shown as available" : `status &ldquo;${esc(l.status)}&rdquo;`}`]),
+  ["How rent is paid", `Quoted per year; most landlords accept up to ${CHEQUES} cheques a year`],
+  ["Deposit", "No standard amount published; agreed with the landlord for each home"],
+  ["Tenant checks", "ID, visa, income and references"],
+  ["Leasing fee (landlords)", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management (landlords)", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const faq = [
+  ["What does 2 BHK mean in Ras Al Khaimah?", `${BHK_DEF}. It is the wording many renters from India use; RFR Real Estate&rsquo;s listings call the same home a 2-bed or two-bedroom apartment. RFR lets ${word(twoRent.length)} of them in Ras Al Khaimah now: ${listSemi(twoRent.map(withStatus))}.`],
+  ["How much does a 2-bedroom apartment cost to rent in Ras Al Khaimah?", `According to RFR Real Estate&rsquo;s published rent ranges, the indicative rent for a two-bedroom apartment in Ras Al Khaimah is as follows: ${areaLines(byLo, onIn)}. ${NO_HAMRA}. Rents here are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. Ranges are indicative, not a valuation; we send exact figures for any home.`],
+  ["Is there a 2 BHK for rent in Ras Al Khaimah with RFR?", `Yes. RFR Real Estate lets ${word(twoRent.length)} two-bedroom homes in Ras Al Khaimah now, ${word(available2.length)} of them listed as available: ${listSemi(twoRent.map(withStatus))}. <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a> or see <a class="ulink" href="/listings#cat-rent">current rentals</a>.`],
+  ["Where is the cheapest place to rent a 2-bedroom apartment in Ras Al Khaimah?", `According to RFR Real Estate&rsquo;s published rent ranges, ${esc(cheapest.name)} has the lowest starting rent for a two-bedroom apartment in Ras Al Khaimah, ${perYear(twoOf(cheapest))}. By starting figure: ${areaLines(byLo)}. ${NO_HAMRA}. Renting in the city: <a class="ulink" href="${DOWNTOWN_RENT_APTS_PATH}">Downtown Ras Al Khaimah apartments for rent</a>.`],
+  ["Are there furnished 2-bedroom apartments for rent in Ras Al Khaimah?", `Yes. Both two-bedroom homes RFR Real Estate lets in Ras Al Khaimah now are furnished duplex apartments: ${listSemi(twoRent.map(withStatus))}. We publish no separate furnished rent benchmark. ${FAST_SRC.replace(/\.$/, "")}, so ask for a viewing early.`],
+  ["Does RFR publish a 2-bedroom rent for Al Hamra Village?", `No. ${NO_HAMRA}. The rent lines RFR Real Estate publishes there are ${HAMRA_LINES}, and it lets no two-bedroom there now. Ask us to look for one, or see <a class="ulink" href="${HAMRA_RENT_APTS_PATH}">Al Hamra Village apartments for rent</a>.`],
+  ["How do I rent a 2-bedroom apartment in Ras Al Khaimah?", `With RFR Real Estate, renting a two-bedroom apartment in Ras Al Khaimah takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} We publish no standard deposit amount: it is agreed with the landlord for each home. Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
+  ["What does RFR charge landlords to let a 2-bedroom apartment?", `RFR Real Estate&rsquo;s leasing fee is ${LEASE_PCT}% + VAT, in writing up front. If you want us to manage the apartment too, management is from ${MGMT_PCT}% of the annual rent, + VAT: ${lc(PM_SRC)} We check tenants&rsquo; ID, visa, income and past landlord references, and you approve every tenant. Full details: <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+
+const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, size, bedroom count other than the
+// page's own subject (2-bedroom / 2 BHK), count, cheque count, listing, building or status.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\bQ[1-4]\s+20\d\d|\d\s*sq\s*ft|\d\s*(K|M)\b|\d\s*min\b|\d\s*minutes\b|\b[013-9]-bed|\b[013-9]\s*bed\b|\d\s*cheques?\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, size, price, bedroom count, travel time or cheque count in the partial; render it`);
+for (const name of [...R.projects.map((p) => p.name), ...R.listings.map((l) => l.title), ...R.areas.map((a) => a.tag), "Julphar", "Falcon", "Under offer", "under offer", "ID, visa", "deposit amount"])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js or a published page`);
+if (/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(off-plan\s+)?(launch|launches|projects|listings|apartments|villas|townhouses|homes|communities|areas|steps|cheques|studios|bedrooms|rentals)\b/i.test(toText(partialText))) throw new Error(`${TAG}: hand-typed count in the partial; render it from data.js or a published page`);
+
+const shortWords = toText(QUICK_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 90) throw new Error(`${TAG}: quick answer is ${shortWords} words; keep it 40-90`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
+  .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:BHK_TEXT-->", BHK_TEXT)
+  .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)
+  .replace("<!--RFR:RENT_ROWS-->", rentRows)
+  .replace("<!--RFR:RENT_NOTE-->", RENT_NOTE)
+  .replace("<!--RFR:CHEAPEST_TEXT-->", CHEAPEST_TEXT)
+  .replace("<!--RFR:HAMRA_TEXT-->", HAMRA_TEXT)
+  .replace("<!--RFR:LIVE_LEDE-->", LIVE_LEDE)
+  .replace("<!--RFR:CARDS-->", twoRent.map(card).join("\n"))
+  .replace("<!--RFR:LISTING_BLOCKS-->", listingBlocks)
+  .replace("<!--RFR:FURNISHED_TEXT-->", FURNISHED_TEXT)
+  .replace("<!--RFR:SOURCE_TEXT-->", SOURCE_TEXT)
+  .replace("<!--RFR:LIVE_NOTE-->", LIVE_NOTE)
+  .replace("<!--RFR:STEPS_LEDE-->", STEPS_LEDE)
+  .replace("<!--RFR:STEPS-->", stepItems)
+  .replace("<!--RFR:CONTRACT_TEXT-->", CONTRACT_SRC)
+  .replace("<!--RFR:CHEQUES_TEXT-->", CHEQUES_SRC)
+  .replace("<!--RFR:CHECKS_TEXT-->", CHECKS_SRC)
+  .replace("<!--RFR:KEYS_TEXT-->", KEYS_TEXT)
+  .replace("<!--RFR:TENANT_CHECKLIST-->", tenantChecklist)
+  .replace("<!--RFR:LANDLORD_LEDE-->", LANDLORD_LEDE)
+  .replace("<!--RFR:FEE_ROWS-->", feeRows)
+  .replace("<!--RFR:LETTING_TEXT-->", LETTING_TEXT)
+  .replace("<!--RFR:OVERSEAS_TEXT-->", OVERSEAS_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const l of twoRent) {
+  if (!mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: rental ${l.slug} has no card`);
+  if (!pageText.includes(toText(listingSentencePlain(l)))) throw new Error(`${TAG}: rental ${l.slug} is not described as what it is`);
+}
+for (const l of R.listings) if (!twoRent.includes(l) && mainHtml.includes(`data-slug="${l.slug}"`)) throw new Error(`${TAG}: ${l.slug} has a card but is not a two-bedroom rental`);
+// An under-offer home is never presented as available: every running-text mention of its
+// rent also says it is under offer.
+const textNoCards = mainHtml.replace(/<article class="lcard[\s\S]*?<\/article>/g, "");
+for (const chunk of textNoCards.split(/<\/(?:td|th|p|li|h[1-6]|summary)>/).map(toText)) {
+  for (const l of offer2) if (chunk.includes(aed(l.price)) && !/under offer/i.test(chunk)) throw new Error(`${TAG}: "${chunk.slice(0, 120)}" quotes ${l.slug}'s rent without saying it is under offer`);
+  for (const m of chunk.matchAll(/\b(?:available now|available to rent now)\b/gi)) throw new Error(`${TAG}: "${m[0]}" overstates availability`);
+  for (const m of chunk.matchAll(new RegExp(`${hamra.name}[^.;?]*?\\b(?:2-bed|two-bedroom)[^.;?]*?AED`, "g"))) throw new Error(`${TAG}: "${m[0]}" reads as an Al Hamra Village two-bedroom rent`);
+}
+for (const a of twoAreas) if (!pageText.includes(twoOf(a).seg)) throw new Error(`${TAG}: 2-bed rent line for ${a.slug} missing from the page`);
+for (const a of R.areas) if (!pageText.includes(yieldOf(a))) throw new Error(`${TAG}: yield for ${a.slug} missing from the page`);
+if (!pageText.includes(toText(NO_HAMRA))) throw new Error(`${TAG}: the no-Al-Hamra-Village-benchmark statement is missing`);
+if (!pageText.includes("We publish no standard deposit amount")) throw new Error(`${TAG}: the no-standard-deposit statement is missing`);
+for (const s of [PM_SRC, OVERSEAS_SRC, toText(VIEWINGS_SRC), BHK_DEF]) if (!pageText.includes(toText(s))) throw new Error(`${TAG}: a published sentence is missing`);
+// Every full AED amount on the page is a data.js listing price.
+const allowed = new Set(R.listings.filter((l) => l.price != null).map((l) => l.price));
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js figure`);
+}
+const areaStrings = R.areas.flatMap((a) => [a.buy, a.rent]).join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark`);
+const allowedPct = new Set([`${LEASE_PCT}`, `${MGMT_PCT}`, ...R.areas.flatMap((a) => yieldOf(a).match(/[\d.]+/g))]);
+for (const m of pageText.matchAll(/([\d.]+)%/g)) if (!allowedPct.has(m[1])) throw new Error(`${TAG}: percentage "${m[0]}" is not a data.js or published figure`);
+const allowedBeds = new Set([...R.areas.flatMap((a) => [...`${a.buy} ${a.rent}`.matchAll(/(\d)-bed/g)].map((m) => m[1])), ...R.listings.map((l) => String(l.beds))]);
+for (const m of pageText.matchAll(/\b(\d)-beds?(?:room)?\b/g)) if (!allowedBeds.has(m[1])) throw new Error(`${TAG}: bedroom count "${m[0]}" is not from data.js`);
+for (const m of pageText.matchAll(/up to (\d+) cheques/g)) if (Number(m[1]) !== CHEQUES) throw new Error(`${TAG}: cheque count "${m[0]}" is not the published one`);
+const INTERNAL = [...Object.values(AREA_PAGES), ...Object.values(RENT_GUIDES), TWO_BED_PATH, AFR, HTR, PM, "/rental-yield-ras-al-khaimah", "/ras-al-khaimah-property-prices", "/listings"];
+for (const href of [...INTERNAL, WA, "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+const builds = (p) => {
+  const slug = p.replace(/^\//, "");
+  return existsSync(path.join(process.cwd(), "src/pages", `${slug}.astro`)) || existsSync(path.join(process.cwd(), "src", `${slug}-main.html`)) || existsSync(path.join(process.cwd(), "src/pages", slug, "index.astro"));
+};
+for (const href of INTERNAL) if (!builds(href)) throw new Error(`${TAG}: link target ${href} is not a page on this site`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for rent in Ras Al Khaimah","item":`${SITE}${AFR}`},{"@type":"ListItem","position":3,"name":"2-Bedroom Apartments for Rent","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":`2-bedroom (2 BHK) apartments for rent in Ras Al Khaimah: what 2 BHK means (two bedrooms, a hall and a kitchen), the two-bedroom rent benchmarks RFR publishes (${byLo.map((a) => `${a.name} ${twoOf(a).seg}`).join("; ")}) and that it publishes none for ${hamra.name}, the two-bedroom homes RFR lets (${twoRent.map((l) => `${toText(listingSentencePlain(l))}, status ${l.status}`).join("; ")}), the renting steps, contract, deposit, cheque and tenant-check terms, and RFR's letting and management fees for landlords.`,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="2-bedroom-apartments-for-rent-ras-al-khaimah" title={TITLE} description={DESCRIPTION_FINAL} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

@@ -86,7 +86,10 @@ const EXAMPLE_NOTE = `Government fees follow RFR&rsquo;s published <a class="uli
 // ---- Live off-plan launches from data.js ------------------------------------------------
 const sortedProjects = [...R.projects].sort((a, b) => a.from - b.from);
 const PROJ_ROWS = sortedProjects.map((p) => {
-  const href = PROJECT_PAGES[p.slug] ? `/${PROJECT_PAGES[p.slug]}` : "/off-plan";
+  // PROJECT_PAGES values already start with "/"; prefixing another one produced protocol-relative
+  // "//manta-bay"-style hrefs that pointed off-site (fixed 29 Dec 2026).
+  const href = PROJECT_PAGES[p.slug] ?? "/off-plan";
+  if (!href.startsWith("/") || href.startsWith("//")) throw new Error(`off-plan-vs-ready: bad project href "${href}" for ${p.slug}`);
   return `              <tr><th scope="row"><a href="${href}">${esc(p.name)}</a></th><td>${esc(p.dev)}</td><td>${esc(p.fromTxt)}</td><td>${esc(p.plan)}</td><td>${esc(p.handover)}</td></tr>`;
 }).join("\n");
 const minProj = sortedProjects[0];

@@ -421,7 +421,13 @@ const landlordChecklist = [
   `Fees in writing up front: leasing ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT.`,
 ].map((s) => `            <li>${s}</li>`).join("\n");
 const OVERSEAS_TEXT = `${OVERSEAS_SRC} Management is from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start.`;
-const BUY_TO_LET_TEXT = `${wynnM[0]} ${SERVICE_CHARGE} The indicative gross yield we publish for the island, ${nd(esc(yieldOf(island)))}, is area-wide, not a forecast.`;
+// The launches that hand over in the quarter the island guide names (29 Dec 2026), linking
+// the Manta Bay guide, which compares them; they are for sale off-plan, not homes to rent.
+const earlyLaunches = R.projects.filter((p) => p.handover === wynnM[1]);
+const mantaP = R.projects.find((p) => p.slug === "manta");
+if (!mantaP || !earlyLaunches.includes(mantaP)) throw new Error(`${TAG}: Manta Bay no longer hands over in ${wynnM[1]} in data.js; re-write the Manta Bay sentence`);
+const EARLY_LAUNCHES = `Launches in our book handing over in ${esc(wynnM[1])}: ${listPhrase(earlyLaunches.map((p) => esc(p.name)))}, all for sale off-plan, not homes to rent. How ${esc(mantaP.name)} compares with the others: <a href="/manta-bay">${esc(mantaP.name)} on Al Marjan Island</a>.`;
+const BUY_TO_LET_TEXT = `${wynnM[0]} ${EARLY_LAUNCHES} ${SERVICE_CHARGE} The indicative gross yield we publish for the island, ${nd(esc(yieldOf(island)))}, is area-wide, not a forecast.`;
 
 // ---- Meta -------------------------------------------------------------------------
 const metaSeg = (s) => `${s.beds}-beds ~${s.range}`;

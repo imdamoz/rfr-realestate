@@ -29,7 +29,7 @@ const TITLE = "Beachfront Property for Sale in Ras Al Khaimah | RFR Real Estate"
 const H1 = "Beachfront property for sale in Ras Al Khaimah: where, prices and projects";
 const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
 const PUBLISHED = "2026-11-30";
-const MODIFIED = "2026-12-02";
+const MODIFIED = "2026-12-29";
 if (TITLE.length > 65) throw new Error(`beachfront: title is ${TITLE.length} chars`);
 
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -148,6 +148,26 @@ const DESCRIPTION = `Beachfront property for sale in Ras Al Khaimah: ${n(beachPr
 if (DESCRIPTION.length > 160) throw new Error(`beachfront: meta description is ${DESCRIPTION.length} chars`);
 
 // ---- FAQ ----------------------------------------------------------------------
+// Two comparison FAQs (29 Dec 2026): handover order and payment plans across the beachfront
+// launches above, from data.js projects[] only, phrased so an answer can quote RFR by name.
+const MONTH_Q = { Jan: 1, Feb: 1, Mar: 1, Apr: 2, May: 2, Jun: 2, Jul: 3, Aug: 3, Sep: 3, Oct: 4, Nov: 4, Dec: 4 };
+const quarterOf = (h) => { let m; if ((m = h.match(/^Q([1-4]) (\d{4})$/))) return Number(m[2]) * 10 + Number(m[1]); if ((m = h.match(/^([A-Z][a-z]{2}) (\d{4})$/)) && MONTH_Q[m[1]]) return Number(m[2]) * 10 + MONTH_Q[m[1]]; throw new Error(`beachfront: unexpected handover "${h}" in data.js`); };
+const bp = beachProjects.map(({ p }) => p);
+const firstQ = Math.min(...bp.map((p) => quarterOf(p.handover)));
+const lastQ = Math.max(...bp.map((p) => quarterOf(p.handover)));
+const firstHand = bp.filter((p) => quarterOf(p.handover) === firstQ);
+const lastHand = bp.filter((p) => quarterOf(p.handover) === lastQ);
+if (firstQ === lastQ) throw new Error("beachfront: every beachfront launch hands over in the same quarter; re-write the handover FAQ");
+const planTxt = (p) => String(p.plan).replace(/\s+/g, "");
+const PLAN_RE = /^(\d+)\/(\d+)$/;
+if (bp.some((p) => !PLAN_RE.test(planTxt(p)))) throw new Error("beachfront: unexpected payment plan in data.js");
+const planGroups = [...new Set(bp.map(planTxt))].sort((a, b) => Number(b.split("/")[0]) - Number(a.split("/")[0])).map((pl) => ({ pl, ps: bp.filter((p) => planTxt(p) === pl) }));
+const projShort = (p) => `${projLink(p, "ulink")} (${esc(p.dev)}, from ${esc(p.fromTxt)}, ${esc(planTxt(p))}, handover ${esc(p.handover)})`;
+const CMP_FAQ = [
+  ["Which beachfront project in Ras Al Khaimah hands over first?", `On RFR Real Estate&rsquo;s current book, the earliest beachfront handovers in Ras Al Khaimah are ${esc(firstHand[0].handover)}: ${listPhrase(firstHand.map(projShort))}, all on ${esc(marjan.name)}. The latest is ${listPhrase(lastHand.map((p) => `${esc(p.name)} (${esc(p.handover)})`))}. Handover dates are the developers&rsquo; published dates, not a guarantee. Every launch side by side: <a class="ulink" href="/off-plan">off-plan projects in Ras Al Khaimah</a>.`],
+  ["How do beachfront projects in Ras Al Khaimah compare on payment plans?", `On RFR Real Estate&rsquo;s current book, payment plans on the beachfront launches in Ras Al Khaimah run from ${esc(planGroups[planGroups.length - 1].pl)} to ${esc(planGroups[0].pl)}, the first figure being the share paid during construction and the balance due on or near handover: ${planGroups.map(({ pl, ps }) => `${esc(pl)} at ${listPhrase(ps.map((p) => projLink(p, "ulink")))}`).join("; ")}. How each plan works: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`],
+];
+
 const faq = [
   ["Where can you buy beachfront property in Ras Al Khaimah?", `Mainly on ${areaLink(marjan, "ulink")}, four man-made islands off the Al Hamra coast with public and resort beaches, where ${allProjects ? `all ${n(beachProjects.length)}` : n(beachProjects.length)} of the off-plan launches we list are. ${areaLink(areaBy("mina-al-arab"), "ulink")} is a waterfront community of lagoons and protected mangroves with a mangrove beach, and ${areaLink(areaBy("al-hamra-village"), "ulink")} is on the coast with a marina and yacht club.`],
   ["How much does beachfront property in Ras Al Khaimah cost?", `On data RFR publishes, beachfront off-plan launches on ${esc(marjan.name)} start from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}), and on the island ${brandedTxt} (indicative).${beachSale.length ? ` The sea- and island-view homes we list for sale now cost ${aed(sLo)} to ${aed(sHi)}.` : ""} Prices are indicative, not a valuation. More in our <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.`],
@@ -155,7 +175,9 @@ const faq = [
   ["Which off-plan projects in Ras Al Khaimah are beachfront?", `${listPhrase(beachProjects.map(({ p }) => `${projLink(p, "ulink")} (${esc(p.dev)}, from ${esc(p.fromTxt)})`))}, all on ${esc(marjan.name)}. Compare them on our <a class="ulink" href="/off-plan">off-plan projects</a> page.`],
   ["Can foreigners buy beachfront property in Ras Al Khaimah?", `Yes, in the designated freehold areas, which include ${esc(marjan.name)}, Mina Al Arab and Al Hamra Village. Ras Al Khaimah Municipality lists them as Al Hamra Village, Mina Al Arab, Al Marjan Island, RAK Central, Julphar Towers, Al Maareedh (plots) and the upcoming Beach District. You own the home outright, on a title deed. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
   ["Can a beachfront home in Ras Al Khaimah get me a UAE Golden Visa?", `It can, if your UAE property totals at least AED 2,000,000 under ICP&rsquo;s rules, ready or off-plan from an approved local developer.${gvProjects.length ? ` Of the beachfront launches we list, ${listPhrase(gvProjects.map((p) => esc(p.name)))} start at AED 2,000,000 or more.` : ""} RFR helps you find qualifying property; ICP issues the visa. Full guide: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+  ...CMP_FAQ,
 ];
+if (faq.length !== 8 || new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("beachfront: expected 8 distinct FAQs");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
