@@ -152,6 +152,11 @@ export const MINA_RENT_APTS_PATH = "/mina-al-arab-apartments-for-rent";
 // published 2-bed rent line, no 1-bed or studio rent benchmark), which shows the apartment
 // RFR lets there with its status and the homes it lets elsewhere, each as what it is.
 export const DOWNTOWN_RENT_APTS_PATH = "/downtown-ras-al-khaimah-apartments-for-rent";
+// Mina Al Arab villas for rent: the villa renter & landlord guide for the lagoon community
+// (one published 3-bed villa rent line, no other villa size or townhouse rent benchmark),
+// which shows the villa RFR lets on the Mina Al Arab side of the city, compares Al Hamra
+// Village's published 3-bed villa line and shows the homes it lets elsewhere as what they are.
+export const MINA_RENT_VILLAS_PATH = "/mina-al-arab-villas-for-rent";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

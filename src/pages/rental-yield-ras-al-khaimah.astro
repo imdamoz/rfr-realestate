@@ -21,7 +21,7 @@ const TITLE = "Rental Yield in Ras Al Khaimah 2026: By Area | RFR";
 const H1 = "Rental yields in Ras Al Khaimah, area by area";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-12-03";
-const MODIFIED = "2026-12-03";
+const MODIFIED = "2026-12-29";
 if (TITLE.length > 65) throw new Error(`rental-yield: title is ${TITLE.length} chars`);
 
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -92,6 +92,26 @@ const rentalRows = rentals
 const rentLo = rentals[0], rentHi = rentals[rentals.length - 1];
 
 const marjan = areaBy("al-marjan-island");
+// Per-area yield FAQs (added 29 Dec 2026): each answer is rendered from data.js, labelled
+// indicative and area-wide, ranked against the other areas, and links the area guide and
+// the area's rental guide.
+const AREA_RENT_GUIDES = { "mina-al-arab": ["/mina-al-arab-villas-for-rent", "Mina Al Arab villas for rent"], "al-hamra-village": ["/al-hamra-village-apartments-for-rent", "Al Hamra Village apartments for rent"], "downtown-rak": ["/downtown-ras-al-khaimah-apartments-for-rent", "Downtown Ras Al Khaimah apartments for rent"] };
+const AREA_FAQ_NAMES = { "mina-al-arab": "Mina Al Arab", "al-hamra-village": "Al Hamra Village", "downtown-rak": "Downtown Ras Al Khaimah" };
+const rankOf = (a) => {
+  const i = byYield.indexOf(a);
+  const n = byYield.length;
+  const lowBoth = R.areas.every((b) => b === a || (yNums(a)[0] < yNums(b)[0] && yNums(a)[1] < yNums(b)[1]));
+  if (i === 0) return `the highest top end of the ${n === 4 ? "four" : n} areas we cover`;
+  if (lowBoth) return `the lowest range of the ${n === 4 ? "four" : n} areas we cover, lower at both ends than the others`;
+  return `the ${["", "second", "third"][i] || `${i + 1}th`}-highest top end of the ${n === 4 ? "four" : n} areas we cover`;
+};
+const areaYieldFaq = (slug) => {
+  const a = areaBy(slug);
+  if (!a || !AREA_RENT_GUIDES[slug] || a.name !== AREA_FAQ_NAMES[slug].replace("Downtown Ras Al Khaimah", "Downtown RAK")) throw new Error(`rental-yield: area ${slug} changed in data.js; re-check the per-area yield FAQs`);
+  const [href, label] = AREA_RENT_GUIDES[slug];
+  const others = byYield.filter((b) => b !== a).map((b) => `${esc(b.name)} ${yRange(b)}`);
+  return [`What is the rental yield in ${AREA_FAQ_NAMES[slug]}?`, `On our indicative figures, gross rental yields in ${esc(a.name)} are ${yRange(a)}, ${rankOf(a)} (${listPhrase(others)}). Indicative rents there: ${nd(plain(a.rent))}. Those are area-wide ranges before service charges and management fees, not a figure for any one home and not a forecast. See ${areaLink(a, "ulink")} and <a class="ulink" href="${href}">${label}</a>.`];
+};
 const faq = [
   ["What is the average rental yield in Ras Al Khaimah?", `RFR publishes no single average. On our indicative figures, gross rental yields across the four areas we cover run from ${yieldLo}% to ${yieldHi}%: ${listPhrase(byYield.map((a) => `${esc(a.name)} ${yRange(a)}`))}. Yields are gross, before service charges and management fees, and are not a forecast.`],
   ["Which area of Ras Al Khaimah has the highest rental yield?", `On our indicative figures, ${areaLink(byYield[0], "ulink")} at ${yRange(byYield[0])}, then ${areaLink(byYield[1], "ulink")} at ${yRange(byYield[1])}. ${listPhrase(rest.map((a) => `${areaLink(a, "ulink")} is ${yRange(a)}`))}. Yields are indicative and gross, not a forecast.`],
@@ -100,7 +120,17 @@ const faq = [
   ["What costs reduce rental yield in Ras Al Khaimah?", `Service charges, which vary from building to building; letting and management (our leasing fee is 5% + VAT and management starts from 5% of the annual rent); and, on the price side, the 2% registration fee, agency commission, furnishing and any developer charges. More on <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
   ["Is there tax on rental income from property in Ras Al Khaimah?", `There is no income tax or capital gains tax on property in the UAE; the registration fees still apply. This is general information, not tax advice.`],
   ["How much rent can you get in Ras Al Khaimah?", `Indicative yearly rents by area: ${esc(R.areas.map((a) => `${a.name}: ${plain(a.rent)}`).join(". "))}. The homes RFR lists to rent now ask from ${aed(rentLo.price)} to ${aed(rentHi.price)} a year.`],
+  areaYieldFaq("mina-al-arab"),
+  areaYieldFaq("al-hamra-village"),
+  areaYieldFaq("downtown-rak"),
 ];
+if (faq.length !== 10) throw new Error(`rental-yield: expected 10 FAQs, got ${faq.length}`);
+// The per-area answers quote data.js yields and rents and link the area pages.
+for (const slug of ["mina-al-arab", "al-hamra-village", "downtown-rak"]) {
+  const a = areaBy(slug);
+  const ans = faq.find(([q]) => q === `What is the rental yield in ${AREA_FAQ_NAMES[slug]}?`)?.[1] ?? "";
+  if (!ans.includes(yRange(a)) || !ans.includes(nd(plain(a.rent))) || !ans.includes("indicative") || !ans.includes(`href="${AREA_PAGES[slug]}"`) || !ans.includes(`href="${AREA_RENT_GUIDES[slug][0]}"`)) throw new Error(`rental-yield: the ${slug} yield FAQ does not match data.js or lacks its links`);
+}
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq

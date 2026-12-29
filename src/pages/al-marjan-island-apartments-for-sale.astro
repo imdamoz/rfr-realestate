@@ -43,7 +43,7 @@ const TITLE = "Al Marjan Island Apartments for Sale: Prices & Projects | RFR";
 const H1 = "Al Marjan Island apartments for sale: prices, projects and listings";
 const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
 const PUBLISHED = "2026-12-23";
-const MODIFIED = "2026-12-23";
+const MODIFIED = "2026-12-29";
 const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MARJAN_APTS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_APTS_PATH in project-pages.js`);
@@ -416,6 +416,27 @@ const START_TEXT = `${STARTING_NOTE} Floor, view and the payment plan chosen all
 const [ex1, ex2] = plans[0].split("/");
 const PLAN_TEXT = `A ${plans[0]} plan means ${ex1}% of the price is paid during construction and ${ex2}% on or after handover. Plans on the island launches run ${planRange}. Ask for the SPA payment schedule in writing and work out how much you pay before handover.`;
 
+// ---- Direct-answer FAQs added 29 Dec 2026 -------------------------------------------
+// Who lists the island apartments, and which hand over soonest vs which are new launches:
+// every name, price, status and handover is read from data.js; the agency description is
+// the site-wide Organization description; the build fails if a status has a shape the copy
+// does not cover or if a ready apartment appears.
+const ORG_DESC_SRC = "RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.";
+if (ORG_WEBSITE[0].description !== ORG_DESC_SRC) throw new Error(`${TAG}: the Organization description changed; re-check the agency FAQ`);
+const AGENCY_PATH = "/real-estate-agency-al-marjan-island";
+const HANDOVER_STATUS_RE = /^Handover (Q[1-4] \d{4})$/;
+for (const l of live) if (!/^Launch$/.test(l.status) && !(HANDOVER_STATUS_RE.test(l.status) && l.status.match(HANDOVER_STATUS_RE)[1] === l.handover)) throw new Error(`${TAG}: island listing ${l.slug} has status "${l.status}", which the handover/launch FAQ does not cover; re-check it`);
+if (liveReady.length) throw new Error(`${TAG}: data.js now lists a ready island apartment for sale; re-write the "none is ready" FAQ`);
+const liveHandover = live.filter((l) => HANDOVER_STATUS_RE.test(l.status));
+const liveLaunch = live.filter((l) => l.status === "Launch");
+if (!liveHandover.length || !liveLaunch.length) throw new Error(`${TAG}: the island listings no longer split into handover and launch statuses; re-check the FAQ`);
+const statusName = (l, cls) => `${liveName(l, cls)} (${price(l.price)}, status &ldquo;${esc(l.status)}&rdquo;)`;
+const launchHandovers = [...new Set(liveLaunch.map((l) => l.handover))].sort((a, b) => quarter(a) - quarter(b));
+const launchHandoverRange = launchHandovers.length > 1 ? `${esc(launchHandovers[0])} to ${esc(launchHandovers[launchHandovers.length - 1])}` : esc(launchHandovers[0]);
+const handoverSoonest = liveHandover.every((l) => quarter(l.handover) === quarter(handoverFirst));
+const AGENCY_FAQ = [`Which real estate agency lists apartments for sale on Al Marjan Island?`, `RFR Real Estate &amp; Advisory FZ-LLC, a licensed real estate brokerage and advisory firm that works only in Ras Al Khaimah, lists ${word(nLive)} ${aptNoun(nLive)} for sale on Al Marjan Island now, ${liveOffplan.length === nLive ? `${bothAll(nLive)} off-plan` : `${word(liveOffplan.length)} off-plan`}, from ${aed(cheapest.price)} to ${aed(dearest.price)}: ${listPhrase(live.map((l) => statusName(l, "ulink")))}. It also compares all ${word(nAll)} off-plan launches on the island${nRent ? ` and lets ${word(nRent)} island ${aptNoun(nRent)}` : ""}. How we work there: <a class="ulink" href="${AGENCY_PATH}">real estate agency on Al Marjan Island</a>.`];
+const READY_FAQ = [`Are the Al Marjan Island apartments RFR lists ready, or off-plan?`, `None of the ${word(nLive)} we list for sale on the island is ready; ${bothAll(nLive)} are off-plan. ${cap(word(liveHandover.length))} ${plural(liveHandover.length, "is", "are")} listed with a handover status: ${listPhrase(liveHandover.map((l) => statusName(l, "ulink")))}${handoverSoonest ? `, the earliest handover in our book` : ""}. ${cap(word(liveLaunch.length))} ${plural(liveLaunch.length, "is", "are")} listed as new launches: ${listPhrase(liveLaunch.map((l) => statusName(l, "ulink")))}, handing over ${launchHandoverRange}. Handover dates can slip, so ask what happens if the date moves before you sign. Off-plan or ready, in full: <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">off-plan vs ready property in Ras Al Khaimah</a>.`];
+
 // ---- FAQ (8) ------------------------------------------------------------------
 const faq = [
   ["How much does an apartment on Al Marjan Island cost?", `The apartments we list for sale on Al Marjan Island now run from ${aed(cheapest.price)} (${esc(lc(cheapest.title))}) to ${aed(dearest.price)} (${esc(lc(dearest.title))}). The ${word(nAll)} off-plan launches on the island have starting prices of ${fromRangePlain}; a starting price is the launch&rsquo;s lowest entry point across its unit mix. Our published island benchmark is ${nd(esc(island.buy))}. Ranges are indicative, not a valuation; ask us and we send exact figures for any unit.`],
@@ -427,8 +448,10 @@ const faq = [
   ["What fees do I pay when I buy an apartment on Al Marjan Island?", `${FEES_TEXT} Full details: <a class="ulink" href="${FEES}">property registration fees in Ras Al Khaimah</a>.`],
   ["What rent and rental yield can an Al Marjan Island apartment earn?", `Our published island rent benchmarks are ${islandRentLines}.${nRent ? ` The island apartments we let now: ${liveRent.map(rentSentence).join("; ")}.` : ""} ${YIELD_TEXT} How yields are worked out: <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yield in Ras Al Khaimah</a>.`],
   ["Are there apartments for rent in Al Marjan Island?", `${nRent ? `Yes: we list ${word(nRent)} apartment${nRent === 1 ? "" : "s"} to rent on Al Marjan Island right now: ${liveRent.map(rentSentence).join("; ")}.` : "We have no Al Marjan Island apartment to rent on our public catalogue right now, though our rental book changes regularly."} Our published island rent benchmarks are ${islandRentLines} per year (indicative). See <a class="ulink" href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a> or <a class="ulink" href="/listings">every home we list</a>.`],
+  AGENCY_FAQ,
+  READY_FAQ,
 ];
-if (faq.length !== 9) throw new Error(`${TAG}: expected 9 FAQs`);
+if (faq.length !== 11) throw new Error(`${TAG}: expected 11 FAQs`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
