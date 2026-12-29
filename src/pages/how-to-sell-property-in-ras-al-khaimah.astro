@@ -8,6 +8,8 @@
 // (areas[].rent / yield) at build time, never hand-typed in the partial.
 // No sale-price claims, timelines or market forecasts.
 // The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../how-to-sell-property-in-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
@@ -21,7 +23,7 @@ const H1 = "How to sell property in Ras Al Khaimah, step by step";
 const DESCRIPTION = "How to sell property in Ras Al Khaimah: free review, pricing, viewings and the transfer, the seller's 2% fee, agency commission, documents, and sell or let.";
 const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
 const PUBLISHED = "2026-12-03";
-const MODIFIED = "2026-12-05";
+const MODIFIED = "2026-12-29";
 if (TITLE.length > 65) throw new Error(`how-to-sell: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-sell: meta description is ${DESCRIPTION.length} chars`);
 
@@ -54,7 +56,27 @@ const faq = [
   ["What documents do I need to sell property in Ras Al Khaimah?", `For a resale: the seller&rsquo;s original title deed, Emirates ID or passport, a no-objection certificate (NOC) from the developer for freehold areas, and a power of attorney if an agent acts for either party.`],
   ["Should I sell or rent out my property in Ras Al Khaimah?", `Start with both numbers. RFR&rsquo;s free review gives the sale value, the achievable rent and honest advice on whether to sell, hold or re-let, with no need to list with us. If you hold, we let and manage from 5% of the annual rent; indicative gross yields by area run from ${yieldLo}% to ${yieldHi}% (<a class="ulink" href="/rental-yield-ras-al-khaimah">rental yields in Ras Al Khaimah</a>).`],
   ["How much does RFR charge to sell a property?", `2% + VAT on sale, in writing up front. The review before you decide is free, and the same advisor stays with you from review to transfer.`],
+  // Added 29 Dec 2026: three seller answers, each restating this page's steps and documents
+  // list (and the overseas line on /real-estate-agency-ras-al-khaimah); checked below.
+  ["How does RFR price a property for sale in Ras Al Khaimah?", `RFR Real Estate prices a Ras Al Khaimah property from recent sales, not hope. It starts with a free review of the sale value and the achievable rent, with advice on whether to sell, hold or re-let, back within 48 hours, at no cost and with no need to list with RFR. If you sell, the asking price is based on recent sales, with photos and a listing that does the home justice. <a class="ulink" href="#steps">The four steps of a sale</a>.`],
+  ["What is a developer NOC when selling property in Ras Al Khaimah?", `A developer NOC is the no-objection certificate the developer issues before a home in one of Ras Al Khaimah&rsquo;s freehold areas can be transferred; the transfer is then completed at RAK Municipality. It sits on the resale documents list with the seller&rsquo;s original title deed, Emirates ID or passport and, if an agent acts for either party, a power of attorney. RFR Real Estate handles the paperwork, the NOC and the transfer as part of a sale. <a class="ulink" href="#documents">The documents for a resale</a>.`],
+  ["Can I sell my property in Ras Al Khaimah if I live abroad?", `Yes. RFR Real Estate sells homes in Ras Al Khaimah for owners who live abroad, and many of its clients live overseas. The free review comes back within 48 hours; RFR shows the home, qualifies every buyer and negotiates on your side; and a power of attorney can be used if an agent acts for you at the transfer. The same advisor stays with you from review to transfer. <a class="ulink" href="/buy-sell-lease#sell">Selling with RFR</a>.`],
 ];
+if (faq.length !== 9) throw new Error(`how-to-sell: expected 9 FAQs, got ${faq.length}`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("how-to-sell: duplicate FAQ question");
+for (const s of [
+  "<li><b>Free review.</b> Sale value, achievable rent and our advice: sell, hold or re-let. Back within 48 hours. No cost, and no need to list with us.</li>",
+  "<li><b>Price and prepare.</b> An asking price based on recent sales, not hope, plus photos and a listing that does the home justice.</li>",
+  "<li><b>Viewings and offers.</b> We show it, qualify every buyer and negotiate on your side of the table.</li>",
+  "The paperwork, the no-objection certificate and the transfer, through to handing over the keys. In freehold areas the developer issues a no-objection certificate (NOC) before the transfer, which is completed at RAK Municipality.",
+  "<li>The seller&rsquo;s original title deed</li>",
+  "<li>Emirates ID or passport</li>",
+  "<li>A power of attorney, if an agent acts for either party</li>",
+  "The same advisor stays with you from review to transfer.",
+  'id="steps"',
+  'id="documents"',
+]) if (!rawHtml.includes(s)) throw new Error(`how-to-sell: the page no longer publishes "${s.slice(0, 70)}"; re-check the added FAQs`);
+if (!readFileSync(path.join(process.cwd(), "src/real-estate-agency-ras-al-khaimah-main.html"), "utf8").includes("Many of our clients live overseas.")) throw new Error("how-to-sell: /real-estate-agency-ras-al-khaimah no longer says many clients live overseas; re-check the selling-from-abroad FAQ");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq

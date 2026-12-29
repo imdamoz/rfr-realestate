@@ -18,7 +18,7 @@ const TITLE = "Real Estate Agency in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Real Estate Agency in Ras Al Khaimah: How to Choose One, and What RFR Does";
 const DESCRIPTION = "How to choose a real estate agency in Ras Al Khaimah: a practical checklist, and what RFR Real Estate does for buyers, sellers, landlords and investors.";
 const PUBLISHED = "2026-11-28";
-const MODIFIED = "2026-12-17";
+const MODIFIED = "2026-12-29";
 if (TITLE.length > 60) throw new Error("real-estate-agency: title over 60 chars");
 if (DESCRIPTION.length > 160) throw new Error("real-estate-agency: meta description over 160 chars");
 
@@ -40,7 +40,27 @@ const faq = [
   ["Is RFR Real Estate a licensed agency?", `Yes. RFR Real Estate &amp; Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah; the licence number is available on request. It is not RFR Holding, the New York real estate company. <a class="ulink" href="/about">About RFR Real Estate</a>.`],
   ["Which areas of Ras Al Khaimah does RFR cover?", `Mainly Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK. We don&rsquo;t work outside Ras Al Khaimah. <a class="ulink" href="/areas">Compare the four areas</a>.`],
   ["Can RFR help if I&rsquo;m buying from abroad?", `Yes, many of our clients live overseas. We view properties for you on video, a power of attorney can be used if someone acts for you at the transfer, and we can manage the place once you own it. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  // Added 29 Dec 2026: three RFR-specific answers, each restating this page's key-facts
+  // table and "What we do" / "Who we help" copy (checked below), for AI citation.
+  ["What services does RFR Real Estate offer in Ras Al Khaimah?", `RFR Real Estate offers four services in Ras Al Khaimah: <a class="ulink" href="/services#sales">sales and leasing</a> (buying, selling, letting out or renting, through to the keys), <a class="ulink" href="/services#management">property management</a> (finding tenants, collecting the rent, sorting out repairs and a clear statement every quarter), <a class="ulink" href="/services#investment">investment consultation</a> (starting from what you want the property to do: rental income, growth or a Golden Visa) and <a class="ulink" href="/off-plan">off-plan launches</a>, all on Al Marjan Island. It works on <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>, <a class="ulink" href="/mina-al-arab">Mina Al Arab</a>, <a class="ulink" href="/al-hamra-village">Al Hamra Village</a> and <a class="ulink" href="/downtown-ras-al-khaimah">Downtown RAK</a>, with one advisor from start to finish.`],
+  ["Can RFR Real Estate help me sell or let my property in Ras Al Khaimah?", `Yes. RFR Real Estate sells and lets homes in Ras Al Khaimah. For sellers it starts with a free review of what your home would sell for and what it would rent for, so you decide with the facts; the steps, fees and documents are in <a class="ulink" href="/how-to-sell-property-in-ras-al-khaimah">how to sell property in Ras Al Khaimah</a>. For landlords it checks tenants&rsquo; ID, visa, income and past landlord references, you approve every tenant, and it can manage the home. Fees: sales 2%, leasing 5% and management from 5% of the annual rent, + VAT, in writing before we start.`],
+  ["Who runs RFR Real Estate, and how do I contact it?", `RFR Real Estate is a team of three in Ras Al Khaimah, founded by <a class="ulink" href="/about#richard-boswell">Richard Boswell</a>, with no call centre: one advisor from start to finish, in English, with Arabic-speaking partners. It is open Monday to Friday 9:00&ndash;18:00 and Saturday 10:00&ndash;16:00, replies the same day, and can be reached on +971 58 501 5885 (phone and WhatsApp) or at info@rfrrealestate.com. <a class="ulink" href="/about#team">About the team</a>.`],
 ];
+if (faq.length !== 11) throw new Error(`real-estate-agency: expected 11 FAQs, got ${faq.length}`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("real-estate-agency: duplicate FAQ question");
+// The added answers restate published facts: fail the build if the source copy changes.
+for (const s of [
+  "Three of us, founded by <a href=\"/about#richard-boswell\">Richard Boswell</a>. No call centre: one advisor from start to finish",
+  "<td>English &middot; Arabic-speaking partners</td>",
+  "Monday to Friday 9:00&ndash;18:00, Saturday 10:00&ndash;16:00. Same-day replies",
+  "+971 58 501 5885 (phone and WhatsApp) &middot; info@rfrrealestate.com",
+  "Sales 2% &middot; Leasing 5% &middot; Management from 5% of annual rent, + VAT. In writing before we start",
+  "A free review tells you what your home would sell for and what it would rent for, so you decide with the facts.",
+  "Good tenants, proper checks (ID, visa, income and past landlord references; you approve every tenant), and management if you want it.",
+  "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter.",
+  "First we ask what you want the property to do for you: rental income, growth, or a Golden Visa.",
+  "The nine launches we list are all on Al Marjan Island",
+]) if (!rawHtml.includes(s)) throw new Error(`real-estate-agency: the page no longer publishes "${s.slice(0, 60)}"; re-check the added FAQs`);
 const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
   .join("\n");

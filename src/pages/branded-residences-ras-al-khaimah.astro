@@ -35,9 +35,9 @@ const TITLE = "Branded Residences in Ras Al Khaimah: Projects & Prices | RFR";
 const H1 = "Branded residences in Ras Al Khaimah";
 const IMAGE = `${SITE}/media/rak/rak-marjan-seaview.jpg`;
 const PUBLISHED = "2026-12-02";
-const MODIFIED = "2026-12-03";
+const MODIFIED = "2026-12-29";
 const PUBLISHED_TXT = "2 December 2026";
-const MODIFIED_TXT = "3 December 2026";
+const MODIFIED_TXT = "29 December 2026";
 if (PATH !== "/branded-residences-ras-al-khaimah") throw new Error("branded page: BRANDED_PATH does not match this file");
 if (TITLE.length > 65) throw new Error(`branded page: title is ${TITLE.length} chars`);
 
@@ -167,7 +167,20 @@ const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v
 const DESCRIPTION = `Branded residences in Ras Al Khaimah: ${n(total)} ${AREA_NAME} projects (${listPhrase(projects.map((p) => BRANDED[p.slug]))}) compared, from ${aedShort(pLow.from)} to ${aedShort(pHigh.from)}.`;
 if (DESCRIPTION.length > 160) throw new Error(`branded page: meta description is ${DESCRIPTION.length} chars`);
 
-// ---- FAQ (6) -----------------------------------------------------------------
+// ---- Sources for the FAQs added 29 Dec 2026 ----------------------------------
+const lc = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const firstWave = byHandover.filter((p) => handoverKey(p.handover) === handoverKey(firstH));
+const POOL_DEF = "A scheme where owners in a building share rental income from a shared booking and management system, rather than letting individually.";
+const servicesHtml = readFileSync(path.join(process.cwd(), "src/services-main.html"), "utf8");
+if (!servicesHtml.includes(`<summary>Rental pool<span class="pm" aria-hidden="true"></span></summary><p>${POOL_DEF}</p>`)) throw new Error("branded page: the /services rental pool definition changed; re-check the letting FAQ");
+const PM_LEASE = 5, PM_MGMT = 5;
+const pmHtml = readFileSync(path.join(process.cwd(), "src/property-management-ras-al-khaimah-main.html"), "utf8");
+for (const s of [`<tr><th scope="row">Management</th><td>From ${PM_MGMT}% of the annual rent, + VAT</td></tr>`, `<tr><th scope="row">Leasing fee</th><td>${PM_LEASE}% + VAT, in writing up front</td></tr>`])
+  if (!pmHtml.includes(s)) throw new Error(`branded page: /property-management-ras-al-khaimah no longer publishes "${s}"; re-check the letting FAQ`);
+const ryHtml = readFileSync(path.join(process.cwd(), "src/pages/rental-yield-ras-al-khaimah.astro"), "utf8");
+if (!ryHtml.includes("An off-plan home earns no rent until handover.")) throw new Error("branded page: /rental-yield-ras-al-khaimah no longer says an off-plan home earns no rent until handover");
+
+// ---- FAQ (8) -----------------------------------------------------------------
 const faq = [
   ["What branded residences are there in Ras Al Khaimah?", `RFR lists ${n(total)}, all off-plan on ${esc(AREA_NAME)}: ${listPhrase(byPrice.map((p) => `${projLink(p, "ulink")} (${esc(BRANDED[p.slug])}, by ${esc(p.dev)}, from ${esc(p.fromTxt)})`))}. They are compared side by side <a href="#branded-compared">above</a>.`],
   ["How much do branded apartments in Ras Al Khaimah cost?", `Starting prices on the branded projects we list run from ${aed(pLow.from)} (${esc(pLow.name)}) to ${aed(pHigh.from)} (${esc(pHigh.name)}). On our figures, ${brandedRangeTxt}.${sale.length ? ` The branded apartment${sale.length === 1 ? "" : "s"} we list for sale now cost${sale.length === 1 ? "s" : ""} ${saleRange}.` : ""} Prices are indicative, not a valuation. More in our <a class="ulink" href="/ras-al-khaimah-property-prices">Ras Al Khaimah property prices</a> guide.`],
@@ -175,8 +188,13 @@ const faq = [
   ["What is a branded residence?", `A home managed under a hotel or hospitality brand, such as Nobu or Marriott, often with access to hotel-style services. You buy and own the apartment itself; the brand&rsquo;s terms and the service charges are set out in the developer&rsquo;s SPA and the building&rsquo;s management terms.`],
   ["What payment plans do branded residences in Ras Al Khaimah offer?", `On the ${n(total)} branded projects we list, plans run ${planRange}: ${plans.map((pl) => `${listPhrase(onPlan(pl).map((p) => esc(p.name)))} ${onPlan(pl).length > 1 ? "are" : "is"} on ${pl}`).join("; ")}. The first share is paid during construction and the rest on or after handover; handovers run ${esc(handoverRange)}. Every plan in dirhams: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`],
   ["Can foreigners buy branded residences in Ras Al Khaimah?", `Yes. ${esc(AREA_NAME)}, where all ${n(total)} branded projects we list are, is a designated freehold area, so foreigners and expats, living in the UAE or overseas, can own a branded home there outright, on a title deed. You don&rsquo;t need to be in the UAE: we run video viewings, and a power of attorney can be used at the transfer. Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
+  // Added 29 Dec 2026: two answers rendered from data.js (handovers, notes) and the
+  // /services glossary and /property-management-ras-al-khaimah fee lines (checked below).
+  ["Which branded residence in Ras Al Khaimah hands over first?", `Of the ${n(total)} branded residence projects RFR Real Estate lists in Ras Al Khaimah, ${listPhrase(firstWave.map((p) => projLink(p, "ulink")))} ${firstWave.length > 1 ? "hand" : "hands"} over first, in ${esc(firstH)}. In order of handover: ${byHandover.map((p) => `${esc(p.name)} (${esc(p.handover)})`).join(", ")}. All are off-plan on ${esc(AREA_NAME)}, and an off-plan home earns no rent until handover. Handover dates are the developers&rsquo;; confirm the date in the SPA before you commit.`],
+  ["Can I rent out a branded residence in Ras Al Khaimah?", `Yes, once it is handed over. A branded residence in Ras Al Khaimah can be let to a tenant or, where the building runs one, through a rental pool: ${lc(POOL_DEF)} ${pool.length ? `Of the branded projects RFR Real Estate lists, its notes mention a rental pool at ${listPhrase(pool.map((p) => projLink(p, "ulink")))}; ask for its terms before you rely on the income.` : "Ask for the letting terms of the exact building before you rely on the income."} If you let it yourself, RFR&rsquo;s leasing fee is ${PM_LEASE}% + VAT and management is from ${PM_MGMT}% of the annual rent, + VAT: <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
 ];
-if (faq.length < 5 || faq.length > 6) throw new Error(`branded page: FAQ should have 5-6 questions, has ${faq.length}`);
+if (faq.length !== 8) throw new Error(`branded page: FAQ should have 8 questions, has ${faq.length}`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("branded page: duplicate FAQ question");
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
 
 const mainHtml = rawHtml

@@ -9,6 +9,8 @@
 // RERA, mortgage, service-charge or legal facts that are not already on the
 // site, and do not restate Golden Visa figures here (link the guide instead).
 // The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../apartments-for-sale-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
@@ -20,7 +22,7 @@ const TITLE = "Apartments for Sale in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Apartments for sale in Ras Al Khaimah";
 const IMAGE = `${SITE}/media/rfr/apartment-living.jpg`;
 const PUBLISHED = "2026-11-26";
-const MODIFIED = "2026-12-04";
+const MODIFIED = "2026-12-29";
 
 // Area guide pages.
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -134,6 +136,25 @@ const byYield = [...R.areas].sort((x, y) => yieldTop(y) - yieldTop(x));
 const offplanPlans = listPhrase(offplan.map((l) => `${l.title.charAt(0).toLowerCase()}${l.title.slice(1)} (${esc(String(l.plan).replace(/\s+/g, ""))}, handover ${esc(l.handover)})`));
 const areaLink = (a) => (AREA_PAGES[a.slug] ? `<a class="ulink" href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>` : esc(a.name));
 
+// Buying costs and steps for the added FAQs (29 Dec 2026): read from /buy-sell-lease.
+const bslHtml = readFileSync(path.join(process.cwd(), "src/buy-sell-lease-main.html"), "utf8");
+const BSL_REG = 2, BSL_ISSUE = 200, BSL_MORT = 0.1, BSL_AGENCY = 2;
+for (const s of [
+  `<tr><td>Registration fee (buyer)</td><td>${BSL_REG}% of market value</td><td>Paid to RAK Municipality</td></tr>`,
+  `<tr><td>Plan issuance</td><td>AED ${BSL_ISSUE}</td><td></td></tr>`,
+  `<tr><td>Title deed issuance</td><td>AED ${BSL_ISSUE}</td><td></td></tr>`,
+  `<tr><td>Mortgage registration</td><td>${BSL_MORT}% of the loan</td><td>Only where there is a mortgage</td></tr>`,
+  `<tr><td>Agency commission</td><td>Agreed with the agent</td><td>Not set by the authorities. Ours is ${BSL_AGENCY}% + VAT, in writing before we start.</td></tr>`,
+  `<tr><td>Developer charges</td><td>Set by the developer</td><td>Not set by the authorities</td></tr>`,
+  "Agree the price and sign a memorandum of understanding (MOU) for a resale, or the developer&rsquo;s sale and purchase agreement (SPA) for",
+  "In freehold areas the developer issues a no-objection certificate before the transfer.",
+  "Complete the transfer at RAK Municipality, pay the registration fee and receive the title deed.",
+]) if (!bslHtml.includes(s)) throw new Error(`apartments-for-sale: /buy-sell-lease no longer publishes "${s.slice(0, 70)}"; re-check the added FAQs`);
+const stepsBlock = bslHtml.match(/id="steps-to-buy">[\s\S]*?<ol>([\s\S]*?)<\/ol>/);
+if (!stepsBlock) throw new Error("apartments-for-sale: /buy-sell-lease no longer has its #steps-to-buy list");
+const buySteps = [...stepsBlock[1].matchAll(/<li><b>([^<]+?)\.<\/b>/g)].map((m) => m[1].trim());
+if (buySteps.length !== 7) throw new Error(`apartments-for-sale: expected seven buying steps on /buy-sell-lease, found ${buySteps.length}`);
+
 // [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
   ["How much is an apartment in Ras Al Khaimah?", `Indicative prices by area: ${esc(buyByArea)}. The apartments we list for sale right now range from ${aed(low)} to ${aed(high)}. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
@@ -142,7 +163,14 @@ const faq = [
   ["Are there off-plan apartments with payment plans in Ras Al Khaimah?", `Yes. ${offplan.length ? `The off-plan apartments we list for sale right now are the ${offplanPlans}.` : ""} Plans on the launches we list run ${planRange}, meaning the first share is paid during construction and the rest on or after handover. See every launch on <a class="ulink" href="/off-plan">off-plan projects in Ras Al Khaimah</a>.`],
   ["Which area of Ras Al Khaimah has the highest rental yield?", `On our indicative figures, ${areaLink(byYield[0])} at ${esc(yieldTxt(byYield[0]))}, then ${areaLink(byYield[1])} at ${esc(yieldTxt(byYield[1]))}. ${listPhrase(byYield.slice(2).map((a) => `${areaLink(a)} is ${esc(yieldTxt(a))}`))}. Yields are indicative and gross, not a forecast.`],
   ["How do I arrange a viewing?", `Send us your budget and what the apartment is for, and an advisor replies the same day. Viewings are in person, or on video from abroad. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20an%20apartment%20to%20buy%20in%20Ras%20Al%20Khaimah." target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  // Added 29 Dec 2026: three buyer answers. Fees and steps are read from /buy-sell-lease
+  // (the build fails if it stops publishing them); the listings answer is rendered from data.js.
+  ["What does it cost to buy an apartment in Ras Al Khaimah, on top of the price?", `On top of the price, a buyer of an apartment in Ras Al Khaimah pays a ${BSL_REG}% registration fee on the market value to RAK Municipality, ${aed(BSL_ISSUE)} for plan issuance and ${aed(BSL_ISSUE)} for title deed issuance, plus ${BSL_MORT}% of the loan if there is a mortgage. Agency commission is agreed with the agent and is not set by the authorities; RFR Real Estate&rsquo;s is ${BSL_AGENCY}% + VAT, in writing before we start. Developer charges are set by the developer. Full breakdown: <a class="ulink" href="/buy-sell-lease#buying-costs">what it costs to buy</a> and <a class="ulink" href="/property-registration-fees-ras-al-khaimah">property registration fees in Ras Al Khaimah</a>.`],
+  ["How do I buy an apartment in Ras Al Khaimah?", `Buying an apartment in Ras Al Khaimah with RFR Real Estate takes ${n(buySteps.length)} steps: ${buySteps.map((s) => s.charAt(0).toLowerCase() + s.slice(1)).join("; ")}. For a resale you sign a memorandum of understanding (MOU); for off-plan, the developer&rsquo;s sale and purchase agreement (SPA). In freehold areas the developer issues a no-objection certificate before the transfer at RAK Municipality, where you pay the registration fee and receive the title deed. Every step: <a class="ulink" href="/how-to-buy-property-in-ras-al-khaimah">how to buy property in Ras Al Khaimah</a>.`],
+  ["Which apartments does RFR have for sale in Ras Al Khaimah right now?", `RFR Real Estate lists ${n(sale.length)} apartment${sale.length === 1 ? "" : "s"} for sale in Ras Al Khaimah right now, from ${aed(low)} to ${aed(high)}${offplan.length === sale.length ? `, all off-plan ${listPhrase(saleAreas.map(onIn))}` : ""}: ${listPhrase([...sale].sort((a, b) => a.price - b.price).map((l) => `${esc(l.title.charAt(0).toLowerCase() + l.title.slice(1))} (${aed(l.price)}${l.offplan ? `, ${offplan.length === sale.length ? "" : "off-plan, "}handover ${esc(l.handover)}` : ", ready"})`))}. Our book changes, so ask us what else is coming up. ${saleAreas.length === 1 && saleAreas[0].slug === "al-marjan-island" ? `Compared side by side: <a class="ulink" href="/al-marjan-island-apartments-for-sale">Al Marjan Island apartments for sale</a>.` : `All of them: <a class="ulink" href="/listings#cat-buy">homes for sale</a>.`}`],
 ];
+if (faq.length !== 9) throw new Error(`apartments-for-sale: expected 9 FAQs, got ${faq.length}`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("apartments-for-sale: duplicate FAQ question");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq

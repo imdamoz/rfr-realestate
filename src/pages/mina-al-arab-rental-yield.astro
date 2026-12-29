@@ -1,0 +1,430 @@
+---
+// "Mina Al Arab rental yield" investor guide (published 29 Dec 2026), targeting "Mina Al
+// Arab rental yield", "is Mina Al Arab a good investment", "Mina Al Arab apartment rental
+// yield", "Mina Al Arab villa rental yield" and "buy to let Mina Al Arab". The area-led
+// companion to /rental-yield-ras-al-khaimah, with the same architecture as
+// /2-bedroom-apartments-for-rent-ras-al-khaimah: copy lives in
+// ../mina-al-arab-rental-yield-main.html and only restates what the site already publishes.
+// Every yield, price, rent, listing, fee and count is rendered here at build time, never
+// hand-typed:
+//   - the yield, prices and rents: areas[] "mina-al-arab" (one area-wide gross yield, an
+//     apartment entry price, ONE range labelled "Villas", a 3-bed villa rent line and a
+//     2-bed apartment rent line). data.js publishes NO apartment-only, villa-only or
+//     townhouse-only yield, and no townhouse price or rent line, so the page says so plainly
+//     and never derives a per-type yield (no rent is divided by a price here). The build
+//     fails if those shapes change;
+//   - the comparison: every areas[] entry, ranked by the build (today Mina Al Arab is lower
+//     at both ends than the other three);
+//   - what we list in Mina Al Arab: listings[] with area "mina-al-arab" (today the 3-bed
+//     villa we let in Al Juwais and a residential plot, price on request);
+//   - gross / net definitions, letting and management fees, tenant checks and cheques: read
+//     from /property-management-ras-al-khaimah; service charges, the evidence checks, the
+//     tax line and the worked illustration's round numbers: read from
+//     /rental-yield-ras-al-khaimah (its EX_PRICE / EX_RENT / EX_COSTS); the buying costs:
+//     read from /villas-for-sale-ras-al-khaimah; community facts, the off-plan and next-phase
+//     lines: read from /mina-al-arab; "what to weigh": read from
+//     /ras-al-khaimah-property-investment-guide.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../mina-al-arab-rental-yield-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, MINA_YIELD_PATH, MINA_APTS_PATH, MINA_VILLAS_PATH, MINA_TOWNHOUSES_PATH, MINA_RENT_APTS_PATH, MINA_RENT_VILLAS_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "mina-al-arab-rental-yield";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/mina-al-arab-rental-yield";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Mina Al Arab Rental Yield: Prices, Rents & Costs | RFR";
+const H1 = "Mina Al Arab rental yield: prices, rents and buy-to-let";
+const HERO_IMG = "media/rfr/lagoon-palms.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2026-12-29";
+const MODIFIED = "2026-12-29";
+const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27d%20like%20rental%20yield%20figures%20for%20property%20in%20Mina%20Al%20Arab.";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== MINA_YIELD_PATH) throw new Error(`${TAG}: PATH does not match MINA_YIELD_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${WA}"`)) throw new Error(`${TAG}: the contact band's WhatsApp link does not match WA`);
+if (!rawHtml.includes("Published 29 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+if (!rawHtml.includes(`src="${HERO_IMG}"`)) throw new Error(`${TAG}: hero image does not match HERO_IMG`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const num = (n) => Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const MINA = "mina-al-arab";
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area page here; update AREA_PAGES`);
+if (R.areas.length !== 4) throw new Error(`${TAG}: data.js now has ${R.areas.length} areas; re-check the "four areas" copy`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const mina = areaBy(MINA);
+if (!mina || mina.name !== "Mina Al Arab") throw new Error(`${TAG}: ${MINA} missing or renamed in data.js`);
+if (IMAGE !== `${SITE}/${mina.img}`) throw new Error(`${TAG}: hero image is not the Mina Al Arab area image`);
+const minaName = esc(mina.name);
+const YIELD_RE = /^([\d.]+)–([\d.]+)% gross \(indicative\)$/;
+for (const a of R.areas) if (!YIELD_RE.test(a.yield) || !/AED/.test(a.buy) || !/AED/.test(a.rent)) throw new Error(`${TAG}: unrecognised benchmark for ${a.slug} in data.js`);
+const yNums = (a) => a.yield.match(YIELD_RE).slice(1, 3).map(Number);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const yRange = (a) => `${yNums(a)[0]}&ndash;${yNums(a)[1]}%`;
+const MINA_YIELD = yRange(mina);
+
+// The Mina Al Arab buy line: an apartment entry point plus ONE villa range.
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const buySegs = segs(mina.buy);
+const APT_BUY_RE = /^Apartments from (~AED [\d.]+[KM])$/;
+const VILLA_BUY_RE = /^Villas (AED [\d.]+–[\d.]+[KM])$/;
+if (buySegs.length !== 2 || !APT_BUY_RE.test(buySegs[0]) || !VILLA_BUY_RE.test(buySegs[1])) throw new Error(`${TAG}: the ${mina.name} buy line changed shape in data.js ("${mina.buy}"); re-read the property-type copy`);
+const APT_FROM = buySegs[0].match(APT_BUY_RE)[1];      // "~AED 800K"
+const VILLA_RANGE = buySegs[1].match(VILLA_BUY_RE)[1]; // "AED 2.5–6M"
+if (/townhouse/i.test(mina.buy) || /townhouse/i.test(mina.rent)) throw new Error(`${TAG}: data.js now publishes a townhouse line for ${mina.name}; re-write the townhouse copy`);
+// The Mina Al Arab rent line: a 3-bed villa segment and a 2-bed apartment segment.
+const RENT_SEG_RE = /^(\d)-bed (apt|villa) ~(AED [\d.]+–[\d.]+K) \/ yr$/;
+const rentSegs = segs(mina.rent).map((seg) => {
+  const m = seg.match(RENT_SEG_RE);
+  if (!m) throw new Error(`${TAG}: unrecognised rent line "${seg}" for ${mina.name} in data.js`);
+  return { seg, beds: Number(m[1]), kind: m[2], range: m[3] };
+});
+const villaRents = rentSegs.filter((s) => s.kind === "villa");
+const aptRents = rentSegs.filter((s) => s.kind === "apt");
+if (villaRents.length !== 1 || aptRents.length !== 1) throw new Error(`${TAG}: expected one villa and one apartment rent line for ${mina.name}; re-read the copy`);
+const VR = villaRents[0];
+const AR = aptRents[0];
+const perYear = (s) => `about ${nd(s.range)} a year`;
+
+// Rank: the build works out where Mina Al Arab sits.
+const byYield = [...R.areas].sort((x, y) => yNums(y)[1] - yNums(x)[1] || yNums(y)[0] - yNums(x)[0]);
+const others = byYield.filter((a) => a !== mina);
+const lowestBoth = others.every((b) => yNums(mina)[0] < yNums(b)[0] && yNums(mina)[1] < yNums(b)[1]);
+if (!lowestBoth) throw new Error(`${TAG}: ${mina.name} is no longer lower at both ends than every other area; re-write the comparison copy`);
+const RANK = `the lowest range of the ${word(R.areas.length)} areas we cover, lower at both ends than the others`;
+const othersYields = listPhrase(others.map((a) => `${esc(a.name)} ${yRange(a)}`));
+const othersYieldsLinked = listPhrase(others.map((a) => `${areaLink(a)} ${yRange(a)}`));
+const top = byYield[0];
+
+// ---- Listings in Mina Al Arab (data.js listings[]) ------------------------------
+const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+const minaListings = R.listings.filter((l) => l.area === MINA).sort(byPrice);
+const MINA_EXPECTED = { "villa-juwais": "rent", "plot-mina": "buy" };
+if (minaListings.map((l) => `${l.slug}:${l.cat}`).sort().join(",") !== Object.entries(MINA_EXPECTED).map(([s, c]) => `${s}:${c}`).sort().join(",")) throw new Error(`${TAG}: the ${mina.name} listings changed in data.js (now: ${minaListings.map((l) => `${l.slug}:${l.cat}`).join(", ") || "none"}); re-read the "what we list" copy`);
+const villa = minaListings.find((l) => l.slug === "villa-juwais");
+const plot = minaListings.find((l) => l.slug === "plot-mina");
+if (!/^villa$/i.test(villa.type) || villa.beds !== VR.beds || !Number.isFinite(villa.price)) throw new Error(`${TAG}: villa-juwais is no longer a ${VR.beds}-bed villa with a rent; re-read the copy`);
+if (/under offer|let|rented/i.test(villa.status)) throw new Error(`${TAG}: villa-juwais status is now "${villa.status}"; re-read the copy`);
+if (!/plot/i.test(plot.type) || plot.price != null) throw new Error(`${TAG}: plot-mina is no longer a plot with price on request; re-read the copy`);
+const LOC_RE = /\b(in Al [A-Z][a-z]+)\b[^.]*?\b(on the Mina Al Arab side of the city)\b/;
+const locM = villa.desc?.match(LOC_RE);
+if (!locM) throw new Error(`${TAG}: the villa-juwais description no longer places it "in Al ..., on the Mina Al Arab side of the city"`);
+const VILLA_LOC = esc(`${locM[1]}, ${locM[2]}`);
+const vrLo = Number(VR.range.match(/AED ([\d.]+)–/)[1]) * 1000;
+const vrHi = Number(VR.range.match(/–([\d.]+)K/)[1]) * 1000;
+const villaVs = villa.price < vrLo ? "just under the bottom of" : villa.price > vrHi ? "above" : "inside";
+if (villa.price < vrLo && vrLo - villa.price > 5000) throw new Error(`${TAG}: villa-juwais is no longer "just under" the villa line; re-read the copy`);
+const VILLA_SENTENCE = `the ${esc(lc(villa.title))}, to rent ${VILLA_LOC}, ${price(villa.price)} a year (status &ldquo;${esc(villa.status)}&rdquo;)`;
+const PLOT_SENTENCE = `a ${esc(lc(plot.title))} for sale, price on request`;
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const RY = "/rental-yield-ras-al-khaimah";
+const PM = "/property-management-ras-al-khaimah";
+const VFS = "/villas-for-sale-ras-al-khaimah";
+const MA = "/mina-al-arab";
+const IG = "/ras-al-khaimah-property-investment-guide";
+const ryHtml = read("src/rental-yield-ras-al-khaimah-main.html");
+const rySrc = read("src/pages/rental-yield-ras-al-khaimah.astro");
+const pmHtml = read("src/property-management-ras-al-khaimah-main.html");
+const vfsHtml = read("src/villas-for-sale-ras-al-khaimah-main.html");
+const minaHtml = read("src/mina-al-arab-main.html");
+const igHtml = read("src/ras-al-khaimah-property-investment-guide-main.html");
+
+// The yield, prices and rents match the published area guide.
+for (const s of [nd(esc(mina.yield)), nd(esc(mina.buy)), nd(esc(mina.rent))]) need(minaHtml, s, MA);
+// Definitions and fees: /property-management-ras-al-khaimah.
+const GROSS_SRC = "<b>Gross yield:</b> annual rent divided by purchase price, before costs like service charges and management fees.";
+const NET_SRC = "<b>Net yield:</b> annual rent minus running costs, divided by purchase price";
+need(pmHtml, GROSS_SRC, PM);
+need(pmHtml, NET_SRC, PM);
+const LEASE_PCT = 5;   // RFR leasing fee, % + VAT (landlords)
+const MGMT_PCT = 5;    // RFR management, from % of the annual rent (+ VAT)
+for (const s of [`<tr><th scope="row">Management</th><td>From ${MGMT_PCT}% of the annual rent, + VAT</td></tr>`, `<tr><th scope="row">Leasing fee</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, `<tr><th scope="row">Tenant checks</th><td>ID, visa, income and references</td></tr>`]) need(pmHtml, s, PM);
+const PM_SRC = "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter. One contact handles all of it.";
+need(pmHtml, PM_SRC, PM);
+const OVERSEAS_SRC = "Many of our clients live overseas. We view properties for you on video and can manage the place once you own it, so the rent, the repairs and the statements all come through one contact.";
+need(pmHtml, OVERSEAS_SRC, PM);
+const CHEQUES_M = pmHtml.match(/Most landlords here accept up to (\d+) cheques a year\./);
+if (!CHEQUES_M) throw new Error(`${TAG}: ${PM} no longer publishes the cheque terms`);
+const CHEQUES = Number(CHEQUES_M[1]);
+const ESTIMATE_SRC = "<li><b>Rent estimate.</b> What it will let for, furnished or not.</li>";
+need(pmHtml, ESTIMATE_SRC, PM);
+// Service charges, evidence, tax and the illustration: /rental-yield-ras-al-khaimah.
+const SC_SRC = "Running costs vary from building to building. Get the estimate in writing and include it in any yield sum.";
+need(ryHtml, `<li><b>Service charges.</b> ${SC_SRC}</li>`, RY);
+const EVIDENCE_SRC = "Ask for rents achieved in completed buildings nearby, not a projected yield, and check how much competing supply hands over in the same quarter.";
+need(ryHtml, EVIDENCE_SRC, RY);
+const TAX_SRC = "There is no income tax or capital gains tax on property in the UAE; the registration fees still apply.";
+need(ryHtml, TAX_SRC, RY);
+const exM = rySrc.match(/const EX_PRICE = (\d+), EX_RENT = (\d+), EX_COSTS = (\d+);/);
+if (!exM) throw new Error(`${TAG}: ${RY} no longer publishes its worked example numbers`);
+const [EX_PRICE, EX_RENT, EX_COSTS] = exM.slice(1).map(Number);
+// Buying costs: /villas-for-sale-ras-al-khaimah.
+const REG_PCT = 2;
+const PLAN_FEE = 200;
+const DEED_FEE = 200;
+const MORTGAGE_PCT = 0.1;
+const RFR_FEE_PCT = 2;
+for (const s of [
+  `<tr><th scope="row">Registration fee (buyer)</th><td>${REG_PCT}% of market value, paid to RAK Municipality</td></tr>`,
+  `<tr><th scope="row">Plan and title deed issuance</th><td>AED ${PLAN_FEE} each</td></tr>`,
+  `<tr><th scope="row">Mortgage registration</th><td>${MORTGAGE_PCT}% of the loan, only where there is a mortgage</td></tr>`,
+  `<tr><th scope="row">Our fee</th><td>${RFR_FEE_PCT}% + VAT, in writing before we start</td></tr>`,
+]) need(vfsHtml, s, VFS);
+if (PLAN_FEE !== DEED_FEE) throw new Error(`${TAG}: plan and deed fees differ; re-read the buying-costs copy`);
+const GV_SRC = "You need to own one or more UAE properties worth a total of at least AED 2,000,000, registered in your name (a loan from an approved local bank is allowed), or off-plan units totalling at least AED 2,000,000 bought from an approved local developer, plus health insurance for you and your family. RFR helps you find qualifying property; ICP issues the visa.";
+need(vfsHtml, GV_SRC, VFS);
+const GV_AMOUNT = 2000000;
+// Community facts: /mina-al-arab.
+const WHO_SRC = "Families relocating to RAK, long-term residents, and buyers who want water without the resort crowds.";
+need(minaHtml, WHO_SRC, MA);
+need(minaHtml, "Designated freehold area: foreign buyers can own property outright", MA);
+need(minaHtml, "A low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts", MA);
+const NO_OFFPLAN_SRC = "We don&rsquo;t list an off-plan project in Mina Al Arab at the moment.";
+need(minaHtml, NO_OFFPLAN_SRC, MA);
+const NEXT_SRC = "The Ritz-Carlton Residences and Porto Playa are the next phase";
+need(minaHtml, NEXT_SRC, MA);
+need(minaHtml, `${NEXT_SRC}: the first <a class="ulink" href="/branded-residences-ras-al-khaimah">branded product</a> on this side of the coast.`, MA);
+// What to weigh: /ras-al-khaimah-property-investment-guide.
+const GOAL_SRC = "Match the goal to the area: yield in Downtown RAK or Al Hamra Village, space in Mina Al Arab, resort-led off-plan on Al Marjan Island.";
+need(igHtml, GOAL_SRC, IG);
+const GOOD_SRC = "Ras Al Khaimah can be a good place to buy property, for the right buyer.";
+need(igHtml, GOOD_SRC, IG);
+const SLOWING_SRC = "Both CBRE and ValuStrat show growth slowing during 2026";
+need(igHtml, SLOWING_SRC, IG);
+const SUPPLY_SRC = "More than 34,000 homes are expected across the Emirate between 2026 and 2030 (CBRE)";
+need(igHtml, SUPPLY_SRC, IG);
+
+// ---- Rendered copy --------------------------------------------------------------
+const NO_TYPE_YIELD = `We publish one indicative gross yield for ${minaName}, ${MINA_YIELD}, area-wide across apartments, villas and townhouses: no apartment-only, villa-only or townhouse-only yield`;
+const NO_TH = `We publish no townhouse price, townhouse rent line or townhouse-only yield for ${minaName}`;
+const QUICK_ANSWER = `On RFR&rsquo;s indicative figures, the gross rental yield in ${minaName} is ${MINA_YIELD}, ${RANK} (${othersYields}). Apartments start from ${nd(APT_FROM.replace("~", "about "))} and villas run ${nd(VILLA_RANGE.replace("AED", "about AED"))}; a ${AR.beds}-bedroom apartment rents for ${perYear(AR)} and a ${VR.beds}-bedroom villa for ${perYear(VR)}.`;
+const QUICK_FACTS = `${NO_TYPE_YIELD}. Gross yield is annual rent divided by purchase price, before service charges and management fees, so net yields are lower. It is not a forecast, and nobody can promise a return.`;
+
+const glance = [
+  ["Indicative gross yield, area-wide", `${nd(esc(yieldOf(mina)))}; ${RANK}`],
+  ["Apartment-, villa- or townhouse-only yield", "None published"],
+  ["Apartments to buy (indicative)", nd(esc(APT_FROM))],
+  ["Villas to buy (indicative)", nd(esc(VILLA_RANGE))],
+  ["Townhouses", "No townhouse-only price or rent line published"],
+  [`${AR.beds}-bedroom apartment rent (indicative)`, nd(esc(AR.seg))],
+  [`${VR.beds}-bedroom villa rent (indicative)`, nd(esc(VR.seg))],
+  ["Other areas&rsquo; gross yields", othersYields],
+  ["Buyer&rsquo;s registration fee", `${REG_PCT}% of market value, plus ${aed(PLAN_FEE)} each for plan and title deed issuance`],
+  ["Letting and management (RFR)", `Leasing fee ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT`],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+// By property type.
+const TYPES_LEDE = `What we publish for ${minaName}, type by type: an apartment entry price and a ${AR.beds}-bedroom apartment rent line, a villa price range and a ${VR.beds}-bedroom villa rent line, and one yield for the whole area. ${NO_TH}.`;
+const typeRows = [
+  ["Apartments", nd(esc(APT_FROM)), nd(esc(AR.seg)), `${MINA_YIELD} area-wide; no apartment-only yield`, `<a href="${MINA_APTS_PATH}">${minaName} apartments for sale</a> &middot; <a href="${MINA_RENT_APTS_PATH}">for rent</a>`],
+  ["Villas", nd(esc(VILLA_RANGE)), nd(esc(VR.seg)), `${MINA_YIELD} area-wide; no villa-only yield`, `<a href="${MINA_VILLAS_PATH}">${minaName} villas for sale</a> &middot; <a href="${MINA_RENT_VILLAS_PATH}">for rent</a>`],
+  ["Townhouses", "None published", "None published", `${MINA_YIELD} area-wide; no townhouse-only yield`, `<a href="${MINA_TOWNHOUSES_PATH}">${minaName} townhouses for sale</a>`],
+].map(([t, p, r, y, g]) => `              <tr><th scope="row">${t}</th><td>${p}</td><td>${r}</td><td>${y}</td><td>${g}</td></tr>`).join("\n");
+const TYPES_NOTE = `The villa price is a range for villas, in a community whose homes include townhouses; it is not a townhouse price. The rent lines are for a ${AR.beds}-bedroom apartment and a ${VR.beds}-bedroom villa only; we publish no rent line for other sizes in ${minaName}. Ranges are indicative, based on our own listings; we send exact figures for any home.`;
+const ONE_YIELD_TEXT = `${NO_TYPE_YIELD}. We don&rsquo;t divide a rent line by a price range to make one up: the two ranges are not for the same homes, and the result would read as a figure we don&rsquo;t publish. For a yield on a particular apartment or villa, <a href="#contact">ask us</a> for its price, the rents achieved nearby and its service charge, and run the sum on those.`;
+const LIVE_TEXT = `Right now we list ${VILLA_SENTENCE}, ${villaVs} the published villa line, ${nd(esc(VR.seg))}; and ${PLOT_SENTENCE}. ${NO_OFFPLAN_SRC} The homes we let are not the homes we list for sale, so we show no yield for a listing. Our book changes: <a href="/listings#area-mina-al-arab">all our listings in ${minaName}</a>.`;
+
+// Compared.
+const COMPARE_LEDE = `On our indicative figures, ${minaName} has ${RANK}: ${MINA_YIELD}, against ${othersYieldsLinked}. ${areaLink(top)} has the highest top end. ${GOAL_SRC}`;
+const compareRows = byYield.map((a) => `              <tr><th scope="row">${a === mina ? `<b>${esc(a.name)}</b>` : areaLink(a)}</th><td>${nd(esc(a.yield))}</td><td>${nd(esc(a.buy))}</td><td>${nd(esc(a.rent))}</td><td>${esc(a.tag)}</td></tr>`).join("\n");
+const COMPARE_NOTE = `Yields are area-wide and gross, before costs; they are not a figure for any one home and not a forecast. A lower gross yield is one input, not a verdict: what suits ${minaName}, as our area guide puts it, is ${lc(WHO_SRC)}`;
+
+// Gross and net.
+const GROSS_NET_LEDE = `${GROSS_SRC.replace("<b>Gross yield:</b> annual rent", "Gross yield is annual rent")} ${NET_SRC.replace("<b>Net yield:</b> annual rent", "Net yield is annual rent")}. The ${MINA_YIELD} we publish for ${minaName} is gross.`;
+const runningRows = [
+  ["Service charges", SC_SRC],
+  ["Leasing fee (RFR)", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management (RFR, if you want it)", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const buyingRows = [
+  ["Registration fee (buyer)", `${REG_PCT}% of market value, paid to RAK Municipality`],
+  ["Plan and title deed issuance", `${aed(PLAN_FEE)} each`],
+  ["Mortgage registration", `${MORTGAGE_PCT}% of the loan, only where there is a mortgage`],
+  ["Our fee (buying)", `${RFR_FEE_PCT}% + VAT, in writing before we start`],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const TAX_TEXT = `${TAX_SRC} This is general information, not tax advice.`;
+
+// Worked illustration: arithmetic on the round numbers /rental-yield-ras-al-khaimah publishes.
+const pct = (x) => +(x * 100).toFixed(2);
+const exGross = pct(EX_RENT / EX_PRICE);
+const exNet = pct((EX_RENT - EX_COSTS) / EX_PRICE);
+const exReg = EX_PRICE * REG_PCT / 100;
+const exAllIn = EX_PRICE + exReg + PLAN_FEE + DEED_FEE;
+const exNetAllIn = pct((EX_RENT - EX_COSTS) / exAllIn);
+const exMgmt = EX_RENT * MGMT_PCT / 100;
+const illustrationSteps = [
+  `<b>Gross.</b> A home bought for ${aed(EX_PRICE)} and let for ${aed(EX_RENT)} a year: ${num(EX_RENT)} &divide; ${num(EX_PRICE)} = ${exGross}% gross.`,
+  `<b>Net.</b> If its running costs (service charge, letting and management) came to ${aed(EX_COSTS)} a year: (${num(EX_RENT)} &minus; ${num(EX_COSTS)}) &divide; ${num(EX_PRICE)} = ${exNet}% net.`,
+  `<b>Buying costs.</b> Add the ${REG_PCT}% registration fee (${aed(exReg)} on that price) and ${aed(PLAN_FEE)} each for plan and title deed issuance, and the same net rent on ${aed(exAllIn)} is ${exNetAllIn}%.`,
+  `<b>Management on that rent.</b> From ${MGMT_PCT}% of the annual rent, + VAT, is from ${aed(exMgmt)} a year + VAT on ${aed(EX_RENT)}: part of the running costs, not on top of them.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const ILLUSTRATION_NOTE = `These are the same round numbers as the example on <a href="${RY}#how-to-calculate">rental yield in Ras Al Khaimah</a>, an illustration of the sum only. They are not ${minaName} figures, and the result is not a ${minaName} yield. Before you run the sum on a unit, ask for its real price, service charge and the rents achieved nearby.`;
+if (!(exNet < exGross && exNetAllIn < exNet)) throw new Error(`${TAG}: the worked illustration no longer falls from gross to net to all-in`);
+
+// Is it a good investment?
+const INVEST_LEDE = `Our investment guide puts it this way: &ldquo;${GOOD_SRC}&rdquo; The same goes for ${minaName}: it depends on what you want the property to do. If the goal is the highest gross yield, our figures point elsewhere: ${minaName} has ${RANK}. If it is space and water, ${minaName} is the area our investment guide matches to that goal. Nobody can promise a return.`;
+const favour = [
+  `A designated freehold area: foreign buyers can own property outright.`,
+  `A low-rise waterfront community built around lagoons and protected mangroves, anchored by the Anantara and InterContinental resorts, with villas, townhouses and lagoon-front apartments.`,
+  `Who it suits, on our area guide: ${lc(WHO_SRC)}`,
+  `${TAX_SRC}`,
+  `${NEXT_SRC}: the first branded product on this side of the coast. We publish no figures for it.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const weigh = [
+  `The yield: ${MINA_YIELD} gross, ${RANK} (${othersYields}).`,
+  `${NO_TH}, and no apartment- or villa-only yield.`,
+  `${NO_OFFPLAN_SRC} All our off-plan launches are on <a href="/al-marjan-island">Al Marjan Island</a>.`,
+  `Across the Emirate: ${lc(SLOWING_SRC)}, and ${lc(SUPPLY_SRC)}.`,
+  `Service charges: ${lc(SC_SRC)}`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+
+// Buy-to-let checklist.
+const CHECKLIST_LEDE = `What to check before you buy to let in ${minaName}, from what we publish on yields, letting and buying.`;
+const checklist = [
+  `<b>Set the goal.</b> Live, let or hold? ${GOAL_SRC}`,
+  `<b>Pick the type against the rent lines.</b> We publish a ${AR.beds}-bedroom apartment line (${nd(esc(AR.seg))}) and a ${VR.beds}-bedroom villa line (${nd(esc(VR.seg))}); ${lc(NO_TH)}.`,
+  `<b>Get the evidence.</b> ${EVIDENCE_SRC}`,
+  `<b>Get the service charge in writing.</b> ${SC_SRC}`,
+  `<b>Ask for a rent estimate.</b> What it will let for, furnished or not.`,
+  `<b>Run gross and net.</b> Gross is rent &divide; price; net takes off the running costs. Add the ${REG_PCT}% registration fee and ${aed(PLAN_FEE)} each for plan and title deed issuance to the price.`,
+  `<b>Plan the letting.</b> Leasing fee ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT. Tenants are checked for ID, visa, income and references, and most landlords here accept up to ${CHEQUES} cheques a year.`,
+  `<b>If a Golden Visa is part of the plan.</b> ${GV_SRC} <a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const LETTING_TEXT = `${PM_SRC} Our leasing fee is ${LEASE_PCT}% + VAT, in writing up front, and management is from ${MGMT_PCT}% of the annual rent, + VAT. ${OVERSEAS_SRC}`;
+
+// ---- Meta -------------------------------------------------------------------------
+const DESCRIPTION_FINAL = `Mina Al Arab rental yield: ${yieldOf(mina)} on RFR's indicative figures, lowest of ${R.areas.length} RAK areas. Apartment and villa prices, rents, net costs, checklist.`;
+if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const faq = [
+  ["What is the rental yield in Mina Al Arab?", `According to RFR Real Estate&rsquo;s indicative figures, the gross rental yield in Mina Al Arab, Ras Al Khaimah, is ${MINA_YIELD}, ${RANK} (${othersYields}). It is area-wide, before service charges and management fees, not a figure for any one home and not a forecast. Rents behind it: ${perYear(AR)} for a ${AR.beds}-bedroom apartment and ${perYear(VR)} for a ${VR.beds}-bedroom villa.`],
+  ["Is Mina Al Arab a good investment?", `Mina Al Arab can be a good investment for buyers who want space and water rather than the highest yield. On RFR Real Estate&rsquo;s figures its indicative gross yield, ${MINA_YIELD}, is ${RANK}; our investment guide matches yield to Downtown RAK or Al Hamra Village and space to Mina Al Arab. It is a designated freehold area, and it suits ${lc(WHO_SRC).replace(/\.$/, "")}. Nobody can promise a return. See <a class="ulink" href="${IG}">the Ras Al Khaimah property investment guide</a>.`],
+  ["What is the rental yield on a Mina Al Arab apartment?", `RFR Real Estate publishes no apartment-only yield for Mina Al Arab: its ${MINA_YIELD} indicative gross yield is area-wide. The apartment figures it publishes are an entry price from ${nd(APT_FROM.replace("~", "about "))} and a ${AR.beds}-bedroom apartment rent of ${perYear(AR)}. For one apartment, ask for its price, service charge and rents achieved nearby. See <a class="ulink" href="${MINA_APTS_PATH}">Mina Al Arab apartments for sale</a>.`],
+  ["What is the rental yield on a Mina Al Arab villa?", `RFR Real Estate publishes no villa-only yield for Mina Al Arab: its ${MINA_YIELD} indicative gross yield is area-wide, across apartments, villas and townhouses. Villas run ${nd(VILLA_RANGE.replace("AED", "about AED"))} and a ${VR.beds}-bedroom villa rents for ${perYear(VR)}; the ${VR.beds}-bedroom villa RFR lets ${VILLA_LOC}, is ${price(villa.price)} a year. It publishes no townhouse price or rent line. See <a class="ulink" href="${MINA_VILLAS_PATH}">Mina Al Arab villas for sale</a>.`],
+  ["How does Mina Al Arab's rental yield compare with other areas of Ras Al Khaimah?", `Mina Al Arab&rsquo;s indicative gross rental yield, ${MINA_YIELD}, is the lowest range of the ${word(R.areas.length)} areas RFR Real Estate covers in Ras Al Khaimah, lower at both ends than the others: ${othersYields}. ${esc(top.name)} has the highest top end. All four are area-wide gross figures, not a forecast. Every area: <a class="ulink" href="${RY}">rental yield in Ras Al Khaimah</a>.`],
+  ["How do I work out net rental yield on a Mina Al Arab property?", `Net rental yield on a Mina Al Arab property is annual rent minus running costs, divided by purchase price; gross yield is annual rent divided by price before those costs. As an illustration only: ${aed(EX_RENT)} a year on ${aed(EX_PRICE)} is ${exGross}% gross, and ${aed(EX_COSTS)} of running costs makes it ${exNet}% net. Those are round numbers, not Mina Al Arab figures.`],
+  ["What costs should I budget for buy-to-let in Mina Al Arab?", `For buy-to-let in Mina Al Arab, budget the service charge (it varies from building to building, so get it in writing), RFR Real Estate&rsquo;s ${LEASE_PCT}% + VAT leasing fee and, if you want it, management from ${MGMT_PCT}% of the annual rent, + VAT. On the price side: the ${REG_PCT}% registration fee, ${aed(PLAN_FEE)} each for plan and title deed issuance, and ${MORTGAGE_PCT}% of the loan if there is a mortgage. ${TAX_SRC}`],
+  ["Can RFR let and manage my property in Mina Al Arab?", `Yes. RFR Real Estate lets and manages property in Mina Al Arab, one of the ${word(R.areas.length)} areas it covers in Ras Al Khaimah. ${PM_SRC} The leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT; you approve every tenant. See <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+
+const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, size, bedroom count, count,
+// listing, project or area tag.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\d\s*sq\s*ft|\d\s*(K|M)\b|\d\s*min\b|\b\d-bed|\b\d\s*bed\b|\d\s*cheques?\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, size, price, bedroom count, travel time or cheque count in the partial; render it`);
+for (const name of [...R.projects.map((p) => p.name), ...R.listings.map((l) => l.title), ...R.areas.map((a) => a.tag), "Juwais", "Ritz-Carlton", "Porto Playa", "CBRE"])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js or a published page`);
+if (/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(off-plan\s+)?(launch|launches|projects|listings|apartments|villas|townhouses|homes|communities|areas|steps|cheques|studios|bedrooms|rentals)\b/i.test(toText(partialText))) throw new Error(`${TAG}: hand-typed count in the partial; render it from data.js or a published page`);
+
+const shortWords = toText(QUICK_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 90) throw new Error(`${TAG}: quick answer is ${shortWords} words; keep it 40-90`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
+  .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:TYPES_LEDE-->", TYPES_LEDE)
+  .replace("<!--RFR:TYPE_ROWS-->", typeRows)
+  .replace("<!--RFR:TYPES_NOTE-->", TYPES_NOTE)
+  .replace("<!--RFR:ONE_YIELD_TEXT-->", ONE_YIELD_TEXT)
+  .replace("<!--RFR:LIVE_TEXT-->", LIVE_TEXT)
+  .replace("<!--RFR:COMPARE_LEDE-->", COMPARE_LEDE)
+  .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
+  .replace("<!--RFR:COMPARE_NOTE-->", COMPARE_NOTE)
+  .replace("<!--RFR:GROSS_NET_LEDE-->", GROSS_NET_LEDE)
+  .replace("<!--RFR:RUNNING_ROWS-->", runningRows)
+  .replace("<!--RFR:BUYING_ROWS-->", buyingRows)
+  .replace("<!--RFR:TAX_TEXT-->", TAX_TEXT)
+  .replace("<!--RFR:ILLUSTRATION_STEPS-->", illustrationSteps)
+  .replace("<!--RFR:ILLUSTRATION_NOTE-->", ILLUSTRATION_NOTE)
+  .replace("<!--RFR:INVEST_LEDE-->", INVEST_LEDE)
+  .replace("<!--RFR:FAVOUR_ITEMS-->", favour)
+  .replace("<!--RFR:WEIGH_ITEMS-->", weigh)
+  .replace("<!--RFR:CHECKLIST_LEDE-->", CHECKLIST_LEDE)
+  .replace("<!--RFR:CHECKLIST-->", checklist)
+  .replace("<!--RFR:LETTING_TEXT-->", LETTING_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js / published ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const a of R.areas) if (!pageText.includes(yieldOf(a))) throw new Error(`${TAG}: yield for ${a.slug} missing from the page`);
+for (const s of [mina.buy, mina.rent, AR.seg, VR.seg]) if (!pageText.includes(s)) throw new Error(`${TAG}: "${s}" missing from the page`);
+if (!pageText.includes(toText(NO_TYPE_YIELD)) || !pageText.includes(toText(NO_TH))) throw new Error(`${TAG}: the no-per-type-yield or no-townhouse statement is missing`);
+// No per-type yield is ever stated: a percentage next to "apartment", "villa" or "townhouse"
+// must be the area-wide range.
+for (const m of pageText.matchAll(/(apartment|villa|townhouse)[^.;]*?\b([\d.]+)–([\d.]+)%/gi)) if (`${m[2]}–${m[3]}%` !== yieldOf(mina).replace(" gross", "") && !others.some((a) => yieldOf(a).startsWith(`${m[2]}–${m[3]}%`))) throw new Error(`${TAG}: "${m[0]}" reads as a per-type yield`);
+for (const chunk of mainHtml.split(/<\/(?:td|th|p|li|h[1-6]|summary)>/).map(toText)) {
+  const exPcts = [exGross, exNet, exNetAllIn].map((x) => new RegExp(`(?<![\\d.–])${String(x).replace(".", "\\.")}%`));
+  if (exPcts.some((re) => re.test(chunk)) && !/illustration|round numbers/i.test(chunk) && !chunk.startsWith("Gross.") && !chunk.startsWith("Net.") && !chunk.startsWith("Buying costs.")) throw new Error(`${TAG}: "${chunk.slice(0, 120)}" quotes an illustration result without labelling it`);
+}
+// Every full AED amount on the page is a data.js listing price, a published fee or the
+// published illustration's arithmetic.
+const allowed = new Set([...R.listings.filter((l) => l.price != null).map((l) => l.price), PLAN_FEE, GV_AMOUNT, EX_PRICE, EX_RENT, EX_COSTS, exReg, exAllIn, exMgmt]);
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js or published figure`);
+}
+const areaStrings = R.areas.flatMap((a) => [a.buy, a.rent]).join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark`);
+const allowedPct = new Set([`${LEASE_PCT}`, `${MGMT_PCT}`, `${REG_PCT}`, `${MORTGAGE_PCT}`, `${RFR_FEE_PCT}`, `${exGross}`, `${exNet}`, `${exNetAllIn}`, ...R.areas.flatMap((a) => yieldOf(a).match(/[\d.]+/g))]);
+for (const m of pageText.matchAll(/([\d.]+)%/g)) if (!allowedPct.has(m[1])) throw new Error(`${TAG}: percentage "${m[0]}" is not a data.js or published figure`);
+const allowedBeds = new Set([...R.areas.flatMap((a) => [...`${a.buy} ${a.rent}`.matchAll(/(\d)-bed/g)].map((m) => m[1])), ...R.listings.map((l) => String(l.beds))]);
+for (const m of pageText.matchAll(/\b(\d)-beds?(?:room)?\b/g)) if (!allowedBeds.has(m[1])) throw new Error(`${TAG}: bedroom count "${m[0]}" is not from data.js`);
+for (const m of pageText.matchAll(/up to (\d+) cheques/g)) if (Number(m[1]) !== CHEQUES) throw new Error(`${TAG}: cheque count "${m[0]}" is not the published one`);
+if (/href="\/\//.test(mainHtml)) throw new Error(`${TAG}: protocol-relative link on the page`);
+const INTERNAL = [...Object.values(AREA_PAGES), MINA_APTS_PATH, MINA_VILLAS_PATH, MINA_TOWNHOUSES_PATH, MINA_RENT_APTS_PATH, MINA_RENT_VILLAS_PATH, RY, PM, IG, "/al-marjan-island-vs-mina-al-arab", "/al-hamra-village-vs-mina-al-arab", "/how-to-buy-property-in-ras-al-khaimah", "/golden-visa-property-ras-al-khaimah", "/listings", "/about"];
+for (const href of [...INTERNAL, WA, "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+const builds = (p) => {
+  const slug = p.replace(/^\//, "");
+  return existsSync(path.join(process.cwd(), "src/pages", `${slug}.astro`)) || existsSync(path.join(process.cwd(), "src", `${slug}-main.html`)) || existsSync(path.join(process.cwd(), "src/pages", slug, "index.astro"));
+};
+for (const href of INTERNAL) if (!builds(href)) throw new Error(`${TAG}: link target ${href} is not a page on this site`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Rental yields in Ras Al Khaimah","item":`${SITE}${RY}`},{"@type":"ListItem","position":3,"name":"Mina Al Arab rental yield","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":`Mina Al Arab rental yield: RFR's indicative gross yield for Mina Al Arab (${yieldOf(mina)}, area-wide; no apartment-, villa- or townhouse-only yield published), the prices and rents behind it (${mina.buy}; ${mina.rent}; no townhouse price or rent line), how it compares with ${others.map((a) => `${a.name} ${yieldOf(a)}`).join(", ")}, gross and net yield with the published letting, management and buying costs, a labelled worked illustration, and a buy-to-let checklist.`,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Mina Al Arab","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="mina-al-arab-rental-yield" title={TITLE} description={DESCRIPTION_FINAL} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

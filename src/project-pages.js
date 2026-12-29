@@ -162,6 +162,11 @@ export const MINA_RENT_VILLAS_PATH = "/mina-al-arab-villas-for-rent";
 // Downtown RAK, none for Al Hamra Village), which shows the two-bedroom homes RFR lets
 // with their exact status and links each community rental guide.
 export const TWO_BED_RENT_PATH = "/2-bedroom-apartments-for-rent-ras-al-khaimah";
+// Mina Al Arab rental yield: the area-led investor guide (published 29 Dec 2026) with the
+// one area-wide gross yield RFR publishes for Mina Al Arab (no per-type yield), the
+// apartment and villa prices and rent lines behind it, the comparison with the other three
+// areas, gross vs net with the published costs and a buy-to-let checklist.
+export const MINA_YIELD_PATH = "/mina-al-arab-rental-yield";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

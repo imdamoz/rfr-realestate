@@ -12,7 +12,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../rental-yield-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
-import { projectHref } from "../project-pages.js";
+import { projectHref, MINA_YIELD_PATH } from "../project-pages.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PATH = "/rental-yield-ras-al-khaimah";
@@ -96,6 +96,7 @@ const marjan = areaBy("al-marjan-island");
 // indicative and area-wide, ranked against the other areas, and links the area guide and
 // the area's rental guide.
 const AREA_RENT_GUIDES = { "mina-al-arab": ["/mina-al-arab-villas-for-rent", "Mina Al Arab villas for rent"], "al-hamra-village": ["/al-hamra-village-apartments-for-rent", "Al Hamra Village apartments for rent"], "downtown-rak": ["/downtown-ras-al-khaimah-apartments-for-rent", "Downtown Ras Al Khaimah apartments for rent"] };
+const AREA_YIELD_GUIDES = { "mina-al-arab": [MINA_YIELD_PATH, "Mina Al Arab rental yield"] };
 const AREA_FAQ_NAMES = { "mina-al-arab": "Mina Al Arab", "al-hamra-village": "Al Hamra Village", "downtown-rak": "Downtown Ras Al Khaimah" };
 const rankOf = (a) => {
   const i = byYield.indexOf(a);
@@ -110,7 +111,9 @@ const areaYieldFaq = (slug) => {
   if (!a || !AREA_RENT_GUIDES[slug] || a.name !== AREA_FAQ_NAMES[slug].replace("Downtown Ras Al Khaimah", "Downtown RAK")) throw new Error(`rental-yield: area ${slug} changed in data.js; re-check the per-area yield FAQs`);
   const [href, label] = AREA_RENT_GUIDES[slug];
   const others = byYield.filter((b) => b !== a).map((b) => `${esc(b.name)} ${yRange(b)}`);
-  return [`What is the rental yield in ${AREA_FAQ_NAMES[slug]}?`, `On our indicative figures, gross rental yields in ${esc(a.name)} are ${yRange(a)}, ${rankOf(a)} (${listPhrase(others)}). Indicative rents there: ${nd(plain(a.rent))}. Those are area-wide ranges before service charges and management fees, not a figure for any one home and not a forecast. See ${areaLink(a, "ulink")} and <a class="ulink" href="${href}">${label}</a>.`];
+  // Mina Al Arab has its own yield guide (29 Dec 2026), linked from its answer.
+  const deep = AREA_YIELD_GUIDES[slug] ? ` In depth: <a class="ulink" href="${AREA_YIELD_GUIDES[slug][0]}">${AREA_YIELD_GUIDES[slug][1]}</a>.` : "";
+  return [`What is the rental yield in ${AREA_FAQ_NAMES[slug]}?`, `On our indicative figures, gross rental yields in ${esc(a.name)} are ${yRange(a)}, ${rankOf(a)} (${listPhrase(others)}). Indicative rents there: ${nd(plain(a.rent))}. Those are area-wide ranges before service charges and management fees, not a figure for any one home and not a forecast. See ${areaLink(a, "ulink")} and <a class="ulink" href="${href}">${label}</a>.${deep}`];
 };
 const faq = [
   ["What is the average rental yield in Ras Al Khaimah?", `RFR publishes no single average. On our indicative figures, gross rental yields across the four areas we cover run from ${yieldLo}% to ${yieldHi}%: ${listPhrase(byYield.map((a) => `${esc(a.name)} ${yRange(a)}`))}. Yields are gross, before service charges and management fees, and are not a forecast.`],
