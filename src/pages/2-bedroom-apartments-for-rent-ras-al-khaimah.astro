@@ -28,7 +28,7 @@ import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../2-bedroom-apartments-for-rent-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
-import { ORG_WEBSITE, TWO_BED_RENT_PATH, TWO_BED_PATH, MARJAN_RENT_APTS_PATH, HAMRA_RENT_APTS_PATH, MINA_RENT_APTS_PATH, DOWNTOWN_RENT_APTS_PATH } from "../project-pages.js";
+import { ORG_WEBSITE, TWO_BED_RENT_PATH, TWO_BED_PATH, MARJAN_RENT_APTS_PATH, HAMRA_RENT_APTS_PATH, MINA_RENT_APTS_PATH, DOWNTOWN_RENT_APTS_PATH, ONE_BED_RENT_PATH } from "../project-pages.js";
 import { faqFromHtml } from "../seo-jsonld.js";
 
 const TAG = "2-bedroom-apartments-for-rent-ras-al-khaimah";
@@ -40,7 +40,7 @@ const H1 = "2-bedroom apartments for rent in Ras Al Khaimah: rents, listings and
 const HERO_IMG = "media/rfr/duplex-1.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-29";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2026-12-30";
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%202-bedroom%20apartment%20to%20rent%20in%20Ras%20Al%20Khaimah.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== TWO_BED_RENT_PATH) throw new Error(`${TAG}: PATH does not match TWO_BED_RENT_PATH in project-pages.js`);
@@ -308,7 +308,24 @@ const glance = [
 ];
 const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
 
-// ---- FAQ (8) ------------------------------------------------------------------
+// ---- 2 BHK rent answer and two more FAQs (30 Dec 2026) -----------------------------
+// All from data.js areas[] / listings[] via the helpers above; nothing typed.
+const BHK_RENT_ANSWER = `On RFR Real Estate&rsquo;s published indicative rent lines, a 2 BHK (two-bedroom) apartment in Ras Al Khaimah rents for ${listPhrase(byLo.map((a) => `${perYear(twoOf(a))} ${onIn(a)}`))}: ${esc(cheapest.name)} starts lowest and ${esc(priciest.name)} reaches highest. ${NO_HAMRA}. Rent is quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. These are asking ranges, not a valuation; the two-bedroom homes we let now, and their status, are in <a href="#on-rfr-now">On RFR now</a>.`;
+const minaTwo = twoOf(mina);
+if (!minaTwo) throw new Error(`${TAG}: no 2-bed line for ${mina.name}; re-write the Mina Al Arab FAQ`);
+const minaRent2 = twoRent.filter((l) => l.area === MINA);
+const minaOther = rentSegs(mina).filter((s) => s !== minaTwo && !(s.beds === minaTwo.beds && s.kind === minaTwo.kind));
+const oneOf = (a) => rentSegs(a).find((x) => x.beds === 1 && x.kind === "apt") ?? null;
+const bothSizes = R.areas.filter((a) => oneOf(a) && twoOf(a));
+const oneOnly = R.areas.filter((a) => oneOf(a) && !twoOf(a));
+const twoOnly = R.areas.filter((a) => !oneOf(a) && twoOf(a));
+if (!bothSizes.length) throw new Error(`${TAG}: no area publishes both a 1-bed and a 2-bed line; re-write the 1 BHK vs 2 BHK FAQ`);
+const extraFaq = [
+  ["Can I rent a 2 BHK in Mina Al Arab?", `Yes, Mina Al Arab has two-bedroom apartments to rent: RFR Real Estate&rsquo;s published indicative line there is ${nd(esc(minaTwo.seg))}, ${perYear(minaTwo)}.${minaOther.length ? ` Its other rent line there, ${listPhrase(minaOther.map((s) => nd(esc(s.seg))))}, is for ${minaOther.every((s) => s.kind === "villa") ? "villas" : "other homes"}.` : ""} ${minaRent2.length ? `RFR lets ${word(minaRent2.length)} two-bedroom ${minaRent2.length === 1 ? "home" : "homes"} there now.` : `RFR lets no two-bedroom there right now, so tell us your budget and move-in date and we&rsquo;ll look for one.`} Renting in the community: <a class="ulink" href="${MINA_RENT_APTS_PATH}">Mina Al Arab apartments for rent</a>.`],
+  ["How does 2 BHK rent compare with 1 BHK rent in Ras Al Khaimah?", `RFR Real Estate publishes both a one-bedroom and a two-bedroom rent line only for ${listPhrase(bothSizes.map((a) => esc(a.name)))}: ${listPhrase(bothSizes.map((a) => `a 1 BHK ${onIn(a)} rents for ${perYear(oneOf(a))} and a 2 BHK for ${perYear(twoOf(a))}`))}.${oneOnly.length ? ` For ${listPhrase(oneOnly.map((a) => esc(a.name)))} we publish a one-bedroom line only.` : ""}${twoOnly.length ? ` For ${listPhrase(twoOnly.map((a) => esc(a.name)))} we publish a two-bedroom line only.` : ""} So there is no like-for-like comparison elsewhere. One-bedroom rents by area: <a class="ulink" href="${ONE_BED_RENT_PATH}">one-bedroom apartments for rent in Ras Al Khaimah</a>.`],
+];
+
+// ---- FAQ (10) -----------------------------------------------------------------
 const faq = [
   ["What does 2 BHK mean in Ras Al Khaimah?", `${BHK_DEF}. It is the wording many renters from India use; RFR Real Estate&rsquo;s listings call the same home a 2-bed or two-bedroom apartment. RFR lets ${word(twoRent.length)} of them in Ras Al Khaimah now: ${listSemi(twoRent.map(withStatus))}.`],
   ["How much does a 2-bedroom apartment cost to rent in Ras Al Khaimah?", `According to RFR Real Estate&rsquo;s published rent ranges, the indicative rent for a two-bedroom apartment in Ras Al Khaimah is as follows: ${areaLines(byLo, onIn)}. ${NO_HAMRA}. Rents here are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. Ranges are indicative, not a valuation; we send exact figures for any home.`],
@@ -318,8 +335,10 @@ const faq = [
   ["Does RFR publish a 2-bedroom rent for Al Hamra Village?", `No. ${NO_HAMRA}. The rent lines RFR Real Estate publishes there are ${HAMRA_LINES}, and it lets no two-bedroom there now. Ask us to look for one, or see <a class="ulink" href="${HAMRA_RENT_APTS_PATH}">Al Hamra Village apartments for rent</a>.`],
   ["How do I rent a 2-bedroom apartment in Ras Al Khaimah?", `With RFR Real Estate, renting a two-bedroom apartment in Ras Al Khaimah takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} We publish no standard deposit amount: it is agreed with the landlord for each home. Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
   ["What does RFR charge landlords to let a 2-bedroom apartment?", `RFR Real Estate&rsquo;s leasing fee is ${LEASE_PCT}% + VAT, in writing up front. If you want us to manage the apartment too, management is from ${MGMT_PCT}% of the annual rent, + VAT: ${lc(PM_SRC)} We check tenants&rsquo; ID, visa, income and past landlord references, and you approve every tenant. Full details: <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+  ...extraFaq,
 ];
-if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
@@ -339,6 +358,7 @@ if (shortWords < 40 || shortWords > 90) throw new Error(`${TAG}: quick answer is
 const mainHtml = rawHtml
   .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
   .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:BHK_RENT_ANSWER-->", BHK_RENT_ANSWER)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:BHK_TEXT-->", BHK_TEXT)
   .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)

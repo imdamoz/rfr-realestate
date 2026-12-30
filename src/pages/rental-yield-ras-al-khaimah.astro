@@ -12,7 +12,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../rental-yield-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
-import { projectHref, MINA_YIELD_PATH } from "../project-pages.js";
+import { projectHref, MINA_YIELD_PATH, HAMRA_YIELD_PATH } from "../project-pages.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PATH = "/rental-yield-ras-al-khaimah";
@@ -21,7 +21,7 @@ const TITLE = "Rental Yield in Ras Al Khaimah 2026: By Area | RFR";
 const H1 = "Rental yields in Ras Al Khaimah, area by area";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-12-03";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2026-12-30";
 if (TITLE.length > 65) throw new Error(`rental-yield: title is ${TITLE.length} chars`);
 
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -96,7 +96,7 @@ const marjan = areaBy("al-marjan-island");
 // indicative and area-wide, ranked against the other areas, and links the area guide and
 // the area's rental guide.
 const AREA_RENT_GUIDES = { "mina-al-arab": ["/mina-al-arab-villas-for-rent", "Mina Al Arab villas for rent"], "al-hamra-village": ["/al-hamra-village-apartments-for-rent", "Al Hamra Village apartments for rent"], "downtown-rak": ["/downtown-ras-al-khaimah-apartments-for-rent", "Downtown Ras Al Khaimah apartments for rent"] };
-const AREA_YIELD_GUIDES = { "mina-al-arab": [MINA_YIELD_PATH, "Mina Al Arab rental yield"] };
+const AREA_YIELD_GUIDES = { "mina-al-arab": [MINA_YIELD_PATH, "Mina Al Arab rental yield"], "al-hamra-village": [HAMRA_YIELD_PATH, "Al Hamra Village rental yield"] };
 const AREA_FAQ_NAMES = { "mina-al-arab": "Mina Al Arab", "al-hamra-village": "Al Hamra Village", "downtown-rak": "Downtown Ras Al Khaimah" };
 const rankOf = (a) => {
   const i = byYield.indexOf(a);

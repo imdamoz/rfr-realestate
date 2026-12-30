@@ -54,9 +54,11 @@ export const projectHref = (slug) => PROJECT_PAGES[slug];
 // unless the site's own copy calls it branded.
 export const BRANDED = { address: "Address", nobu: "Nobu", jw: "JW Marriott", nikki: "Nikki Beach", w: "W" };
 export const BRANDED_PATH = "/branded-residences-ras-al-khaimah";
-// Branded project pages that carry three extra FAQs (brand, unit types, Golden Visa), and the
-// day they were added; it sets dateModified on those pages only.
-const EXTRA_FAQ_SLUGS = ["nobu", "address"];
+// Project pages that carry three extra FAQs (brand or, for a project the site does not call
+// branded, what it is like; unit types; Golden Visa), and the day they were added; it sets
+// dateModified on those pages only. Nobu and Address: 30 Dec morning; JW Marriott, W and
+// Sora: 30 Dec midday; Nikki Beach: 30 Dec midday follow-up.
+const EXTRA_FAQ_SLUGS = ["nobu", "address", "jw", "w", "sora", "nikki"];
 const EXTRA_FAQ_LINKED = "2026-12-30";
 export const BRANDED_LINKED = "2026-12-02"; // the day the branded project pages started linking BRANDED_PATH
 for (const slug of Object.keys(BRANDED)) if (!PROJECT_PAGES[slug]) throw new Error(`project-pages: branded project "${slug}" has no page`);
@@ -176,6 +178,11 @@ export const ONE_BED_RENT_PATH = "/1-bedroom-apartments-for-rent-ras-al-khaimah"
 // apartment and villa prices and rent lines behind it, the comparison with the other three
 // areas, gross vs net with the published costs and a buy-to-let checklist.
 export const MINA_YIELD_PATH = "/mina-al-arab-rental-yield";
+// Al Hamra Village rental yield: the area-led investor guide (published 30 Dec 2026) with
+// the one area-wide gross yield RFR publishes for Al Hamra Village (no per-type yield), the
+// apartment and townhouse-and-villa prices and rent lines behind it, the comparison with
+// the other three areas, gross vs net with the published costs and a buy-to-let checklist.
+export const HAMRA_YIELD_PATH = "/al-hamra-village-rental-yield";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
@@ -386,13 +393,16 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
     [`What is the ${name} payment plan and handover date?`, `The payment plan is ${plan}: ${during}% is paid during construction and ${after}% on or after handover. Handover is ${esc(p.handover)}.`],
     [`Can foreigners buy at ${name}?`, `Yes. ${AREA} is freehold, so foreign buyers can own off-plan units there outright.`],
   ];
-  // 30 Dec 2026: three more grounded FAQs on the branded pages in EXTRA_FAQ_SLUGS only
-  // (brand, unit types, Golden Visa), every fact read from data.js and BRANDED.
+  // 30 Dec 2026: three more grounded FAQs on the pages in EXTRA_FAQ_SLUGS only (brand, or
+  // for a project not in BRANDED "what is it like" from its data.js note; unit types; Golden
+  // Visa), every fact read from data.js and BRANDED.
   if (hasExtraFaqs) {
-    if (!isBranded) throw new Error(`project-pages: ${slug} is in EXTRA_FAQ_SLUGS but is not branded; re-write the brand FAQ`);
     const GV_TOTAL = 2000000;
     faq.push(
-      [`Is ${name} a branded residence?`, `Yes. ${name} is one of the ${NUM[brandedCount] || brandedCount} branded residences RFR Real Estate lists in Ras Al Khaimah, all on ${AREA}, under the ${esc(BRANDED[slug])} brand. As we describe it: ${esc(p.note)} The branded launches side by side: <a class="ulink" href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.`],
+      isBranded
+        ? [`Is ${name} a branded residence?`, `Yes. ${name} is one of the ${NUM[brandedCount] || brandedCount} branded residences RFR Real Estate lists in Ras Al Khaimah, all on ${AREA}, under the ${esc(BRANDED[slug])} brand. As we describe it: ${esc(p.note)} The branded launches side by side: <a class="ulink" href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.`]
+        // Not branded on the site's own copy (BRANDED): describe it from data.js only.
+        : [`What is ${name} like?`, `${name} is an off-plan project by ${esc(p.dev)} on ${AREA}, Ras Al Khaimah. As RFR Real Estate describes it: ${esc(p.note)} It is not one of the ${NUM[brandedCount] || brandedCount} branded residences we list; those are compared side by side on <a class="ulink" href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.`],
       [`What unit types are available at ${name}?`, `${name} offers ${mix}, from ${esc(p.fromTxt)}. ${units.length ? `The ${units.length === 1 ? "unit" : "units"} RFR Real Estate lists there now: ${units.map((l) => `${esc(lcFirst(l.title))}, ${sizeTxt(l)}, ${esc(lcFirst(l.furnishing))}, ${esc(lcFirst(l.view))} view, at ${aed(l.price)}`).join("; ")}.` : `RFR Real Estate does not list an individual ${name} unit on its public catalogue right now.`} Availability changes quickly on a launch, so ask us what&rsquo;s left and we&rsquo;ll send current floor plans and unit-level prices.`],
       [`Does ${name} qualify for a UAE Golden Visa?`, `${p.from >= GV_TOTAL ? `It can: ${name} starts from ${esc(p.fromTxt)}, at or above the AED 2,000,000 total that ICP sets for real estate investors.` : `Not on one entry-level unit alone: ${name} starts from ${esc(p.fromTxt)}, below the AED 2,000,000 total that ICP sets for real estate investors.`} ICP counts off-plan units with a total value of at least AED 2,000,000, bought from an approved local real estate company. ${gv} RFR Real Estate does not issue visas. Details: <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
     );
