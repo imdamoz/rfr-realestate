@@ -24,7 +24,7 @@ const TITLE = "Villas for Sale in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Villas for Sale in Ras Al Khaimah: Areas, Prices and How to Buy";
 const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
 const PUBLISHED = "2026-11-27";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2026-12-30"; // 30 Dec 2026: buyer direct answer and two FAQs naming the agency
 if (TITLE.length > 60) throw new Error("villas-for-sale: title over 60 chars");
 
 // Area guide pages.
@@ -177,6 +177,38 @@ const NEW_FAQ = [
   ["What should a foreigner check before buying a villa in Ras Al Khaimah?", `RFR Real Estate&rsquo;s first check for a foreign villa buyer in Ras Al Khaimah: ${CFB_CHECK.charAt(0).toLowerCase()}${CFB_CHECK.slice(1)} ${listPhrase(villaAreas.map((v) => esc(v.area.name)))}, where the villas we cover are, are designated freehold areas. Then ${CFB_FEE}. ${CFB_NOC} ${CFB_TRANSFER} ${CFB_ABROAD} Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
 ];
 
+// 30 Dec 2026: a buyer direct answer and two FAQs naming the agency. Agency facts from
+// /about; fees from /buy-sell-lease; letting and management from /property-management-...
+// and /villas-for-rent-...; prices from data.js as above.
+const readSrc = (f) => readFileSync(path.join(process.cwd(), "src", f), "utf8");
+const ABOUT_HTML = readSrc("about-main.html");
+const BSL_HTML = readSrc("buy-sell-lease-main.html");
+const PM_HTML = readSrc("property-management-ras-al-khaimah-main.html");
+const VFR_HTML = readSrc("villas-for-rent-ras-al-khaimah-main.html");
+const LICENSED_SRC = "RFR Real Estate &amp; Advisory FZ-LLC is a licensed real estate brokerage and advisory firm based in Ras Al Khaimah, UAE";
+const REG_PCT = 2, ISSUE_AED = 200, AGENCY_PCT = 2, MGMT_PCT = 5, LEASE_PCT = 5;
+const PM_SRC = "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter. One contact handles all of it.";
+const VILLA_LANDLORD_SRC = "We find and check the tenants, and can manage the villa for you.";
+const OVERSEAS_SRC = "Many of our clients live overseas. We view properties for you on video and can manage the place once you own it, so the rent, the repairs and the statements all come through one contact.";
+for (const [html, s, where] of [
+  [ABOUT_HTML, LICENSED_SRC, "/about"], [ABOUT_HTML, "we work only in Ras Al Khaimah.", "/about"],
+  [BSL_HTML, `<tr><td>Registration fee (buyer)</td><td>${REG_PCT}% of market value</td><td>Paid to RAK Municipality</td></tr>`, "/buy-sell-lease"],
+  [BSL_HTML, `<tr><td>Plan issuance</td><td>AED ${ISSUE_AED}</td><td></td></tr>`, "/buy-sell-lease"],
+  [BSL_HTML, `<tr><td>Title deed issuance</td><td>AED ${ISSUE_AED}</td><td></td></tr>`, "/buy-sell-lease"],
+  [BSL_HTML, `Not set by the authorities. Ours is ${AGENCY_PCT}% + VAT, in writing before we start.`, "/buy-sell-lease"],
+  [PM_HTML, PM_SRC, "/property-management-ras-al-khaimah"], [PM_HTML, OVERSEAS_SRC, "/property-management-ras-al-khaimah"],
+  [PM_HTML, `Management costs from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start`, "/property-management-ras-al-khaimah"],
+  [VFR_HTML, VILLA_LANDLORD_SRC, "/villas-for-rent-ras-al-khaimah"],
+  [VFR_HTML, `<tr><th scope="row">Leasing fee</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, "/villas-for-rent-ras-al-khaimah"],
+]) if (!html.includes(s)) throw new Error(`villas-for-sale: ${where} no longer publishes "${s.slice(0, 70)}"`);
+const villaPriceLine = listPhrase(villaAreas.map((v) => `${v.kind} in ${areaLink(v.area, "")} run about ${nd(v.range)}`));
+const villaNowLine = villaSale.length ? `On our listings now: ${listPhrase(villaSale.map((l) => `${esc(l.title)} ${onIn(areaBy(l.area))} (${l.price != null ? aed(l.price) : "price on request"})`))}.` : "We have no villa for sale on our public listings right now, and we source ready and resale villas on enquiry.";
+const BUYER_ANSWER = `RFR Real Estate helps buyers find, negotiate and buy villas and townhouses in Ras Al Khaimah. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. On our indicative figures, ${villaPriceLine}${noVilla.length ? `; we publish no villa prices for ${listPhrase(noVilla.map((a) => esc(a.name)))}` : ""}. ${villaNowLine} On top of the price a buyer pays a ${REG_PCT}% registration fee on the market value, ${aed(ISSUE_AED)} for plan issuance and ${aed(ISSUE_AED)} for title deed issuance; our fee is ${AGENCY_PCT}% + VAT, in writing before we start.`;
+const AGENCY_FAQ = [
+  ["Which real estate agency can help me buy a villa in Ras Al Khaimah?", `RFR Real Estate can: ${LICENSED_SRC}, and it works only in Ras Al Khaimah. For villas and townhouses we cover ${listPhrase(villaAreas.map((v) => areaLink(v.area)))}, where, on our indicative figures, ${listPhrase(villaAreas.map((v) => `${v.kind} run about ${nd(v.range)} in ${esc(v.area.name)}`))}. ${villaNowLine} Our buying fee is ${AGENCY_PCT}% + VAT, in writing before we start. Who we are: <a class="ulink" href="/real-estate-agency-ras-al-khaimah">real estate agency in Ras Al Khaimah</a>.`],
+  ["Can RFR Real Estate let and manage a villa I buy in Ras Al Khaimah?", `Yes. RFR Real Estate lets and manages villas for owners in Ras Al Khaimah, including owners who live abroad. ${VILLA_LANDLORD_SRC} ${PM_SRC} Our leasing fee is ${LEASE_PCT}% + VAT, and management costs from ${MGMT_PCT}% of the annual rent, + VAT, set out in writing before we start. On our indicative figures a three-bedroom villa rents for about ${listPhrase(villaAreas.filter((v) => v.rent).map((v) => `${nd(v.rent.txt)} in ${esc(v.area.name)}`))}. Details: <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
+];
+
 // FAQ. [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
   ["How much does a villa cost in Ras Al Khaimah?", `On our indicative figures, ${listPhrase(villaAreas.map((v) => `${v.kind} in ${areaLink(v.area)} run about ${nd(v.range)}`))}. ${villaProjects.length ? `We don&rsquo;t publish a price for the sky villas at ${listPhrase(villaProjects.map((p) => esc(p.name)))} on ${esc(projectArea.name)}; ask us. ` : ""}Ranges are indicative, not a valuation; we send exact figures for any home.`],
@@ -186,8 +218,9 @@ const faq = [
   ["How much does it cost to rent a villa in Ras Al Khaimah?", `On our indicative figures, a three-bedroom villa rents for about ${listPhrase(rents.map((v) => `${nd(v.rent.txt)} in ${areaLink(v.area)}`))}.${rentListing ? ` We list ${esc(describe(rentListing))} to rent ${onIn(areaBy(rentListing.area))} at ${aed(rentListing.price)} a year.` : ""} Ranges are indicative, not a valuation.`],
   ["Does RFR have villas for sale right now?", `${villaSale.length ? `Yes: ${listPhrase(villaSale.map((l) => `${esc(l.title)} ${onIn(areaBy(l.area))} (${l.price != null ? aed(l.price) : "price on request"})`))}.` : "Not on our listings right now."} Plenty of what we sell never gets listed, so send us your budget, the area and the bedrooms you need, and an advisor replies the same day. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20buy%20in%20Ras%20Al%20Khaimah." target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
   ...NEW_FAQ,
+  ...AGENCY_FAQ,
 ];
-if (faq.length !== 9 || new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("villas-for-sale: expected 9 distinct FAQs");
+if (faq.length !== 11 || new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("villas-for-sale: expected 11 distinct FAQs");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq
@@ -196,6 +229,7 @@ const faqHtml = faq
 
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:BUYER_ANSWER-->", BUYER_ANSWER)
   .replace("<!--RFR:VILLA_ROWS-->", rows)
   .replace("<!--RFR:TABLE_NOTE-->", tableNote)
   .replace("<!--RFR:HAMRA_TEXT-->", hamraText)

@@ -57,8 +57,9 @@ export const BRANDED_PATH = "/branded-residences-ras-al-khaimah";
 // Project pages that carry three extra FAQs (brand or, for a project the site does not call
 // branded, what it is like; unit types; Golden Visa), and the day they were added; it sets
 // dateModified on those pages only. Nobu and Address: 30 Dec morning; JW Marriott, W and
-// Sora: 30 Dec midday; Nikki Beach: 30 Dec midday follow-up.
-const EXTRA_FAQ_SLUGS = ["nobu", "address", "jw", "w", "sora", "nikki"];
+// Sora: 30 Dec midday; Nikki Beach: 30 Dec midday follow-up; Costa Mare and Masa Residence:
+// 30 Dec evening.
+const EXTRA_FAQ_SLUGS = ["nobu", "address", "jw", "w", "sora", "nikki", "costa", "masa"];
 const EXTRA_FAQ_LINKED = "2026-12-30";
 export const BRANDED_LINKED = "2026-12-02"; // the day the branded project pages started linking BRANDED_PATH
 for (const slug of Object.keys(BRANDED)) if (!PROJECT_PAGES[slug]) throw new Error(`project-pages: branded project "${slug}" has no page`);
@@ -183,6 +184,12 @@ export const MINA_YIELD_PATH = "/mina-al-arab-rental-yield";
 // apartment and townhouse-and-villa prices and rent lines behind it, the comparison with
 // the other three areas, gross vs net with the published costs and a buy-to-let checklist.
 export const HAMRA_YIELD_PATH = "/al-hamra-village-rental-yield";
+// Al Hamra Village villas for rent: the villa renter & landlord guide for Al Hamra Village
+// (published 30 Dec 2026; one published 3-bed villa rent line, no other villa size or
+// townhouse rent benchmark), which says plainly that RFR lets no villa there now, shows the
+// home it lets there (an apartment) and the nearest villa it lets as what they are, and
+// compares Mina Al Arab's published 3-bed villa line.
+export const HAMRA_RENT_VILLAS_PATH = "/al-hamra-village-villas-for-rent";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
