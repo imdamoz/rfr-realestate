@@ -43,7 +43,7 @@ const TITLE = "Al Marjan Island Apartments for Sale: Prices & Projects | RFR";
 const H1 = "Al Marjan Island apartments for sale: prices, projects and listings";
 const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
 const PUBLISHED = "2026-12-23";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2026-12-30";
 const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MARJAN_APTS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_APTS_PATH in project-pages.js`);
@@ -450,8 +450,13 @@ const faq = [
   ["Are there apartments for rent in Al Marjan Island?", `${nRent ? `Yes: we list ${word(nRent)} apartment${nRent === 1 ? "" : "s"} to rent on Al Marjan Island right now: ${liveRent.map(rentSentence).join("; ")}.` : "We have no Al Marjan Island apartment to rent on our public catalogue right now, though our rental book changes regularly."} Our published island rent benchmarks are ${islandRentLines} per year (indicative). See <a class="ulink" href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a> or <a class="ulink" href="/listings">every home we list</a>.`],
   AGENCY_FAQ,
   READY_FAQ,
+  // 30 Dec 2026: two more questions, rendered from data.js projects[] and BRANDED only.
+  ["Which Al Marjan Island apartment launches hand over first?", `On RFR Real Estate&rsquo;s book, the earliest handover among the ${word(nAll)} off-plan apartment launches on Al Marjan Island is ${esc(handoverFirst)}: ${earliest.map((p) => `${projectLink(p, "ulink")} by ${esc(p.dev)}, from ${aed(p.from)} on a ${planOf(p)} plan`).join("; ")}. The latest handover is ${esc(handoverLast)}. Handover dates are the developers&rsquo; schedules, so check the date in the sale and purchase agreement. Ready or off-plan: <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">off-plan vs ready property in Ras Al Khaimah</a>.`],
+  ["Are there branded apartments for sale on Al Marjan Island?", `Yes. ${cap(word(branded.length))} of the ${word(nAll)} off-plan launches RFR Real Estate lists on Al Marjan Island carry a hotel or resort brand: ${branded.map((p) => `${projectLink(p, "ulink")} by ${esc(p.dev)}, from ${aed(p.from)}`).join("; ")}. A starting price is the launch&rsquo;s lowest entry point across its unit mix. All of them compared: <a class="ulink" href="/branded-residences-ras-al-khaimah">branded residences in Ras Al Khaimah</a>.`],
 ];
-if (faq.length !== 11) throw new Error(`${TAG}: expected 11 FAQs`);
+if (faq.length !== 13) throw new Error(`${TAG}: expected 13 FAQs`);
+if (!earliest.length || !branded.length || branded.length === nAll) throw new Error(`${TAG}: the handover or branded FAQ no longer reads true`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
