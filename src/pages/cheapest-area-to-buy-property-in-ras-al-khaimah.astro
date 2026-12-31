@@ -31,7 +31,7 @@ const TITLE = "Cheapest Area to Buy Property in Ras Al Khaimah 2026 | RFR";
 const H1 = "The cheapest areas to buy property in Ras Al Khaimah";
 const IMAGE = `${SITE}/media/rfr/community-pool.jpg`;
 const PUBLISHED = "2026-12-04";
-const MODIFIED = "2026-12-04";
+const MODIFIED = "2026-12-31";
 if (TITLE.length > 60) throw new Error(`cheapest-area: title is ${TITLE.length} chars`);
 
 const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
@@ -152,12 +152,28 @@ const OFFPLAN_LINE = "Off-plan means paying in instalments for a home that isn&r
 if (!howToBuyAstro.includes(OFFPLAN_LINE)) throw new Error("cheapest-area: /how-to-buy off-plan line changed; re-check this page");
 const belowOffplan = byPrice.filter((f) => f.k * 1000 < pLow.from).map((f) => f.area);
 
-// ---- FAQ (6) -------------------------------------------------------------------
+// ---- FAQ (9) -------------------------------------------------------------------
 const marjan = areaBy("al-marjan-island");
 const marjanF = byPrice.find((f) => f.area === marjan);
 if (marjanF !== byPrice[byPrice.length - 1]) throw new Error("cheapest-area: Al Marjan Island is no longer the highest entry price in data.js; reword the FAQ");
 const twoCheapF = byPrice.slice(0, 2);
 const bestOfTwo = [...twoCheapF].sort((x, y) => yNums(y.area)[1] - yNums(x.area)[1] || yNums(y.area)[0] - yNums(x.area)[0])[0];
+// 31 Dec 2026 (midday): direct answer and three more FAQs, all rendered from data.js.
+// Fully freehold areas: every area except Downtown RAK (freehold only in designated projects,
+// as in FREEHOLD above); the cheapest of them is read from byPrice.
+const FULL_FREEHOLD = ["al-marjan-island", "mina-al-arab", "al-hamra-village"];
+if (!FREEHOLD.startsWith("Al Marjan Island, Mina Al Arab and Al Hamra Village are designated freehold areas")) throw new Error("cheapest-area: freehold sentence changed; re-check FULL_FREEHOLD");
+const cheapestFreehold = byPrice.find((f) => FULL_FREEHOLD.includes(f.area.slug));
+if (cheapest.area.slug !== "downtown-rak" || !cheapestFreehold) throw new Error("cheapest-area: Downtown RAK is no longer the cheapest area; re-write the direct answer");
+// Villa and townhouse ranges: the areas[].buy segments that name villas, cheapest first.
+const villaSegs = R.areas
+  .map((a) => ({ a, seg: a.buy.split(" · ").find((s) => /villa/i.test(s)) }))
+  .filter((x) => x.seg)
+  .map((x) => ({ ...x, lo: Number((x.seg.match(/AED ([\d.]+)/) || [])[1]) }))
+  .sort((x, y) => x.lo - y.lo);
+if (!villaSegs.length || villaSegs.some((v) => !v.lo)) throw new Error("cheapest-area: villa ranges in data.js changed shape; re-write the villa FAQ");
+const noVilla = R.areas.filter((a) => !villaSegs.some((v) => v.a === a));
+const DIRECT_ANSWER = `RFR&rsquo;s direct answer: start in ${areaLink(cheapest.area, "ulink")} if the lowest price matters most (${fromTxt(cheapest)}), but only in a designated freehold project such as Julphar Towers or RAK Central if you are a foreign buyer. If you want an area that is freehold as a whole, the cheapest of the four we cover is ${areaLink(cheapestFreehold.area, "ulink")}, with ${fromTxt(cheapestFreehold)}. Then budget the costs on top: the 2% registration fee, AED 200 for plan issuance, AED 200 for the title deed and the building&rsquo;s service charge.`;
 const faq = [
   ["What is the cheapest area to buy property in Ras Al Khaimah?", `Of the four areas RFR covers, it is ${areaLink(cheapest.area, "ulink")}, with ${fromTxt(cheapest)}. Then ${listPhrase(byPrice.slice(1).map((f) => `${areaLink(f.area, "ulink")} (${fromTxt(f)})`))}. These are indicative entry prices for the areas we cover, not every community in the emirate, and not a valuation.`],
   ["How much is the cheapest apartment in Ras Al Khaimah?", `On the indicative entry prices RFR tracks, ${fromTxt(cheapest)} ${esc(onIn(cheapest.area))}, the lowest of the four areas we cover.${forSale.length ? ` The cheapest home we list for sale right now is the ${esc(forSale[0].title.charAt(0).toLowerCase() + forSale[0].title.slice(1))}, ${aed(forSale[0].price)}${forSale[0].offplan ? `, off-plan` : ""} ${esc(onIn(areaBy(forSale[0].area)))}.` : ""} We send exact figures for any unit.`],
@@ -165,6 +181,9 @@ const faq = [
   ["Which cheap area in Ras Al Khaimah has the best rental yield?", `Of the two cheapest areas we cover, ${areaLink(bestOfTwo.area, "ulink")} has the higher top yield: ${listPhrase(twoCheapF.map((f) => `${esc(f.area.name)} ${yRange(f.area)} gross, with ${fromTxt(f)}`))}. Yields are indicative and gross, not a forecast. More on <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yields in Ras Al Khaimah</a>.`],
   ["Can foreigners buy in the cheaper areas?", `${FREEHOLD} Full guide: <a class="ulink" href="/can-foreigners-buy-property-in-ras-al-khaimah">can foreigners buy property in Ras Al Khaimah?</a>`],
   ["Is off-plan cheaper than ready property in Ras Al Khaimah?", `${OFFPLAN_LINE} On our book, every off-plan launch we list is on Al Marjan Island, from ${aed(pLow.from)} (${esc(pLow.name)})${belowOffplan.length ? `, above the indicative entry prices we publish for ${listPhrase(belowOffplan.map((a) => esc(a.name)))}` : ""}. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Compare the payment plans</a>.`],
+  ["What is the cheapest fully freehold area for foreign buyers in Ras Al Khaimah?", `Of the four areas RFR covers, the cheapest one that is freehold as a whole is ${areaLink(cheapestFreehold.area, "ulink")}, with ${fromTxt(cheapestFreehold)}. ${esc(cheapest.area.name)} has lower entry prices, but there freehold is limited to designated projects such as Julphar Towers and RAK Central, so a foreign buyer must check the exact building. Every zone: <a class="ulink" href="/freehold-areas-ras-al-khaimah">freehold areas in Ras Al Khaimah</a>.`],
+  ["What are the cheapest villas to buy in Ras Al Khaimah?", `On RFR&rsquo;s indicative figures, the lowest villa range of the areas we cover is ${esc(onIn(villaSegs[0].a))}: ${nd(plain(villaSegs[0].seg).replace(/^./, (c) => c.toLowerCase()))}${villaSegs.length > 1 ? `, against ${listPhrase(villaSegs.slice(1).map((v) => `${nd(plain(v.seg).replace(/^./, (c) => c.toLowerCase()))} ${esc(onIn(v.a))}`))}` : ""}.${noVilla.length ? ` RFR publishes no area villa range for ${listOr(noVilla.map((a) => esc(a.name)))}${noVilla.some((a) => a.slug === "al-marjan-island") ? `; on Al Marjan Island, a villa in our book is a sky villa or penthouse inside an off-plan tower (<a class="ulink" href="/al-marjan-island-villas-for-sale">Al Marjan Island villas for sale</a>)` : ""}.` : ""} Ranges are indicative, not a valuation. <a class="ulink" href="/villas-for-sale-ras-al-khaimah">Villas for sale in Ras Al Khaimah</a>.`],
+  ["What do I pay on top of the price in the cheapest area of Ras Al Khaimah?", `RFR&rsquo;s answer: in ${esc(cheapest.area.name)}, as anywhere in Ras Al Khaimah, the buyer pays RAK Municipality a 2% registration fee on the market value, AED 200 for plan issuance and AED 200 for the title deed, plus 0.1% of the loan if there is a mortgage. RFR also tells buyers to get the building&rsquo;s service charge in writing before they commit. As a round-number illustration, 2% of an AED ${cheapest.k},000 apartment is AED ${((cheapest.k * 1000 * 2) / 100).toLocaleString("en-US")}.`],
 ];
 const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
@@ -183,6 +202,7 @@ if (/forecast to|will (rise|increase|grow|double)|expected to (rise|increase|gro
 
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
   .replace("<!--RFR:RANK_TEXT-->", rankText)
   .replace("<!--RFR:AREA_ROWS-->", areaRows)
   .replace("<!--RFR:FREEHOLD-->", FREEHOLD)

@@ -14,7 +14,7 @@ const AREA = "downtown-rak";
 const TITLE = "Downtown Ras Al Khaimah Property Guide | RFR Real Estate";
 const DESCRIPTION = "Downtown Ras Al Khaimah: apartments from ~AED 400K, 2-bed rents ~AED 50–95K a year, 7–9% indicative yields, freehold rules, RFR listings and an FAQ.";
 const PUBLISHED = "2026-11-27";
-const MODIFIED = "2026-12-05";
+const MODIFIED = "2026-12-31";
 if (TITLE.length > 60) throw new Error("downtown-ras-al-khaimah: title over 60 chars");
 if (DESCRIPTION.length > 160) throw new Error("downtown-ras-al-khaimah: meta description over 160 chars");
 
@@ -126,6 +126,10 @@ const faq = [
   ["How much does it cost to rent in Downtown RAK?", `A two-bedroom rents for about AED 50&ndash;95K a year.${rentals.length ? ` We list the ${listPhrase(rentals.map(listingPhrase))}.` : ""} Ranges are indicative; we send exact figures for any unit.`],
   ["Who is Downtown RAK best for?", `Professionals, RAKEZ business owners, and medical and education staff. It is the working city around Al Nakheel, Julphar and the corniche, with the shortest commutes to RAKEZ, the hospitals and government, and suits investors who care about net yield over sea view.`],
   ["How do I arrange a viewing in Downtown RAK?", `Tell us your budget and whether you want to live, let or hold, and an advisor replies the same day. Viewings are in person, or on video from abroad. Call +971 58 501 5885, email info@rfrrealestate.com or <a class="ulink" href="https://wa.me/971585015885?text=Hello%20RFR%2C%20could%20you%20send%20me%20exact%20figures%20for%20homes%20in%20Downtown%20RAK%3F" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  // 31 Dec 2026 (midday): direct answer, home types and drive times, as published on this page.
+  ["Is Downtown Ras Al Khaimah a good place to buy property?", `RFR&rsquo;s answer: Downtown Ras Al Khaimah is a good fit if you want the lowest entry price of the four areas we cover (apartments from about AED ${aptFromK(area)}K), indicative gross yields of ${nd(yTxt(area))} and short commutes, and you accept that foreign buyers can own only in designated projects such as Julphar Towers and RAK Central. For sea view or branded homes, compare ${areaLink(marjan, "Al Marjan Island")}. Nobody can promise a return.`],
+  ["What types of homes are there in Downtown Ras Al Khaimah?", `Downtown Ras Al Khaimah is towers and mid-rise apartments, which is what RFR publishes figures for there: apartments from about AED ${aptFromK(area)}K to buy and two-bedrooms from about AED 50&ndash;95K a year to rent. RFR publishes no villa or townhouse figures for Downtown RAK; for those, see <a class="ulink" href="/villas-for-sale-ras-al-khaimah">villas for sale in Ras Al Khaimah</a>.`],
+  ["How far is Downtown Ras Al Khaimah from RAKEZ and RAK Airport?", `On RFR&rsquo;s published drive times, Downtown Ras Al Khaimah is about 10 minutes from RAKEZ and about 20 minutes from RAK Airport. It is the working city around Al Nakheel, Julphar and the corniche, with the shortest commutes to RAKEZ, the hospitals and government of the four areas we cover.`],
 ];
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq

@@ -201,6 +201,12 @@ export const MARJAN_YIELD_PATH = "/al-marjan-island-rental-yield";
 // home it lets there (an apartment) and the nearest villa it lets as what they are, and
 // compares Mina Al Arab's published 3-bed villa line.
 export const HAMRA_RENT_VILLAS_PATH = "/al-hamra-village-villas-for-rent";
+// Royal Breeze, Al Hamra Village: the building guide (published 31 Dec 2026) for "royal breeze
+// 3" and "Royal Breeze Al Hamra". Not an off-plan project in data.js, so it is not generated
+// here: every unit size and feature on it is quoted from the developer's own brochure, and RFR
+// publishes no price, rent, yield, service charge or building count for Royal Breeze.
+export const ROYAL_BREEZE_PATH = "/royal-breeze-al-hamra-village";
+export const ROYAL_BREEZE_BROCHURE = "https://alhamra.ae/media/yndc35r2/royal-breeze-brochure.pdf";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

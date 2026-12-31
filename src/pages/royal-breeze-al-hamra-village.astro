@@ -1,0 +1,126 @@
+---
+// "Royal Breeze, Al Hamra Village" building guide (published 31 Dec 2026), targeting "royal
+// breeze 3", "Royal Breeze Al Hamra" and "Royal Breeze 3 Ras Al Khaimah". Copy lives in
+// ../royal-breeze-al-hamra-village-main.html.
+// Sources, and nothing else:
+//   - unit sizes and features: the developer's brochure (ROYAL_BREEZE_BROCHURE in
+//     project-pages.js), quoted as printed. The 3-bedroom is quoted in sq.m only;
+//   - Royal Breeze 3: Property Finder lists it as part of Royal Breeze, Al Hamra Village;
+//   - community facts (golf, marina, mall, freehold, drive times): /al-hamra-village;
+//   - the area-wide Al Hamra Village price and rent benchmarks: data.js areas[], labelled as
+//     area-wide, never as Royal Breeze figures;
+//   - what we list: data.js listings[] in Al Hamra Village. No listing names Royal Breeze today;
+//     the build fails if one does, so the copy gets rewritten rather than going stale;
+//   - buyer's government fees: /how-to-buy-property-in-ras-al-khaimah.
+// RFR publishes no Royal Breeze price, rent, yield, service charge, building count or
+// availability: do not add them here.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../royal-breeze-al-hamra-village-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, ROYAL_BREEZE_PATH, ROYAL_BREEZE_BROCHURE } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "royal-breeze-al-hamra-village";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/royal-breeze-al-hamra-village";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Royal Breeze Al Hamra Village: Sizes & Royal Breeze 3 | RFR";
+const H1 = "Royal Breeze, Al Hamra Village: apartments, sizes and what to check";
+const DESCRIPTION = "Royal Breeze, Al Hamra Village, Ras Al Khaimah: studio to penthouse sizes from the developer brochure, Royal Breeze 3, facilities, buyer and renter checklist.";
+const HERO_IMG = "media/rfr/hamra-archway.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2026-12-31";
+const MODIFIED = "2026-12-31";
+const PF_URL = "https://www.propertyfinder.ae/en/area-insights/ras-al-khaimah/al-hamra-village-royal-breeze-royal-breeze-3";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== ROYAL_BREEZE_PATH) throw new Error(`${TAG}: PATH does not match ROYAL_BREEZE_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${ROYAL_BREEZE_BROCHURE}"`)) throw new Error(`${TAG}: no visible link to the developer brochure`);
+if (!rawHtml.includes(`href="${PF_URL}"`)) throw new Error(`${TAG}: no visible link to the Property Finder Royal Breeze 3 page`);
+if (!rawHtml.includes("Published 31 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/–/g, "&ndash;").replace(/ · /g, "; ").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+
+// ---- Al Hamra Village (data.js) ----------------------------------------------------
+const hamra = R.areas.find((a) => a.slug === "al-hamra-village");
+if (!hamra || hamra.name !== "Al Hamra Village") throw new Error(`${TAG}: al-hamra-village missing or renamed in data.js`);
+if (IMAGE !== `${SITE}/${hamra.img}`) throw new Error(`${TAG}: hero image is not the Al Hamra Village area image`);
+const aptBuy = hamra.buy.split(" · ").find((s) => /^Apartments/i.test(s));
+const aptRent = hamra.rent.split(" · ").find((s) => /1-bed/.test(s));
+if (!aptBuy || !aptRent) throw new Error(`${TAG}: Al Hamra Village apartment benchmarks changed shape in data.js`);
+const HAMRA_BUY = `${nd(aptBuy).replace(/^Apartments/, "apartments")} (area-wide, indicative)`;
+const HAMRA_RENT = `${nd(aptRent)} (area-wide, indicative)`;
+
+// ---- What we list (data.js) ---------------------------------------------------------
+if (R.listings.some((l) => /royal breeze/i.test(`${l.title} ${l.desc}`))) throw new Error(`${TAG}: a listing now names Royal Breeze; rewrite the "what we list" copy`);
+const hamraListings = R.listings.filter((l) => l.area === "al-hamra-village");
+const phrase = (l) => `a ${esc(l.title.charAt(0).toLowerCase() + l.title.slice(1))} ${l.cat === "rent" ? "to rent" : "for sale"}${l.price != null ? ` at ${aed(l.price)}${l.cat === "rent" ? " a year" : ""}` : ""} (${esc(l.status.toLowerCase())})`;
+const ON_RFR_SHORT = `No Royal Breeze listing on our site today`;
+const ON_RFR = hamraListings.length
+  ? `We have no Royal Breeze apartment listed on our site today. What we list in Al Hamra Village now: ${hamraListings.map(phrase).join("; ")}. See it on our <a class="ulink" href="/listings">listings</a>.`
+  : `We have no Royal Breeze apartment, and nothing else in Al Hamra Village, listed on our site today.`;
+
+// ---- Fees (as on /how-to-buy-property-in-ras-al-khaimah) ----------------------------
+const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200;
+const FEES = `the ${REG_PCT}% registration fee, AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed`;
+
+// ---- Direct answer --------------------------------------------------------------------
+const DIRECT_ANSWER = `Royal Breeze is a freehold apartment development in Al Hamra Village, Ras Al Khaimah, next to the Al Hamra Marina and Yacht Club, with executive and penthouse apartments overlooking Al Hamra Golf Club. Its developer&rsquo;s brochure lists studios of 42&ndash;55 sq.m up to penthouses of 232&ndash;262 sq.m, with a pool, gym, kids play area, beach access, 24-hour gated security and covered parking. Property Finder lists Royal Breeze 3 as part of Royal Breeze. RFR has no Royal Breeze listing today.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 90) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-90`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------
+const BROCHURE = `<a class="ulink" href="${ROYAL_BREEZE_BROCHURE}" target="_blank" rel="noopener">developer&rsquo;s brochure</a>`;
+const faq = [
+  ["What is Royal Breeze in Al Hamra Village?", `Royal Breeze is an apartment development in Al Hamra Village, Ras Al Khaimah. The ${BROCHURE} describes executive and penthouse apartments with views of Al Hamra Golf Club, next to the Al Hamra Marina and Yacht Club and close to the marina&rsquo;s cafes, bar and restaurants. RFR quotes the brochure and adds no figures of its own.`],
+  ["Is Royal Breeze 3 part of Royal Breeze in Al Hamra Village?", `Yes. Property Finder lists <a class="ulink" href="${PF_URL}" target="_blank" rel="noopener">Royal Breeze 3</a> as part of Royal Breeze, Al Hamra Village, Ras Al Khaimah. The developer&rsquo;s brochure gives sizes and features for Royal Breeze as a whole, not building by building, so RFR&rsquo;s figures are for Royal Breeze generally; confirm the exact building on the title deed of any unit.`],
+  ["What apartment sizes are there in Royal Breeze?", `Royal Breeze apartments run from studios to penthouses. The developer&rsquo;s gross areas are: studio 42&ndash;55 sq.m (453&ndash;596 sq.ft), one-bedroom 49&ndash;78 sq.m (526&ndash;836 sq.ft), two-bedroom 112&ndash;121 sq.m (1,211&ndash;1,303 sq.ft), three-bedroom 197&ndash;198 sq.m and penthouse 232&ndash;262 sq.m (2,499&ndash;2,818 sq.ft). <a class="ulink" href="#unit-sizes">The size table</a>.`],
+  ["Can foreigners buy an apartment in Royal Breeze?", `Yes. The Royal Breeze brochure describes the apartments as freehold, and Al Hamra Village is one of the designated freehold areas listed by Ras Al Khaimah Municipality, so foreign buyers can own there outright. Buyers pay ${FEES}. <a class="ulink" href="/how-to-buy-property-in-ras-al-khaimah">How to buy property in Ras Al Khaimah</a>.`],
+  ["What facilities does Royal Breeze have?", `The Royal Breeze brochure lists a swimming pool, gym, kids play area and beach access, a gate access control system with 24-hour security, and covered car parking. Outside the building, Al Hamra Village has an 18-hole championship golf course, a marina and yacht club and a mall.`],
+  ["How much does an apartment in Royal Breeze cost?", `RFR does not publish a Royal Breeze price, and the developer&rsquo;s brochure gives none. As an area-wide benchmark only, our indicative figure for Al Hamra Village is ${HAMRA_BUY}; ask us for current asking prices on any Royal Breeze unit. Area apartments compared: <a class="ulink" href="/al-hamra-village-apartments-for-sale">Al Hamra Village apartments for sale</a>.`],
+  ["Can I rent an apartment in Royal Breeze through RFR?", `RFR has no Royal Breeze apartment listed to rent today. Send us your brief and we tell you what is available; as an area-wide benchmark only, our indicative Al Hamra Village rent line is ${HAMRA_RENT}. <a class="ulink" href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a>.`],
+  ["How far is Royal Breeze from Al Marjan Island and Dubai?", `On RFR&rsquo;s published times for Al Hamra Village, where Royal Breeze is, Al Marjan Island is about 12 minutes away and Dubai airport (DXB) about 50 minutes. Times are approximate and for the community, not measured from the building. <a class="ulink" href="/al-hamra-village">Al Hamra Village area guide</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:ON_RFR_SHORT-->", ON_RFR_SHORT)
+  .replace("<!--RFR:FEES-->", FEES)
+  .replace("<!--RFR:HAMRA_BUY-->", HAMRA_BUY)
+  .replace("<!--RFR:HAMRA_RENT-->", HAMRA_RENT)
+  .replace("<!--RFR:ON_RFR-->", ON_RFR)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Template guard: no copy from the Al Hamra Village yield guide or another project page.
+if (/rental yield: prices|Buying to let in|Nikki Beach|Al Marjan Island rental yield/i.test(toText(mainHtml))) throw new Error(`${TAG}: template copy left on the page`);
+// No Royal Breeze price, yield or service charge figure: every AED amount is a published fee or
+// an area-wide benchmark, and the only percentage is the registration fee.
+for (const m of toText(mainHtml).matchAll(/([\d.]+)%/g)) if (m[1] !== String(REG_PCT)) throw new Error(`${TAG}: percentage "${m[0]}" is not the published registration fee`);
+const allowedAed = new Set([PLAN_FEE, DEED_FEE, ...hamraListings.map((l) => l.price).filter((p) => p != null)]);
+for (const m of toText(mainHtml).matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) if (!allowedAed.has(Number(m[1].replace(/,/g, "")))) throw new Error(`${TAG}: amount "${m[0]}" is not a published fee or listing price`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Al Hamra Village","item":`${SITE}/al-hamra-village`},{"@type":"ListItem","position":3,"name":"Royal Breeze","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Royal Breeze, Al Hamra Village, Ras Al Khaimah: the apartment types and gross areas in the developer's brochure (studio 42–55 sq.m to penthouse 232–262 sq.m), its listed facilities, Royal Breeze 3 as listed by Property Finder, and a buyer and renter checklist. RFR publishes no Royal Breeze price, rent or yield.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","citation":ROYAL_BREEZE_BROCHURE,"about":{"@type":"Place","name":"Royal Breeze, Al Hamra Village","containedInPlace":{"@type":"Place","name":"Al Hamra Village","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="royal-breeze-al-hamra-village" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

@@ -22,7 +22,7 @@ const H1 = "How to buy property in Ras Al Khaimah";
 const DESCRIPTION = "How to buy property in Ras Al Khaimah: who can buy, freehold areas, the 7 steps to the title deed, the 2% fee, AED 200 charges, prices and buying from abroad.";
 const IMAGE = `${SITE}/media/rak/rak-dream-island.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2026-12-31";
 if (TITLE.length > 65) throw new Error(`how-to-buy: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-buy: meta description is ${DESCRIPTION.length} chars`);
 
@@ -73,7 +73,7 @@ const offPlanPlain = `${count[0].toUpperCase()}${count.slice(1)} off-plan launch
 const SHORT_ANSWER = `Foreigners can buy freehold in Ras Al Khaimah&rsquo;s designated freehold areas, such as Al Marjan Island, Mina Al Arab and Al Hamra Village. View a home, sign an MOU (resale) or developer SPA (off-plan), get the developer&rsquo;s NOC, then register the transfer at RAK Municipality. Buyers pay ${REG_PCT}% registration, AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} for the title deed.`;
 const WORKED = `As a worked example, on an AED ${num(EXAMPLE)} apartment bought without a mortgage the buyer&rsquo;s government fees come to AED ${num(exampleFees)}: AED ${num((EXAMPLE * REG_PCT) / 100)} for registration and AED ${num(PLAN_FEE + DEED_FEE)} for the plan and title deed.`;
 
-// ---- FAQ (9) ----------------------------------------------------------------
+// ---- FAQ (11) ---------------------------------------------------------------
 const faq = [
   ["How do I buy property in Ras Al Khaimah?", `Set your budget and goal, shortlist an area, and view the property in person or on video. Then agree the price and sign a memorandum of understanding (MOU) for a resale, or the developer&rsquo;s sale and purchase agreement (SPA) for off-plan, get the developer&rsquo;s no-objection certificate (NOC), and complete the transfer at RAK Municipality, where you pay the ${REG_PCT}% registration fee and receive the title deed. Foreigners can buy in the designated freehold areas.`],
   ["What fees do buyers pay in Ras Al Khaimah?", `The buyer pays a registration fee of ${REG_PCT}% of the market value to RAK Municipality, plus AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed. If you use a mortgage, its registration costs 0.1% of the loan. Agency commission and developer charges are separate; ours is 2% + VAT, in writing before we start. ${WORKED}`],
@@ -88,6 +88,10 @@ const faq = [
   // (who may buy); these cover travel for the transfer and the resale documents, as published.
   ["Do I have to travel to Ras Al Khaimah to complete a purchase?", `Not necessarily. You can view the property on video, and a power of attorney can be used if someone acts for you at the transfer, which is completed at RAK Municipality, where the registration fee is paid and the title deed issued. The steps are the same for foreign buyers and for buyers who live in the UAE. <a class="ulink" href="#buying-from-the-uk">Buying from the UK or elsewhere abroad</a>.`],
   ["What documents do I need to buy a resale property in Ras Al Khaimah?", `For a resale purchase: your Emirates ID or passport, a no-objection certificate (NOC) from the developer for freehold areas, the seller&rsquo;s original title deed, and a power of attorney if an agent acts for either party. For an off-plan unit you sign the developer&rsquo;s sale and purchase agreement (SPA) and pay against its schedule.`],
+  // 31 Dec 2026 (midday, first-time buyers): distinct from the step list and fee FAQs above;
+  // they restate the published checks and the published "Buying with RFR" stages.
+  ["What should a first-time buyer check before paying a deposit in Ras Al Khaimah?", `RFR&rsquo;s advice to first-time buyers in Ras Al Khaimah is to check four things before any deposit: that the exact unit sits inside a designated freehold area, who the developer is, the service charge (in writing) and the title. In Downtown RAK, freehold is limited to designated projects such as Julphar Towers and RAK Central. <a class="ulink" href="#first-time-buyers">The seven steps on one table</a>.`],
+  ["Can RFR guide a first-time buyer from shortlist to title deed in Ras Al Khaimah?", `Yes. RFR takes buyers in Ras Al Khaimah through brief and shortlist, viewings and checks, offer and paperwork, then transfer and keys, and the same advisor stays with you afterwards. Our agency commission is 2% + VAT, in writing before we start. <a class="ulink" href="/buy-sell-lease#guide">Start a brief</a>.`],
 ];
 for (const s of ["Emirates ID or passport", "The seller&rsquo;s original title deed", "A power of attorney, if an agent acts for either party", "In person, or on video if you are abroad.", "Complete the transfer at RAK Municipality, pay the registration fee and receive the title deed.", "They are the same for foreign buyers and for buyers who live in the UAE.", 'id="buying-from-the-uk"'])
   if (!rawHtml.includes(s)) throw new Error(`how-to-buy: the page no longer publishes "${s}"; re-write the overseas-buyer FAQs`);
