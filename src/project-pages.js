@@ -61,6 +61,11 @@ export const BRANDED_PATH = "/branded-residences-ras-al-khaimah";
 // 30 Dec evening.
 const EXTRA_FAQ_SLUGS = ["nobu", "address", "jw", "w", "sora", "nikki", "costa", "masa"];
 const EXTRA_FAQ_LINKED = "2026-12-30";
+// Branded project pages that carry a direct answer and three more FAQs (views, branded
+// comparison, handover against the other launches), and the day they were added; it sets
+// dateModified on those pages only. Nikki Beach: 31 Dec 2026.
+const DIRECT_ANSWER_SLUGS = ["nikki"];
+const DIRECT_ANSWER_LINKED = "2026-12-31";
 export const BRANDED_LINKED = "2026-12-02"; // the day the branded project pages started linking BRANDED_PATH
 for (const slug of Object.keys(BRANDED)) if (!PROJECT_PAGES[slug]) throw new Error(`project-pages: branded project "${slug}" has no page`);
 
@@ -184,6 +189,12 @@ export const MINA_YIELD_PATH = "/mina-al-arab-rental-yield";
 // apartment and townhouse-and-villa prices and rent lines behind it, the comparison with
 // the other three areas, gross vs net with the published costs and a buy-to-let checklist.
 export const HAMRA_YIELD_PATH = "/al-hamra-village-rental-yield";
+// Al Marjan Island rental yield: the island-led investor guide (published 31 Dec 2026) with
+// the one area-wide gross yield RFR publishes for Al Marjan Island (no per-size or
+// branded-only yield), the studio entry price, the branded 1–2 bed range and the 1-bed and
+// 2-bed rent lines behind it, the rentals and off-plan launches listed there, the comparison
+// with the other three areas, gross vs net with the published costs and a buy-to-let checklist.
+export const MARJAN_YIELD_PATH = "/al-marjan-island-rental-yield";
 // Al Hamra Village villas for rent: the villa renter & landlord guide for Al Hamra Village
 // (published 30 Dec 2026; one published 3-bed villa rent line, no other villa size or
 // townhouse rent benchmark), which says plainly that RFR lets no villa there now, shows the
@@ -302,7 +313,7 @@ export function buildProjectPage(slug) {
   // Every generated page links MARJAN_APTS_PATH (all launches are on the island),
   // the most recent of the guide links, so it sets dateModified for all of them.
   const hasExtraFaqs = EXTRA_FAQ_SLUGS.includes(slug);
-  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : [])].sort().at(-1);
+  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : [])].sort().at(-1);
   const marjanAptsPara = `          <p>${name} is one of the ${nine} off-plan launches on ${AREA} that we compare, alongside every apartment we list for sale and to rent on the island: <a href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.</p>\n`;
   const threeBedCount = THREE_BED_PROJECTS.length;
   const threeBedPara = offersThreeBed
@@ -416,6 +427,35 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
     if (faq.length !== 8) throw new Error(`project-pages: ${slug} expected 8 FAQs`);
     if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
   }
+  // 31 Dec 2026: a direct answer and three more FAQs on the pages in DIRECT_ANSWER_SLUGS only
+  // (views, the branded comparison, handover against the other launches), every fact read
+  // from data.js, BRANDED and the ranks above.
+  let directAnswerHtml = "";
+  if (DIRECT_ANSWER_SLUGS.includes(slug)) {
+    if (!isBranded) throw new Error(`project-pages: ${slug} is in DIRECT_ANSWER_SLUGS but is not branded; re-write the branded comparison`);
+    const brandedP = P.filter((x) => BRANDED[x.slug]).sort((a, b) => a.from - b.from);
+    const bRank = brandedP.findIndex((x) => x.slug === slug) + 1;
+    const bSame = brandedP.filter((x) => x.slug !== slug && x.from === p.from);
+    const bTop = !brandedP.some((x) => x.from > p.from);
+    const bRankTxt = `${bSame.length ? "the joint " : "the "}${bTop ? "highest" : ORD[bRank]} starting price of the ${NUM[brandedCount] || brandedCount} branded residences RFR lists`;
+    const bOthers = brandedP.filter((x) => x.slug !== slug).map((x) => `${nameLink(x, "ulink")} (from ${esc(x.fromTxt)}, ${esc(x.handover)})`);
+    const viewUnits = units.filter((l) => l.view);
+    const earlierP = P.filter((x) => quarter(x.handover) < q).sort((a, b) => quarter(a.handover) - quarter(b.handover));
+    const unitLine = units.length ? ` The ${units.length === 1 ? "unit" : "units"} RFR lists there: ${units.map((l) => `${esc(lcFirst(l.title))}, ${sizeTxt(l)}, ${esc(lcFirst(l.view))} view, at ${price(l.price)}`).join("; ")}.` : "";
+    directAnswerHtml = `        <div class="ans ans-wide" id="direct-answer">
+          <h2>${name} in one answer</h2>
+          <p>${name} is ${esc(p.dev)}&rsquo;s branded off-plan launch under the ${esc(BRANDED[slug])} brand on <a href="/al-marjan-island">${AREA}</a>, Ras Al Khaimah: ${mix} from ${fromSpan}, ${bRankTxt}, on ${an(plan)} ${plan} plan with ${esc(p.handover)} handover, ${handoverRank}. As RFR Real Estate describes it: ${esc(p.note)}${unitLine}</p>
+        </div>
+`;
+    faq.push(
+      [`What views does ${name} have?`, viewUnits.length
+        ? `The ${viewUnits.length === 1 ? "unit" : "units"} RFR Real Estate lists at ${name} ${viewUnits.length === 1 ? "has" : "have"} ${listNames(viewUnits.map((l) => `a ${esc(lcFirst(l.view))} view (${esc(lcFirst(l.title))}, ${aed(l.price)})`))}. In the listing&rsquo;s words: &ldquo;${esc(viewUnits[0].desc)}&rdquo; Views vary by floor and unit, so ask us for the floor plan and view of any unit you are looking at.`
+        : `RFR Real Estate does not publish view details for ${name}; ask us for the floor plan and view of any unit.`],
+      [`How does ${name} compare with other branded residences in Ras Al Khaimah?`, `${name} has ${bRankTxt}, at ${esc(p.fromTxt)}, all on ${AREA}. The others: ${listNames(bOthers)}. Its payment plan is ${plan} and its handover ${esc(p.handover)}. All side by side, with brand, price, plan and handover: <a class="ulink" href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.`],
+      [`Does ${name} hand over later than other ${AREA} launches?`, `${q === maxQ ? `Yes. The ${esc(p.handover)} handover at ${name} is the latest in RFR Real Estate&rsquo;s current off-plan book` : `${name} hands over in ${esc(p.handover)}; ${handoverRank}`}. ${earlierP.length ? `Launches RFR lists that hand over earlier include ${listNames(earlierP.slice(0, 4).map((x) => `${nameLink(x, "ulink")} (${esc(x.handover)})`))}.` : ""} Rent on an off-plan unit starts only after handover. Every launch&rsquo;s handover and plan: <a class="ulink" href="/off-plan">off-plan projects in Ras Al Khaimah</a>.`],
+    );
+    if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
+  }
 
   const mainHtml = `  <section class="phx hx" aria-label="${name}">
     <div class="phx-bg" aria-hidden="true"><img class="is-on" src="${IMG}" alt="" fetchpriority="high"></div>
@@ -442,7 +482,7 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
           <h2>Short answer: what is ${name}?</h2>
           <p>${shortAnswer}</p>
         </div>
-        <div class="ans ans-wide" id="at-a-glance">
+${directAnswerHtml}        <div class="ans ans-wide" id="at-a-glance">
           <h2>${name} at a glance</h2>
           <div class="ans-scroll">
           <table class="ans-table">

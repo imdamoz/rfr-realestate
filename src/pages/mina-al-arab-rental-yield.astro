@@ -42,7 +42,7 @@ const H1 = "Mina Al Arab rental yield: prices, rents and buy-to-let";
 const HERO_IMG = "media/rfr/lagoon-palms.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-29";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2026-12-31";
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27d%20like%20rental%20yield%20figures%20for%20property%20in%20Mina%20Al%20Arab.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MINA_YIELD_PATH) throw new Error(`${TAG}: PATH does not match MINA_YIELD_PATH in project-pages.js`);
@@ -313,6 +313,37 @@ const checklist = [
 ].map((s) => `            <li>${s}</li>`).join("\n");
 const LETTING_TEXT = `${PM_SRC} Our leasing fee is ${LEASE_PCT}% + VAT, in writing up front, and management is from ${MGMT_PCT}% of the annual rent, + VAT. ${OVERSEAS_SRC}`;
 
+// 31 Dec 2026: buy-to-let decision section (apartment vs villa, gross vs net). Every figure
+// is the data.js benchmark or a published fee; no per-type yield is derived, and the Golden
+// Visa line only compares the published entry figures with the published AED 2,000,000 total.
+const toAed = (s) => { const m = s.match(/AED ([\d.]+)(?:–[\d.]+)?([KM])/); return Number(m[1]) * (m[2] === "M" ? 1e6 : 1e3); };
+const APT_FROM_N = toAed(APT_FROM);   // 800000
+const VILLA_FROM_N = toAed(VILLA_RANGE); // 2500000
+if (!(APT_FROM_N < GV_AMOUNT && VILLA_FROM_N >= GV_AMOUNT)) throw new Error(`${TAG}: the apartment entry price / villa range no longer sit either side of the Golden Visa total; re-write the decision copy`);
+const minaApts = minaListings.filter((l) => /apartment/i.test(l.type));
+const minaVillasLet = minaListings.filter((l) => /villa/i.test(l.type) && l.cat === "rent");
+if (minaApts.length) throw new Error(`${TAG}: data.js now lists a ${mina.name} apartment; re-write the "on RFR now" decision row`);
+const GV_APT = `One unit at the apartment entry price (${nd(esc(APT_FROM))}) is below the ${aed(GV_AMOUNT)} total on its own; units can be combined`;
+const GV_VILLA = `The published villa range (${nd(esc(VILLA_RANGE))}) starts above the ${aed(GV_AMOUNT)} total, so one villa in that range can reach it`;
+const NET_LINE = `Not published; lower than gross once the service charge, our ${LEASE_PCT}% + VAT leasing fee and any management (from ${MGMT_PCT}% of the annual rent, + VAT) come off the rent`;
+const DECIDE_LEDE = `If you are buying to let in ${minaName}, the figures we publish point to a choice between a lower entry ticket and a larger one. An apartment starts from ${nd(APT_FROM.replace("~", "about "))} against a ${AR.beds}-bedroom apartment rent line of ${perYear(AR)}; a villa runs ${nd(VILLA_RANGE.replace("AED", "about AED"))} against a ${VR.beds}-bedroom villa rent line of ${perYear(VR)}. Both sit under one area-wide gross yield of ${MINA_YIELD}, and the net figure is yours to work out per unit.`;
+const decideRows = [
+  ["Published entry price (indicative)", nd(esc(APT_FROM)), nd(esc(VILLA_RANGE))],
+  ["Published rent line (indicative)", nd(esc(AR.seg)), nd(esc(VR.seg))],
+  ["Gross yield (indicative)", `${MINA_YIELD} area-wide; no apartment-only yield`, `${MINA_YIELD} area-wide; no villa-only yield`],
+  ["Net yield", NET_LINE, NET_LINE],
+  ["What we let there now", `We list no ${minaName} apartment at the moment`, minaVillasLet.map((l) => `${esc(l.title)}, ${price(l.price)} a year, ${villaVs} the published villa line`).join("; ") || "None at the moment"],
+  [`Golden Visa (${aed(GV_AMOUNT)} total)`, GV_APT, GV_VILLA],
+  ["Our guides", `<a href="${MINA_APTS_PATH}">${minaName} apartments for sale</a> &middot; <a href="${MINA_RENT_APTS_PATH}">for rent</a>`, `<a href="${MINA_VILLAS_PATH}">${minaName} villas for sale</a> &middot; <a href="${MINA_RENT_VILLAS_PATH}">for rent</a>`],
+].map(([k, a, v]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${v}</td></tr>`).join("\n");
+const DECIDE_NOTE = `How to read it: the rent lines and the price ranges are not for the same homes, so we don&rsquo;t divide one by the other, and the decision table shows no per-type yield. What decides it for one unit is its own price, its service charge in writing and the rents achieved nearby. Who the area suits, on our area guide: ${lc(WHO_SRC)} ${NO_TH}.`;
+const gnRows = [
+  ["Gross yield", `${nd(esc(yieldOf(mina)))}, indicative and area-wide, before costs`, "Compare areas with it: on our figures it is the lowest range of the areas we cover. Not a figure for one home."],
+  ["Net yield", "Not published", "Work it out for one unit: annual rent minus running costs, divided by purchase price."],
+  ["Costs off the rent", `Service charge (varies by building); leasing fee ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT`, "Get the service charge in writing and take all of these off the rent before you compare."],
+  ["Costs on the price", `${REG_PCT}% registration fee; ${aed(PLAN_FEE)} each for plan and title deed issuance; ${MORTGAGE_PCT}% of the loan if mortgaged; our fee ${RFR_FEE_PCT}% + VAT`, `Add them to the price for an all-in figure; the <a href="#worked-illustration">worked illustration</a> shows the sum.`],
+].map(([k, a, v]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${v}</td></tr>`).join("\n");
+
 // ---- Meta -------------------------------------------------------------------------
 const DESCRIPTION_FINAL = `Mina Al Arab rental yield: ${yieldOf(mina)} on RFR's indicative figures, lowest of ${R.areas.length} RAK areas. Apartment and villa prices, rents, net costs, checklist.`;
 if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
@@ -327,8 +358,12 @@ const faq = [
   ["How do I work out net rental yield on a Mina Al Arab property?", `Net rental yield on a Mina Al Arab property is annual rent minus running costs, divided by purchase price; gross yield is annual rent divided by price before those costs. As an illustration only: ${aed(EX_RENT)} a year on ${aed(EX_PRICE)} is ${exGross}% gross, and ${aed(EX_COSTS)} of running costs makes it ${exNet}% net. Those are round numbers, not Mina Al Arab figures.`],
   ["What costs should I budget for buy-to-let in Mina Al Arab?", `For buy-to-let in Mina Al Arab, budget the service charge (it varies from building to building, so get it in writing), RFR Real Estate&rsquo;s ${LEASE_PCT}% + VAT leasing fee and, if you want it, management from ${MGMT_PCT}% of the annual rent, + VAT. On the price side: the ${REG_PCT}% registration fee, ${aed(PLAN_FEE)} each for plan and title deed issuance, and ${MORTGAGE_PCT}% of the loan if there is a mortgage. ${TAX_SRC}`],
   ["Can RFR let and manage my property in Mina Al Arab?", `Yes. RFR Real Estate lets and manages property in Mina Al Arab, one of the ${word(R.areas.length)} areas it covers in Ras Al Khaimah. ${PM_SRC} The leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT; you approve every tenant. See <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+  // 31 Dec 2026: three buy-to-let decision FAQs.
+  ["Should I buy an apartment or a villa to let in Mina Al Arab?", `It depends on the ticket size you want: RFR Real Estate publishes the same ${MINA_YIELD} indicative gross yield for Mina Al Arab apartments and villas, area-wide, so the choice is about price, rent and tenant rather than a higher published yield. Apartments start from ${nd(APT_FROM.replace("~", "about "))} against a ${AR.beds}-bedroom rent line of ${perYear(AR)}; villas run ${nd(VILLA_RANGE.replace("AED", "about AED"))} against a ${VR.beds}-bedroom villa rent line of ${perYear(VR)}. For one unit, compare its price, service charge and rents achieved nearby. See <a class="ulink" href="#apartment-or-villa">apartment or villa, side by side</a>.`],
+  ["Does RFR publish a net rental yield for Mina Al Arab?", `No. RFR Real Estate publishes a gross figure for Mina Al Arab, ${MINA_YIELD} indicative and area-wide, and no net yield, because net depends on the unit. Net is lower than gross once the service charge (it varies by building), the ${LEASE_PCT}% + VAT leasing fee and any management, from ${MGMT_PCT}% of the annual rent + VAT, come off the rent; the ${REG_PCT}% registration fee and ${aed(PLAN_FEE)} each for plan and title deed issuance add to the price. Ask for the unit&rsquo;s figures and run the sum.`],
+  ["Can a Mina Al Arab buy-to-let property qualify for a UAE Golden Visa?", `It can, at the right price: the villa range RFR Real Estate publishes for Mina Al Arab, ${nd(VILLA_RANGE.replace("AED", "about AED"))}, starts above the ${aed(GV_AMOUNT)} total for the property route, while one apartment at the entry price of ${nd(APT_FROM.replace("~", "about "))} is below it on its own. ${GV_SRC} See <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
 ];
-if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (faq.length !== 11) throw new Error(`${TAG}: expected 11 FAQs`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -370,6 +405,10 @@ const mainHtml = rawHtml
   .replace("<!--RFR:CHECKLIST_LEDE-->", CHECKLIST_LEDE)
   .replace("<!--RFR:CHECKLIST-->", checklist)
   .replace("<!--RFR:LETTING_TEXT-->", LETTING_TEXT)
+  .replace("<!--RFR:DECIDE_LEDE-->", DECIDE_LEDE)
+  .replace("<!--RFR:DECIDE_ROWS-->", decideRows)
+  .replace("<!--RFR:DECIDE_NOTE-->", DECIDE_NOTE)
+  .replace("<!--RFR:GN_ROWS-->", gnRows)
   .replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
 if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);

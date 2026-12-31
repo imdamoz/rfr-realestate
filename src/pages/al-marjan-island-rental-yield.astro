@@ -1,0 +1,470 @@
+---
+// "Al Marjan Island rental yield" investor guide (published 31 Dec 2026), targeting "Al Marjan
+// Island rental yield", "Al Marjan Island rental returns" and "is Al Marjan Island a good buy
+// to let investment". The island-led companion to /rental-yield-ras-al-khaimah, with the same
+// architecture as /al-hamra-village-rental-yield and /mina-al-arab-rental-yield: copy lives in
+// ../al-marjan-island-rental-yield-main.html and only restates what the site already
+// publishes. Every yield, price, rent, listing, fee and count is rendered here at build time,
+// never hand-typed:
+//   - the yield, prices and rents: areas[] "al-marjan-island" (one area-wide gross yield, a
+//     studio entry price, ONE range labelled "for 1–2 bed branded", a 1-bed and a 2-bed rent
+//     line). data.js publishes NO studio rent line, no per-size or per-type yield and no villa
+//     price or rent line for the island, so the page says so plainly and never derives a
+//     per-size yield (no rent is divided by a price here). The build fails if those shapes
+//     change;
+//   - the comparison: every areas[] entry, ranked by the build (today the island is below
+//     Downtown RAK and Al Hamra Village at both ends, and above Mina Al Arab at both ends);
+//   - what we list on the island: listings[] with area "al-marjan-island", row by row (today
+//     two furnished rentals and the off-plan launches for sale), and the launches handing over
+//     in Q4 2026 from projects[];
+//   - gross / net definitions, letting and management fees, tenant checks and cheques: read
+//     from /property-management-ras-al-khaimah; service charges, the evidence checks, the tax
+//     line and the worked illustration's round numbers: read from
+//     /rental-yield-ras-al-khaimah (its EX_PRICE / EX_RENT / EX_COSTS); the buyer's government
+//     fees: read from /how-to-buy-property-in-ras-al-khaimah; our buying fee and the Golden
+//     Visa line: read from /villas-for-sale-ras-al-khaimah; island facts (freehold, Wynn, who
+//     it suits, holiday lets, the Q4 2026 handover line, the investment answer and the CBRE
+//     caution): read from /al-marjan-island; "what to weigh": read from
+//     /ras-al-khaimah-property-investment-guide.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../al-marjan-island-rental-yield-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, MARJAN_YIELD_PATH, HAMRA_YIELD_PATH, MINA_YIELD_PATH, MARJAN_APTS_PATH, MARJAN_VILLAS_PATH, MARJAN_RENT_APTS_PATH, STUDIOS_PATH, ONE_BED_PATH, TWO_BED_PATH, ONE_BED_RENT_PATH, TWO_BED_RENT_PATH, projectHref } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "al-marjan-island-rental-yield";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/al-marjan-island-rental-yield";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Al Marjan Island Rental Yield: Prices, Rents & Costs | RFR";
+const H1 = "Al Marjan Island rental yield: prices, rents and buy-to-let";
+const HERO_IMG = "media/rak/rak-breeze-island.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2026-12-31";
+const MODIFIED = "2026-12-31";
+const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27d%20like%20rental%20yield%20figures%20for%20property%20on%20Al%20Marjan%20Island.";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (PATH !== MARJAN_YIELD_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_YIELD_PATH in project-pages.js`);
+if (!rawHtml.includes(`href="${WA}"`)) throw new Error(`${TAG}: the contact band's WhatsApp link does not match WA`);
+if (!rawHtml.includes("Published 31 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+if (!rawHtml.includes(`src="${HERO_IMG}"`)) throw new Error(`${TAG}: hero image does not match HERO_IMG`);
+if (/Al Hamra Village rental yield: prices|Al Hamra yield<|Mina Al Arab rental yield: prices|in Al Hamra Village\.$|for property in Al%20Hamra|for property in Mina|Falcon/.test(rawHtml)) throw new Error(`${TAG}: template copy about another area left in the partial`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => String(s).replace(/–/g, "&ndash;").replace(/ · /g, " &middot; ");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const num = (n) => Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+const word = (n) => NUM_WORDS[n] ?? String(n);
+const cnt = (n) => (n === 0 ? "nothing" : word(n));
+const BED_WORDS = ["studio", "one-bedroom", "two-bedroom", "three-bedroom", "four-bedroom", "five-bedroom"];
+const lc = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const areaBy = (slug) => R.areas.find((a) => a.slug === slug);
+
+// ---- Areas (data.js areas[]) --------------------------------------------------
+const MARJAN = "al-marjan-island";
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+for (const a of R.areas) if (!AREA_PAGES[a.slug]) throw new Error(`${TAG}: data.js area ${a.slug} has no area page here; update AREA_PAGES`);
+if (R.areas.length !== 4) throw new Error(`${TAG}: data.js now has ${R.areas.length} areas; re-check the "four areas" copy`);
+const areaLink = (a, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`;
+const marjan = areaBy(MARJAN);
+if (!marjan || marjan.name !== "Al Marjan Island") throw new Error(`${TAG}: ${MARJAN} missing or renamed in data.js`);
+if (IMAGE !== `${SITE}/${marjan.img}`) throw new Error(`${TAG}: hero image is not the Al Marjan Island area image`);
+const mName = esc(marjan.name);
+const YIELD_RE = /^([\d.]+)–([\d.]+)% gross \(indicative\)$/;
+for (const a of R.areas) if (!YIELD_RE.test(a.yield) || !/AED/.test(a.buy) || !/AED/.test(a.rent)) throw new Error(`${TAG}: unrecognised benchmark for ${a.slug} in data.js`);
+const yNums = (a) => a.yield.match(YIELD_RE).slice(1, 3).map(Number);
+const yieldOf = (a) => a.yield.replace(" (indicative)", "");
+const yRange = (a) => `${yNums(a)[0]}&ndash;${yNums(a)[1]}%`;
+const M_YIELD = yRange(marjan);
+
+// The island's buy line: a studio entry point plus ONE range for 1–2 bed branded homes.
+const segs = (s) => s.split(" · ").map((x) => x.trim());
+const buySegs = segs(marjan.buy);
+const STUDIO_BUY_RE = /^From (~AED [\d.]+[KM]) \(studio\)$/;
+const BRANDED_BUY_RE = /^(AED [\d.]+–[\d.]+[KM]) for (\d)–(\d) bed branded$/;
+if (buySegs.length !== 2 || !STUDIO_BUY_RE.test(buySegs[0]) || !BRANDED_BUY_RE.test(buySegs[1])) throw new Error(`${TAG}: the ${marjan.name} buy line changed shape in data.js ("${marjan.buy}"); re-read the home-size copy`);
+const STUDIO_FROM = buySegs[0].match(STUDIO_BUY_RE)[1];   // "~AED 920K"
+const bm = buySegs[1].match(BRANDED_BUY_RE);
+const BRANDED_RANGE = bm[1];                              // "AED 1.7–3.5M"
+if (bm[2] !== "1" || bm[3] !== "2") throw new Error(`${TAG}: the branded range no longer covers one- and two-bedrooms; re-write the copy`);
+const BRANDED_SEG = buySegs[1];
+if (/villa|townhouse/i.test(`${marjan.buy} ${marjan.rent}`)) throw new Error(`${TAG}: data.js now publishes a villa or townhouse line for ${marjan.name}; re-write the "no villa line" copy`);
+// The island's rent line: a 1-bed and a 2-bed segment, both apartments.
+const RENT_SEG_RE = /^(\d)-bed ~(AED [\d.]+–[\d.]+K) \/ yr$/;
+const rentSegs = segs(marjan.rent).map((seg) => {
+  const m = seg.match(RENT_SEG_RE);
+  if (!m) throw new Error(`${TAG}: unrecognised rent line "${seg}" for ${marjan.name} in data.js`);
+  return { seg, beds: Number(m[1]), range: m[2] };
+});
+const R1 = rentSegs.find((s) => s.beds === 1);
+const R2 = rentSegs.find((s) => s.beds === 2);
+if (rentSegs.length !== 2 || !R1 || !R2) throw new Error(`${TAG}: expected a 1-bed and a 2-bed rent line for ${marjan.name}; re-read the copy`);
+const perYear = (s) => `about ${nd(s.range)} a year`;
+const rangeNums = (s) => [Number(s.range.match(/AED ([\d.]+)–/)[1]) * 1000, Number(s.range.match(/–([\d.]+)K/)[1]) * 1000];
+const NO_STUDIO_RENT = `We publish no studio rent line for ${mName}`;
+const NO_VILLA = `We publish no villa or townhouse price, rent line or yield for ${mName}`;
+const NO_SIZE_YIELD = `We publish one indicative gross yield for ${mName}, ${M_YIELD}, area-wide across the island&rsquo;s homes: no studio-only, one-bedroom-only, two-bedroom-only or branded-only yield`;
+
+// Rank: the build works out where the island sits.
+const byYield = [...R.areas].sort((x, y) => yNums(y)[1] - yNums(x)[1] || yNums(y)[0] - yNums(x)[0]);
+const others = byYield.filter((a) => a !== marjan);
+const above = others.filter((b) => yNums(b)[0] > yNums(marjan)[0] && yNums(b)[1] > yNums(marjan)[1]);
+const below = others.filter((b) => yNums(b)[0] < yNums(marjan)[0] && yNums(b)[1] < yNums(marjan)[1]);
+if (above.length + below.length !== others.length || !above.length || !below.length) throw new Error(`${TAG}: ${marjan.name} no longer sits cleanly between the other areas at both ends; re-write the comparison copy`);
+const RANK = `in the middle of the ${word(R.areas.length)} areas we cover: below ${listPhrase(above.map((a) => esc(a.name)))} at both ends, above ${listPhrase(below.map((a) => esc(a.name)))} at both ends`;
+const othersYields = listPhrase(others.map((a) => `${esc(a.name)} ${yRange(a)}`));
+const othersYieldsLinked = listPhrase(others.map((a) => `${areaLink(a)} ${yRange(a)}`));
+
+// ---- Listings on Al Marjan Island (data.js listings[]) ---------------------------
+const byPrice = (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity);
+const mListings = R.listings.filter((l) => l.area === MARJAN).sort((a, b) => (a.cat === b.cat ? byPrice(a, b) : a.cat === "rent" ? -1 : 1));
+if (!mListings.length) throw new Error(`${TAG}: no ${marjan.name} listings in data.js; re-write the "what we list" copy`);
+for (const l of mListings) if (!l.type || !l.status || !l.sqft || !["buy", "rent"].includes(l.cat) || l.beds == null) throw new Error(`${TAG}: listing ${l.slug} has no type, status, size, beds or category in data.js`);
+const mRent = mListings.filter((l) => l.cat === "rent");
+const mBuy = mListings.filter((l) => l.cat === "buy");
+if (!mRent.length || !mBuy.length) throw new Error(`${TAG}: expected listings both to rent and to buy on ${marjan.name}; re-write the copy`);
+const sizeTxt = (l) => `${l.beds ? `${l.beds}-bed` : "studio"} ${esc(lc(l.type))}, ${num(l.sqft)} sq ft${l.furnishing && l.furnishing !== "—" ? `, ${esc(lc(l.furnishing))}` : ""}`;
+const priceTxt = (l) => (l.price == null ? "Price on request" : `${price(l.price)}${l.cat === "rent" ? " a year" : ""}`);
+const lineFor = (beds) => rentSegs.find((s) => s.beds === beds) || null;
+const vsLine = (l) => {
+  if (l.cat !== "rent" || l.price == null) return "";
+  const line = lineFor(l.beds);
+  if (!line) return `; we publish no ${mName} rent line for that size`;
+  const [lo, hi] = rangeNums(line);
+  const where = l.price > hi ? "above" : l.price < lo ? "below" : "inside";
+  return `, ${where} the published line, ${nd(esc(line.seg))}`;
+};
+const homeCell = (l) => (l.project && projectHref(l.project) ? `<a href="${projectHref(l.project)}">${esc(l.title)}</a>` : `<a href="/listings#${esc(l.slug)}">${esc(l.title)}</a>`);
+const liveRows = mListings.map((l) => `              <tr><th scope="row">${homeCell(l)}</th><td>${l.cat === "rent" ? "To rent" : l.offplan ? "Off-plan, to buy" : "To buy"}</td><td>${cap(sizeTxt(l))}</td><td>${priceTxt(l)}</td><td>${esc(l.status)}</td></tr>`).join("\n");
+const rentSentence = (l) => `the ${esc(lc(l.title))} (${sizeTxt(l)}) at ${price(l.price)} a year${vsLine(l)}`;
+const buyPriced = mBuy.filter((l) => l.price != null);
+const BUY_LO = Math.min(...buyPriced.map((l) => l.price));
+const BUY_HI = Math.max(...buyPriced.map((l) => l.price));
+const offplanBuy = mBuy.filter((l) => l.offplan);
+// Launches handing over in Q4 2026 (projects[]): the island's published "tenanted before Wynn" line.
+const q4 = R.projects.filter((p) => p.handover === "Q4 2026");
+if (!q4.length) throw new Error(`${TAG}: no Q4 2026 handover in data.js projects; re-write the "let it before Wynn" copy`);
+for (const p of q4) if (!projectHref(p.slug)) throw new Error(`${TAG}: project ${p.slug} has no page`);
+const q4Linked = listPhrase(q4.map((p) => `<a href="${projectHref(p.slug)}">${esc(p.name)}</a> (from ${esc(p.fromTxt)})`));
+const q4Plain = listPhrase(q4.map((p) => esc(p.name)));
+const offplanAreas = [...new Set(R.listings.filter((l) => l.offplan).map((l) => l.area))];
+if (offplanAreas.length !== 1 || offplanAreas[0] !== MARJAN) throw new Error(`${TAG}: off-plan listings are no longer all on Al Marjan Island; re-write the off-plan line`);
+
+// ---- Published facts: fail the build if a source page stops saying them -------
+const read = (f) => readFileSync(path.join(process.cwd(), f), "utf8");
+const need = (html, s, where) => {
+  if (!html.includes(s)) throw new Error(`${TAG}: ${where} no longer publishes "${s}"`);
+};
+const RY = "/rental-yield-ras-al-khaimah";
+const PM = "/property-management-ras-al-khaimah";
+const VFS = "/villas-for-sale-ras-al-khaimah";
+const HTB = "/how-to-buy-property-in-ras-al-khaimah";
+const AMI = "/al-marjan-island";
+const IG = "/ras-al-khaimah-property-investment-guide";
+const WYNN = "/property-near-wynn-al-marjan-island";
+const OPP = "/off-plan-payment-plans-ras-al-khaimah";
+const ryHtml = read("src/rental-yield-ras-al-khaimah-main.html");
+const rySrc = read("src/pages/rental-yield-ras-al-khaimah.astro");
+const pmHtml = read("src/property-management-ras-al-khaimah-main.html");
+const vfsHtml = read("src/villas-for-sale-ras-al-khaimah-main.html");
+const htbHtml = read("src/how-to-buy-property-in-ras-al-khaimah-main.html");
+const amiHtml = read("src/al-marjan-island-main.html");
+const igHtml = read("src/ras-al-khaimah-property-investment-guide-main.html");
+
+// The yield and rents match the published area guide.
+for (const s of [nd(esc(marjan.yield)), nd(esc(marjan.rent))]) need(amiHtml, s, AMI);
+// Definitions and fees: /property-management-ras-al-khaimah.
+const GROSS_SRC = "<b>Gross yield:</b> annual rent divided by purchase price, before costs like service charges and management fees.";
+const NET_SRC = "<b>Net yield:</b> annual rent minus running costs, divided by purchase price";
+need(pmHtml, GROSS_SRC, PM);
+need(pmHtml, NET_SRC, PM);
+const LEASE_PCT = 5;   // RFR leasing fee, % + VAT (landlords)
+const MGMT_PCT = 5;    // RFR management, from % of the annual rent (+ VAT)
+for (const s of [`<tr><th scope="row">Management</th><td>From ${MGMT_PCT}% of the annual rent, + VAT</td></tr>`, `<tr><th scope="row">Leasing fee</th><td>${LEASE_PCT}% + VAT, in writing up front</td></tr>`, `<tr><th scope="row">Tenant checks</th><td>ID, visa, income and references</td></tr>`]) need(pmHtml, s, PM);
+const PM_SRC = "We find the tenants, collect the rent, sort out repairs and send you a clear statement every quarter. One contact handles all of it.";
+need(pmHtml, PM_SRC, PM);
+const OVERSEAS_SRC = "Many of our clients live overseas. We view properties for you on video and can manage the place once you own it, so the rent, the repairs and the statements all come through one contact.";
+need(pmHtml, OVERSEAS_SRC, PM);
+const CHEQUES_M = pmHtml.match(/Most landlords here accept up to (\d+) cheques a year\./);
+if (!CHEQUES_M) throw new Error(`${TAG}: ${PM} no longer publishes the cheque terms`);
+const CHEQUES = Number(CHEQUES_M[1]);
+need(pmHtml, "<li><b>Rent estimate.</b> What it will let for, furnished or not.</li>", PM);
+// Service charges, evidence, tax and the illustration: /rental-yield-ras-al-khaimah.
+const SC_SRC = "Running costs vary from building to building. Get the estimate in writing and include it in any yield sum.";
+need(ryHtml, `<li><b>Service charges.</b> ${SC_SRC}</li>`, RY);
+const EVIDENCE_SRC = "Ask for rents achieved in completed buildings nearby, not a projected yield, and check how much competing supply hands over in the same quarter.";
+need(ryHtml, EVIDENCE_SRC, RY);
+const TAX_SRC = "There is no income tax or capital gains tax on property in the UAE; the registration fees still apply.";
+need(ryHtml, TAX_SRC, RY);
+const exM = rySrc.match(/const EX_PRICE = (\d+), EX_RENT = (\d+), EX_COSTS = (\d+);/);
+if (!exM) throw new Error(`${TAG}: ${RY} no longer publishes its worked example numbers`);
+const [EX_PRICE, EX_RENT, EX_COSTS] = exM.slice(1).map(Number);
+// Buyer's government fees: quoted from the buying guide's row, as published.
+const GOV_M = htbHtml.match(/<tr><th scope="row">Buyer&rsquo;s government fees<\/th><td>(\d+)% of market value registration fee, AED (\d+) plan issuance, AED (\d+) title deed issuance; ([\d.]+)% of the loan if there is a mortgage<\/td><\/tr>/);
+if (!GOV_M) throw new Error(`${TAG}: ${HTB} no longer publishes the buyer's government fees row in the expected shape`);
+const [REG_PCT, PLAN_FEE, DEED_FEE] = GOV_M.slice(1, 4).map(Number);
+const MORTGAGE_PCT = Number(GOV_M[4]);
+if (PLAN_FEE !== DEED_FEE) throw new Error(`${TAG}: plan and deed fees differ; re-read the buying-costs copy`);
+// Our buying fee and the Golden Visa line: /villas-for-sale-ras-al-khaimah.
+const RFR_FEE_PCT = 2;
+need(vfsHtml, `<tr><th scope="row">Our fee</th><td>${RFR_FEE_PCT}% + VAT, in writing before we start</td></tr>`, VFS);
+const GV_SRC = "You need to own one or more UAE properties worth a total of at least AED 2,000,000, registered in your name (a loan from an approved local bank is allowed), or off-plan units totalling at least AED 2,000,000 bought from an approved local developer, plus health insurance for you and your family. RFR helps you find qualifying property; ICP issues the visa.";
+need(vfsHtml, GV_SRC, VFS);
+const GV_AMOUNT = 2000000;
+const gvListings = buyPriced.filter((l) => l.price >= GV_AMOUNT);
+// Island facts: /al-marjan-island.
+const WHAT_SRC = "a group of four man-made, coral-shaped islands off the Al Hamra coast in Ras Al Khaimah, where the Wynn resort is due to open in 2027";
+need(amiHtml, `Al Marjan Island is ${WHAT_SRC}.`, AMI);
+const FREEHOLD_SRC = "Designated freehold area: foreign buyers can own property outright, including off-plan units";
+need(amiHtml, FREEHOLD_SRC, AMI);
+const WHO_SRC = "Overseas investors, holiday-let owners, resort professionals and second-home buyers from Dubai: buyers who want a resort-led, branded home near the Wynn resort.";
+need(amiHtml, WHO_SRC, AMI);
+const HOLIDAY_SRC = "Holiday lets, furnished homes rented short-term to visitors, are common on Al Marjan Island near the resorts.";
+need(amiHtml, HOLIDAY_SRC, AMI);
+const HANDOVER_SRC = "A unit handing over in Q4 2026 can be tenanted before the scheduled 2027 Wynn opening.";
+need(amiHtml, HANDOVER_SRC, AMI);
+const INVEST_SRC = "It can be, for buyers who want a resort-led, branded home and accept the risks.";
+need(amiHtml, INVEST_SRC, AMI);
+const CAUTION_SRC = "CBRE also says pricing and absorption moderated after the end of February 2026, and nobody knows yet what prices or rents will do once Wynn opens.";
+need(amiHtml, CAUTION_SRC, AMI);
+const FAMILY_SRC = "If you want tenants in place from day one, or a quieter family community, compare the";
+need(amiHtml, FAMILY_SRC, AMI);
+// What to weigh: /ras-al-khaimah-property-investment-guide.
+const GOAL_SRC = "Match the goal to the area: yield in Downtown RAK or Al Hamra Village, space in Mina Al Arab, resort-led off-plan on Al Marjan Island.";
+need(igHtml, GOAL_SRC, IG);
+const GOOD_SRC = "Ras Al Khaimah can be a good place to buy property, for the right buyer.";
+need(igHtml, GOOD_SRC, IG);
+const SLOWING_SRC = "Both CBRE and ValuStrat show growth slowing during 2026";
+need(igHtml, SLOWING_SRC, IG);
+const SUPPLY_SRC = "More than 34,000 homes are expected across the Emirate between 2026 and 2030 (CBRE)";
+need(igHtml, SUPPLY_SRC, IG);
+
+// ---- Rendered copy --------------------------------------------------------------
+const QUICK_ANSWER = `On RFR&rsquo;s indicative figures, the gross rental yield on ${mName} is ${M_YIELD}, ${RANK} (${othersYields}). Studios start from ${nd(STUDIO_FROM.replace("~", "about "))} and branded one- and two-bedrooms run ${nd(BRANDED_RANGE.replace("AED", "about AED"))}; a ${BED_WORDS[R1.beds]} rents for ${perYear(R1)} and a ${BED_WORDS[R2.beds]} for ${perYear(R2)}.`;
+const QUICK_FACTS = `${NO_SIZE_YIELD}. Gross yield is annual rent divided by purchase price, before service charges and management fees, so net yields are lower. It is not a forecast, and nobody can promise a return.`;
+
+const glance = [
+  ["Indicative gross yield, area-wide", `${nd(esc(yieldOf(marjan)))}; ${RANK}`],
+  ["Studio-, one-bedroom-, two-bedroom- or branded-only yield", "None published"],
+  ["Studios to buy (indicative)", `From ${nd(esc(STUDIO_FROM))}`],
+  ["Branded one- and two-bedrooms to buy (indicative)", `${nd(esc(BRANDED_SEG))}, one range for both`],
+  [`${cap(BED_WORDS[R1.beds])} rent (indicative)`, nd(esc(R1.seg))],
+  [`${cap(BED_WORDS[R2.beds])} rent (indicative)`, nd(esc(R2.seg))],
+  ["Studio rent line; villa or townhouse figures", "None published"],
+  ["What we list there now", `${cnt(mRent.length)} to rent, ${cnt(mBuy.length)} for sale, ${offplanBuy.length === mBuy.length ? "all of them off-plan" : `${word(offplanBuy.length)} off-plan`} (<a href="#on-rfr-now">see below</a>)`],
+  ["Launches handing over in Q4 2026", q4Linked],
+  ["Other areas&rsquo; gross yields", othersYields],
+  ["Buyer&rsquo;s government fees", `${REG_PCT}% of market value registration fee, plus ${aed(PLAN_FEE)} each for plan and title deed issuance`],
+  ["Letting and management (RFR)", `Leasing fee ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT`],
+];
+const glanceRows = glance.map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+
+// By home size.
+const TYPES_LEDE = `What we publish for ${mName}, home by home: a studio entry price, one price range for branded one- and two-bedrooms, a ${BED_WORDS[R1.beds]} and a ${BED_WORDS[R2.beds]} rent line, and one yield for the whole island. ${NO_STUDIO_RENT}, and ${lc(NO_VILLA)}.`;
+const typeRows = [
+  ["Studios", `From ${nd(esc(STUDIO_FROM))}`, "None published", `${M_YIELD} area-wide; no studio-only yield`, `<a href="${STUDIOS_PATH}">Studios for sale in Ras Al Khaimah</a>`],
+  ["One-bedrooms", `${nd(esc(BRANDED_RANGE))} (branded one- and two-bedrooms)`, nd(esc(R1.seg)), `${M_YIELD} area-wide; no one-bedroom-only yield`, `<a href="${ONE_BED_PATH}">One-bedrooms for sale</a> &middot; <a href="${ONE_BED_RENT_PATH}">for rent</a>`],
+  ["Two-bedrooms", `${nd(esc(BRANDED_RANGE))} (branded one- and two-bedrooms)`, nd(esc(R2.seg)), `${M_YIELD} area-wide; no two-bedroom-only yield`, `<a href="${TWO_BED_PATH}">Two-bedrooms for sale</a> &middot; <a href="${TWO_BED_RENT_PATH}">for rent</a>`],
+  ["Villas and townhouses", "None published", "None published", "None published", `<a href="${MARJAN_VILLAS_PATH}">${mName} villas for sale</a>`],
+].map(([t, p, r, y, g]) => `              <tr><th scope="row">${t}</th><td>${p}</td><td>${r}</td><td>${y}</td><td>${g}</td></tr>`).join("\n");
+const TYPES_NOTE = `The branded price is one range for one- and two-bedrooms together; it is not a one-bedroom-only or two-bedroom-only price, and the studio figure is an entry point, not a range. ${NO_STUDIO_RENT}. ${NO_VILLA}. Ranges are indicative, based on our own listings; we send exact figures for any home. All the apartments, size by size: <a href="${MARJAN_APTS_PATH}">${mName} apartments for sale</a> and <a href="${MARJAN_RENT_APTS_PATH}">for rent</a>.`;
+const ONE_YIELD_TEXT = `${NO_SIZE_YIELD}. We don&rsquo;t divide a rent line by a price range to make one up: the two ranges are not for the same homes, and the result would read as a figure we don&rsquo;t publish. For a yield on a particular studio or apartment, <a href="#contact">ask us</a> for its price, the rents achieved nearby and its service charge, and run the sum on those.`;
+const LIVE_LEDE = `Built from our current listings on ${mName}: ${cnt(mRent.length)} to rent and ${cnt(mBuy.length)} for sale today.`;
+const LIVE_TEXT = `To rent, we list ${mRent.map(rentSentence).join("; and ")}.For sale, we list ${cnt(mBuy.length)} ${offplanBuy.length === mBuy.length ? "off-plan " : ""}home${mBuy.length === 1 ? "" : "s"} on the island, from ${price(BUY_LO)} to ${price(BUY_HI)}. ${HANDOVER_SRC.replace("Wynn opening", "opening of the Wynn resort")} The launches we list with a Q4 2026 handover: ${q4Linked}. The homes we let are not the homes we list for sale, so we show no yield for a listing. Which launches hand over before the resort opens: <a href="${WYNN}">property near Wynn Al Marjan Island</a>.`;
+
+// Compared.
+const COMPARE_LEDE = `On our indicative figures, ${mName}&rsquo;s gross yield is ${M_YIELD}, ${RANK}. The others: ${othersYieldsLinked}. ${GOAL_SRC}`;
+const compareRows = byYield.map((a) => `              <tr><th scope="row">${a === marjan ? `<b>${esc(a.name)}</b>` : areaLink(a)}</th><td>${nd(esc(a.yield))}</td><td>${nd(esc(a.buy))}</td><td>${nd(esc(a.rent))}</td><td>${esc(a.tag)}</td></tr>`).join("\n");
+const COMPARE_NOTE = `Yields are area-wide and gross, before costs; they are not a figure for any one home and not a forecast. A gross yield is one input, not a verdict: who ${mName} suits, on our area guide, is ${lc(WHO_SRC)} ${FAMILY_SRC.replace("compare the", "compare")} ${listPhrase(above.filter((a) => a.slug === "al-hamra-village").map((a) => areaLink(a)).concat(below.filter((a) => a.slug === "mina-al-arab").map((a) => areaLink(a))))}.`;
+
+// Gross and net.
+const GROSS_NET_LEDE = `${GROSS_SRC.replace("<b>Gross yield:</b> annual rent", "Gross yield is annual rent")} ${NET_SRC.replace("<b>Net yield:</b> annual rent", "Net yield is annual rent")}. The ${M_YIELD} we publish for ${mName} is gross.`;
+const runningRows = [
+  ["Service charges", SC_SRC],
+  ["Leasing fee (RFR)", `${LEASE_PCT}% + VAT, in writing up front`],
+  ["Management (RFR, if you want it)", `From ${MGMT_PCT}% of the annual rent, + VAT`],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const buyingRows = [
+  ["Buyer&rsquo;s government fees", `${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance; ${MORTGAGE_PCT}% of the loan if there is a mortgage`],
+  ["Our fee (buying)", `${RFR_FEE_PCT}% + VAT, in writing before we start`],
+].map(([k, v]) => `              <tr><th scope="row">${k}</th><td>${v}</td></tr>`).join("\n");
+const TAX_TEXT = `${TAX_SRC} This is general information, not tax advice.`;
+
+// Worked illustration: arithmetic on the round numbers /rental-yield-ras-al-khaimah publishes.
+const pct = (x) => +(x * 100).toFixed(2);
+const exGross = pct(EX_RENT / EX_PRICE);
+const exNet = pct((EX_RENT - EX_COSTS) / EX_PRICE);
+const exReg = EX_PRICE * REG_PCT / 100;
+const exAllIn = EX_PRICE + exReg + PLAN_FEE + DEED_FEE;
+const exNetAllIn = pct((EX_RENT - EX_COSTS) / exAllIn);
+const exMgmt = EX_RENT * MGMT_PCT / 100;
+const illustrationSteps = [
+  `<b>Gross.</b> A home bought for ${aed(EX_PRICE)} and let for ${aed(EX_RENT)} a year: ${num(EX_RENT)} &divide; ${num(EX_PRICE)} = ${exGross}% gross.`,
+  `<b>Net.</b> If its running costs (service charge, letting and management) came to ${aed(EX_COSTS)} a year: (${num(EX_RENT)} &minus; ${num(EX_COSTS)}) &divide; ${num(EX_PRICE)} = ${exNet}% net.`,
+  `<b>Buying costs.</b> Add the ${REG_PCT}% registration fee (${aed(exReg)} on that price) and ${aed(PLAN_FEE)} each for plan and title deed issuance, and the same net rent on ${aed(exAllIn)} is ${exNetAllIn}%.`,
+  `<b>Management on that rent.</b> From ${MGMT_PCT}% of the annual rent, + VAT, is from ${aed(exMgmt)} a year + VAT on ${aed(EX_RENT)}: part of the running costs, not on top of them.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const ILLUSTRATION_NOTE = `These are the same round numbers as the example on <a href="${RY}#how-to-calculate">rental yield in Ras Al Khaimah</a>, an illustration of the sum only. They are not ${mName} figures, and the result is not an ${mName} yield. Before you run the sum on a unit, ask for its real price, service charge and the rents achieved nearby.`;
+if (!(exNet < exGross && exNetAllIn < exNet)) throw new Error(`${TAG}: the worked illustration no longer falls from gross to net to all-in`);
+
+// Is it a good buy-to-let investment?
+const INVEST_LEDE = `Our area guide&rsquo;s answer: &ldquo;${INVEST_SRC}&rdquo; Our investment guide adds: &ldquo;${GOOD_SRC}&rdquo; If the goal is the highest gross yield, our figures point to ${listPhrase(above.map((a) => areaLink(a)))}; ${mName}&rsquo;s ${M_YIELD} is ${RANK}. If the goal is resort-led off-plan, ${mName} is the area our investment guide matches to it. Nobody can promise a return.`;
+const favour = [
+  `${FREEHOLD_SRC}.`,
+  `${cap(WHAT_SRC)}.`,
+  `${HANDOVER_SRC} The launches we list with that handover: ${q4Plain}. That is a schedule, not a promise.`,
+  `Who it suits, on our area guide: ${lc(WHO_SRC)}`,
+  `${HOLIDAY_SRC}`,
+  `${TAX_SRC}`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const weigh = [
+  `The yield: ${M_YIELD} gross and area-wide, before costs, ${RANK}; not a figure for any one home.`,
+  `${NO_STUDIO_RENT}, no per-size yield, and ${lc(NO_VILLA)}.`,
+  `Everything we list for sale on the island is off-plan: the rent starts at handover, not at purchase.`,
+  `${CAUTION_SRC}`,
+  `Across the Emirate: ${lc(SLOWING_SRC)}, and ${lc(SUPPLY_SRC)}.`,
+  `Service charges: ${lc(SC_SRC)}`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+if (offplanBuy.length !== mBuy.length) throw new Error(`${TAG}: a non-off-plan sale listing is now on the island; re-write the "everything we list for sale is off-plan" line`);
+
+// Buy-to-let checklist.
+const CHECKLIST_LEDE = `What to check before you buy to let on ${mName}, from what we publish on yields, letting and buying.`;
+const checklist = [
+  `<b>Set the goal.</b> Live, let or hold? ${GOAL_SRC}`,
+  `<b>Pick the size against the rent lines.</b> We publish a ${BED_WORDS[R1.beds]} line (${nd(esc(R1.seg))}) and a ${BED_WORDS[R2.beds]} line (${nd(esc(R2.seg))}); ${lc(NO_STUDIO_RENT)}.`,
+  `<b>Check the handover date.</b> Off-plan rent starts at handover. ${HANDOVER_SRC}`,
+  `<b>Get the evidence.</b> ${EVIDENCE_SRC}`,
+  `<b>Get the service charge in writing.</b> ${SC_SRC}`,
+  `<b>Ask for a rent estimate.</b> What it will let for, furnished or not.`,
+  `<b>Run gross and net.</b> Gross is rent &divide; price; net takes off the running costs. Add the ${REG_PCT}% registration fee and ${aed(PLAN_FEE)} each for plan and title deed issuance to the price.`,
+  `<b>Plan the letting.</b> Leasing fee ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT. Tenants are checked for ID, visa, income and references, and most landlords here accept up to ${CHEQUES} cheques a year.`,
+  `<b>If a Golden Visa is part of the plan.</b> ${GV_SRC}${gvListings.length ? ` Of the homes we list for sale on the island, ${listPhrase(gvListings.map((l) => `the ${esc(lc(l.title))} (${price(l.price)})`))} ${gvListings.length === 1 ? "is" : "are"} at or above ${aed(GV_AMOUNT)} on ${gvListings.length === 1 ? "its" : "their"} own.` : ""} <a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`,
+].map((s) => `            <li>${s}</li>`).join("\n");
+const LETTING_TEXT = `${PM_SRC} Our leasing fee is ${LEASE_PCT}% + VAT, in writing up front, and management is from ${MGMT_PCT}% of the annual rent, + VAT. ${OVERSEAS_SRC}`;
+
+// ---- Meta -------------------------------------------------------------------------
+const DESCRIPTION_FINAL = `Al Marjan Island rental yield: ${yieldOf(marjan)} on RFR's indicative figures. Studio to 2-bed prices, rents, off-plan handovers, net costs and a buy-to-let checklist.`;
+if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
+
+// ---- FAQ (8) ------------------------------------------------------------------
+const faq = [
+  ["What is the rental yield on Al Marjan Island?", `According to RFR Real Estate&rsquo;s indicative figures, the gross rental yield on Al Marjan Island, Ras Al Khaimah, is ${M_YIELD}, ${RANK} (${othersYields}). It is area-wide, before service charges and management fees, not a figure for any one home and not a forecast. Rents behind it: ${perYear(R1)} for a ${BED_WORDS[R1.beds]} and ${perYear(R2)} for a ${BED_WORDS[R2.beds]}.`],
+  ["Is Al Marjan Island a good buy-to-let investment?", `Al Marjan Island can be a good buy-to-let investment for buyers who want a resort-led, branded home and accept the risks, as RFR Real Estate&rsquo;s area guide puts it. Its indicative gross yield, ${M_YIELD}, is ${RANK}; our investment guide matches yield to Downtown RAK or Al Hamra Village and resort-led off-plan to Al Marjan Island. ${CAUTION_SRC} Nobody can promise a return. See <a class="ulink" href="${IG}">the Ras Al Khaimah property investment guide</a>.`],
+  ["What rental returns do Al Marjan Island apartments make?", `RFR Real Estate publishes rent lines, not per-size yields, for Al Marjan Island apartments: a ${BED_WORDS[R1.beds]} rents for ${perYear(R1)} and a ${BED_WORDS[R2.beds]} for ${perYear(R2)}, under one area-wide indicative gross yield of ${M_YIELD}. Studios start from ${nd(STUDIO_FROM.replace("~", "about "))} and branded one- and two-bedrooms run ${nd(BRANDED_RANGE.replace("AED", "about AED"))}. ${NO_STUDIO_RENT}. See <a class="ulink" href="${MARJAN_RENT_APTS_PATH}">Al Marjan Island apartments for rent</a>.`],
+  ["Can I let an off-plan unit on Al Marjan Island before Wynn opens?", `Possibly, if it hands over first: RFR Real Estate&rsquo;s area guide notes that a unit handing over in Q4 2026 can be tenanted before the scheduled 2027 Wynn opening. The Al Marjan Island launches RFR lists with a Q4 2026 handover are ${q4Linked}. Handover dates are the developers&rsquo; schedules, not a promise. See <a class="ulink" href="${WYNN}">property near Wynn Al Marjan Island</a>.`],
+  ["How does Al Marjan Island's rental yield compare with other areas of Ras Al Khaimah?", `Al Marjan Island&rsquo;s indicative gross rental yield, ${M_YIELD}, is ${RANK}. The others: ${othersYields}. All ${word(R.areas.length)} are area-wide gross figures from RFR Real Estate, not a forecast. Every area: <a class="ulink" href="${RY}">rental yield in Ras Al Khaimah</a>; next door in detail: <a class="ulink" href="${HAMRA_YIELD_PATH}">Al Hamra Village rental yield</a>.`],
+  ["How do I work out net rental yield on an Al Marjan Island property?", `Net rental yield on an Al Marjan Island property is annual rent minus running costs, divided by purchase price; gross yield is annual rent divided by price before those costs. As an illustration only: ${aed(EX_RENT)} a year on ${aed(EX_PRICE)} is ${exGross}% gross, and ${aed(EX_COSTS)} of running costs makes it ${exNet}% net. Those are round numbers, not Al Marjan Island figures.`],
+  ["What costs should I budget for buy-to-let on Al Marjan Island?", `For buy-to-let on Al Marjan Island, budget the service charge (it varies from building to building, so get it in writing), RFR Real Estate&rsquo;s ${LEASE_PCT}% + VAT leasing fee and, if you want it, management from ${MGMT_PCT}% of the annual rent, + VAT. On the price side, the buyer&rsquo;s government fees: ${REG_PCT}% of market value registration fee, ${aed(PLAN_FEE)} plan issuance, ${aed(DEED_FEE)} title deed issuance, and ${MORTGAGE_PCT}% of the loan if there is a mortgage. ${TAX_SRC}`],
+  ["Can RFR let and manage my property on Al Marjan Island?", `Yes. RFR Real Estate lets and manages property on Al Marjan Island, one of the ${word(R.areas.length)} areas it covers in Ras Al Khaimah. ${PM_SRC} The leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT; you approve every tenant. See <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+
+const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+// The partial must not hand-type any amount, percentage, size, bedroom count, count,
+// listing, project or area tag.
+const partialText = rawHtml.replace(/<!--[\s\S]*?-->/g, "");
+if (/AED\s*[\d.,~]|~\s*AED|\bAED\b/.test(partialText)) throw new Error(`${TAG}: hand-typed amount in the partial; render it from data.js`);
+if (/\d\s*%|\d\s*sq\s*ft|\d\s*(K|M)\b|\d\s*min\b|\b\d-bed|\b\d\s*bed\b|\d\s*cheques?\b/.test(toText(partialText))) throw new Error(`${TAG}: hand-typed percentage, size, price, bedroom count, travel time or cheque count in the partial; render it`);
+for (const name of [...R.projects.map((p) => p.name), ...R.listings.map((l) => l.title), ...R.areas.map((a) => a.tag), "Wynn", "CBRE", "Q4"])
+  if (partialText.includes(name) || partialText.includes(esc(name))) throw new Error(`${TAG}: "${name}" is hand-typed in the partial; render it from data.js or a published page`);
+if (/\b(one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+(off-plan\s+)?(launch|launches|projects|listings|apartments|villas|townhouses|homes|communities|areas|steps|cheques|studios|bedrooms|rentals)\b/i.test(toText(partialText))) throw new Error(`${TAG}: hand-typed count in the partial; render it from data.js or a published page`);
+
+const shortWords = toText(QUICK_ANSWER).split(/\s+/).length;
+if (shortWords < 40 || shortWords > 90) throw new Error(`${TAG}: quick answer is ${shortWords} words; keep it 40-90`);
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
+  .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
+  .replace("<!--RFR:TYPES_LEDE-->", TYPES_LEDE)
+  .replace("<!--RFR:TYPE_ROWS-->", typeRows)
+  .replace("<!--RFR:TYPES_NOTE-->", TYPES_NOTE)
+  .replace("<!--RFR:ONE_YIELD_TEXT-->", ONE_YIELD_TEXT)
+  .replace("<!--RFR:LIVE_LEDE-->", LIVE_LEDE)
+  .replace("<!--RFR:LIVE_ROWS-->", liveRows)
+  .replace("<!--RFR:LIVE_TEXT-->", LIVE_TEXT)
+  .replace("<!--RFR:COMPARE_LEDE-->", COMPARE_LEDE)
+  .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
+  .replace("<!--RFR:COMPARE_NOTE-->", COMPARE_NOTE)
+  .replace("<!--RFR:GROSS_NET_LEDE-->", GROSS_NET_LEDE)
+  .replace("<!--RFR:RUNNING_ROWS-->", runningRows)
+  .replace("<!--RFR:BUYING_ROWS-->", buyingRows)
+  .replace("<!--RFR:TAX_TEXT-->", TAX_TEXT)
+  .replace("<!--RFR:ILLUSTRATION_STEPS-->", illustrationSteps)
+  .replace("<!--RFR:ILLUSTRATION_NOTE-->", ILLUSTRATION_NOTE)
+  .replace("<!--RFR:INVEST_LEDE-->", INVEST_LEDE)
+  .replace("<!--RFR:FAVOUR_ITEMS-->", favour)
+  .replace("<!--RFR:WEIGH_ITEMS-->", weigh)
+  .replace("<!--RFR:CHECKLIST_LEDE-->", CHECKLIST_LEDE)
+  .replace("<!--RFR:CHECKLIST-->", checklist)
+  .replace("<!--RFR:LETTING_TEXT-->", LETTING_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+
+// Guards: the figures on the page are the data.js / published ones, and nothing else.
+const pageText = toText(mainHtml);
+for (const a of R.areas) if (!pageText.includes(yieldOf(a))) throw new Error(`${TAG}: yield for ${a.slug} missing from the page`);
+for (const s of [marjan.buy, marjan.rent, R1.seg, R2.seg]) if (!pageText.includes(s)) throw new Error(`${TAG}: "${s}" missing from the page`);
+if (!pageText.includes(toText(NO_SIZE_YIELD)) || !pageText.includes(toText(NO_STUDIO_RENT)) || !pageText.includes(toText(NO_VILLA))) throw new Error(`${TAG}: a "not published" statement is missing`);
+for (const l of mListings) if (!pageText.includes(l.title) || (l.price != null && !pageText.includes(aed(l.price)))) throw new Error(`${TAG}: listing ${l.slug} is missing from the page`);
+if (/Al Hamra Village rental yield: prices|buy to let in Al Hamra|Buying to let in Al Hamra|Buying to let in Mina|Falcon Island/i.test(pageText)) throw new Error(`${TAG}: template copy about another area left on the page`);
+// No per-size yield is ever stated: a percentage next to "studio", "bedroom", "apartment" or
+// "branded" must be an area-wide range.
+for (const m of pageText.matchAll(/(studio|bedroom|apartment|branded|villa)[^.;]*?\b([\d.]+)–([\d.]+)%/gi)) if (!R.areas.some((a) => yieldOf(a).startsWith(`${m[2]}–${m[3]}%`))) throw new Error(`${TAG}: "${m[0]}" reads as a per-size yield`);
+for (const chunk of mainHtml.split(/<\/(?:td|th|p|li|h[1-6]|summary)>/).map(toText)) {
+  const exPcts = [exGross, exNet, exNetAllIn].map((x) => new RegExp(`(?<![\\d.–])${String(x).replace(".", "\\.")}%`));
+  if (exPcts.some((re) => re.test(chunk)) && !/illustration|round numbers/i.test(chunk) && !chunk.startsWith("Gross.") && !chunk.startsWith("Net.") && !chunk.startsWith("Buying costs.")) throw new Error(`${TAG}: "${chunk.slice(0, 120)}" quotes an illustration result without labelling it`);
+}
+// Every full AED amount on the page is a data.js listing price, a published fee or the
+// published illustration's arithmetic.
+const allowed = new Set([...R.listings.filter((l) => l.price != null).map((l) => l.price), ...R.projects.map((p) => p.from), PLAN_FEE, GV_AMOUNT, EX_PRICE, EX_RENT, EX_COSTS, exReg, exAllIn, exMgmt]);
+for (const m of pageText.matchAll(/AED ([\d,]+)(?![\d.,]*[KM–])/g)) {
+  const n = Number(m[1].replace(/,/g, ""));
+  if (!allowed.has(n)) throw new Error(`${TAG}: amount "${m[0]}" on the page is not a data.js or published figure`);
+}
+const areaStrings = [...R.areas.flatMap((a) => [a.buy, a.rent]), ...R.projects.map((p) => p.fromTxt)].join(" | ");
+for (const m of pageText.matchAll(/AED [\d.]+(?:–[\d.]+)?[KM]/g)) if (!areaStrings.includes(m[0])) throw new Error(`${TAG}: "${m[0]}" is not a data.js area benchmark or project price`);
+const allowedPct = new Set([`${LEASE_PCT}`, `${MGMT_PCT}`, `${REG_PCT}`, `${MORTGAGE_PCT}`, `${RFR_FEE_PCT}`, `${exGross}`, `${exNet}`, `${exNetAllIn}`, ...R.areas.flatMap((a) => yieldOf(a).match(/[\d.]+/g))]);
+for (const m of pageText.matchAll(/([\d.]+)%/g)) if (!allowedPct.has(m[1])) throw new Error(`${TAG}: percentage "${m[0]}" is not a data.js or published figure`);
+const allowedBeds = new Set([...R.areas.flatMap((a) => [...`${a.buy} ${a.rent}`.matchAll(/(\d)-bed/g)].map((m) => m[1])), ...R.listings.map((l) => String(l.beds))]);
+for (const m of pageText.matchAll(/\b(\d)-beds?(?:room)?\b/g)) if (!allowedBeds.has(m[1])) throw new Error(`${TAG}: bedroom count "${m[0]}" is not from data.js`);
+for (const m of pageText.matchAll(/up to (\d+) cheques/g)) if (Number(m[1]) !== CHEQUES) throw new Error(`${TAG}: cheque count "${m[0]}" is not the published one`);
+if (/href="\/\//.test(mainHtml)) throw new Error(`${TAG}: protocol-relative link on the page`);
+const INTERNAL = [...Object.values(AREA_PAGES), MARJAN_APTS_PATH, MARJAN_VILLAS_PATH, MARJAN_RENT_APTS_PATH, STUDIOS_PATH, ONE_BED_PATH, TWO_BED_PATH, ONE_BED_RENT_PATH, TWO_BED_RENT_PATH, HAMRA_YIELD_PATH, MINA_YIELD_PATH, RY, PM, IG, WYNN, OPP, "/al-marjan-island-vs-al-hamra-village", "/al-marjan-island-vs-mina-al-arab", HTB, "/golden-visa-property-ras-al-khaimah", "/listings", "/about"];
+for (const href of [...INTERNAL, WA, "#contact"])
+  if (!mainHtml.includes(`href="${href}"`) && !mainHtml.includes(`href="${href}#`)) throw new Error(`${TAG}: no link to ${href}`);
+const builds = (p) => {
+  const slug = p.replace(/^\//, "");
+  return existsSync(path.join(process.cwd(), "src/pages", `${slug}.astro`)) || existsSync(path.join(process.cwd(), "src", `${slug}-main.html`)) || existsSync(path.join(process.cwd(), "src/pages", slug, "index.astro"));
+};
+for (const href of INTERNAL) if (!builds(href)) throw new Error(`${TAG}: link target ${href} is not a page on this site`);
+
+// FAQPage from the rendered HTML, so JSON-LD matches the visible FAQ 1:1.
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Rental yields in Ras Al Khaimah","item":`${SITE}${RY}`},{"@type":"ListItem","position":3,"name":"Al Marjan Island rental yield","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":`Al Marjan Island rental yield: RFR's indicative gross yield for Al Marjan Island (${yieldOf(marjan)}, area-wide; no per-size or branded-only yield published), the prices and rents behind it (${marjan.buy}; ${marjan.rent}; no studio rent line, no villa or townhouse figures), the homes and off-plan launches RFR lists there now, how it compares with ${others.map((a) => `${a.name} ${yieldOf(a)}`).join(", ")}, gross and net yield with the published letting, management and buying costs, a labelled worked illustration, and a buy-to-let checklist.`,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Al Marjan Island","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="al-marjan-island-rental-yield" title={TITLE} description={DESCRIPTION_FINAL} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>
