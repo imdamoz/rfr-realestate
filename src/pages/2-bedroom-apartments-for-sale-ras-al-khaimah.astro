@@ -38,7 +38,7 @@ const TITLE = "2-Bedroom Apartments for Sale in Ras Al Khaimah: Prices | RFR";
 const H1 = "2-bedroom apartments for sale in Ras Al Khaimah: prices, projects and areas";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-12-23";
-const MODIFIED = "2026-12-23";
+const MODIFIED = "2026-12-31";
 const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== TWO_BED_PATH) throw new Error(`${TAG}: PATH does not match TWO_BED_PATH in project-pages.js`);
@@ -407,6 +407,34 @@ const areaRows = entries.map((e) => {
 const AREAS_NOTE = `RFR publishes no 2-bedroom-only yield benchmark: there is no 2-bedroom-only purchase benchmark to work one out from. The yields above are area-wide, gross and indicative: they are not figures for a 2-bedroom apartment, and not a forecast.`;
 const RENT_TEXT = `Our published 2-bedroom rent benchmarks: ${rentLines}.${noRentAreas.length ? ` For ${noRentNames} we publish rent lines for other sizes, not a 2-bedroom line.` : ""}${liveRent.length ? ` The ${liveRent.length === 1 ? "2-bedroom home" : `${word(liveRent.length)} 2-bedroom homes`} on our rental book now: ${liveRent.map(rentSentence).join("; ")}.` : ""} Rents are quoted per year and are indicative.`;
 
+// ---- 2 BHK answer, area table and FAQs (31 Dec 2026) ------------------------------
+// For buyers searching "2 bhk ras al khaimah". "2 BHK" is the general listing term for two
+// bedrooms, a hall (living room) and a kitchen; every figure is the same data.js figure as
+// above. Downtown RAK's ownership wording is from /downtown-ras-al-khaimah.
+const OWNERSHIP_BY_AREA = { "al-marjan-island": "Designated freehold area", "mina-al-arab": "Designated freehold area", "al-hamra-village": "Designated freehold area", "downtown-rak": "Freehold limited to designated projects such as Julphar Towers and RAK Central" };
+for (const e of entries) if (!OWNERSHIP_BY_AREA[e.area.slug]) throw new Error(`${TAG}: no ownership wording for ${e.area.slug} in the 2 BHK table`);
+const bhkLiveIn = (a) => live.filter((l) => l.area === a.slug);
+const BHK_ROWS = entries.map((e) => {
+  const a = e.area, ls = bhkLiveIn(a);
+  const liveCell = ls.length ? ls.map((l) => `${liveName(l)}: ${price(l.price)}, ${sqft(l)}${l.offplan && l.handover ? `, handover ${esc(l.handover)}` : ""}`).join("; ") : "None listed today; ask us";
+  const buyCell = e.twoBedBuy ? `${nd(esc(e.twoBedBuy))} (covers 1- and 2-bedrooms)` : `${nd(esc(e.first))} (all apartments, not a 2 BHK price)`;
+  const rentCell = e.twoBedRent ? nd(esc(e.twoBedRent)) : "No 2-bedroom rent line published";
+  return `              <tr><th scope="row">${areaLink(a)}</th><td>${liveCell}</td><td>${buyCell}</td><td>${rentCell}</td><td>${nd(esc(yieldOf(a)))}</td><td>${OWNERSHIP_BY_AREA[a.slug]}</td></tr>`;
+}).join("\n");
+if (!nLive) throw new Error(`${TAG}: no 2-bedroom listed for sale; re-write the 2 BHK answer`);
+const liveAreasBhk = [...new Set(live.map((l) => l.area))];
+const BHK_ANSWER = `Looking for a 2 BHK to buy? In general usage, a 2 BHK is a two-bedroom apartment with a hall (living room) and kitchen, so RFR Real Estate lists it as a 2-bedroom apartment. The 2 BHK apartments we list for sale in Ras Al Khaimah start from ${price(live[0].price)} (${liveName(live[0])})${nLive > 1 ? `; we list ${word(nLive)}, ${liveAreasBhk.length === 1 ? `${bothAll(nLive)} ${onIn(areaBy(liveAreasBhk[0]))}` : "across " + word(liveAreasBhk.length) + " areas"}` : ""}. ${cap(countPhrase)} ${offerVerb} 2-bedroom residences, at starting prices of ${fromRange}. In ${generalNames}, we publish general apartment benchmarks, not 2 BHK prices; tell us your budget and we send exact figures for any unit.`;
+const bhkOffplan = live.every((l) => l.offplan);
+const liveByHandover = [...live].filter((l) => l.handover).sort((a, b) => quarter(a.handover) - quarter(b.handover));
+if (liveByHandover.length !== nLive) throw new Error(`${TAG}: a 2-bedroom listing has no handover; re-write the 2 BHK handover FAQ`);
+const BHK_FAQS = [
+  ["What does 2 BHK mean when buying property in Ras Al Khaimah?", `In general usage, 2 BHK means two bedrooms, a hall (living room) and a kitchen, so a 2 BHK in Ras Al Khaimah is what RFR Real Estate lists as a 2-bedroom apartment. The 2 BHK apartments we list for sale start from ${aed(live[0].price)} for the ${esc(lc(live[0].title))}. Check the floor plan of the exact unit for the bathroom count and layout. <a class="ulink" href="#two-bhk">2 BHK by area</a>.`],
+  ["Can I buy a ready 2 BHK in Ras Al Khaimah through RFR?", bhkOffplan
+    ? `Not from RFR Real Estate&rsquo;s current book: ${nLive === 1 ? "the 2 BHK we list for sale is" : `${bothAll(nLive)} 2 BHK apartments we list for sale are`} off-plan, with stated handovers of ${listPhrase(liveByHandover.map((l) => `${esc(l.handover)} (${esc(lc(l.title))})`))}. For a ready 2 BHK in ${generalNames.replace(/ and ([^,]+)$/, " or $1")}, we publish general apartment benchmarks only; send us your budget and we look for one. <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">Off-plan vs ready property</a>.`
+    : (() => { throw new Error(`${TAG}: a ready 2-bedroom is now listed; re-write the ready 2 BHK FAQ`); })()],
+  ["Which 2 BHK in Ras Al Khaimah has the earliest handover?", `Of the 2 BHK apartments RFR Real Estate lists for sale, the ${esc(lc(liveByHandover[0].title))} has the earliest stated handover, ${esc(liveByHandover[0].handover)}. Of the launches with 2-bedroom residences in our book, ${listPhrase(earliest.map((p) => esc(p.name)))} ${earliest.length === 1 ? "has" : "have"} the earliest stated handover, ${esc(handoverFirst)}; ask us for 2-bedroom availability there. <a class="ulink" href="#off-plan-two-bedrooms">Off-plan 2-bedrooms compared</a>.`],
+];
+
 // ---- FAQ (8) ------------------------------------------------------------------
 const cheapestProject = twoBedProjects[0];
 const faq = [
@@ -418,8 +446,9 @@ const faq = [
   ["Does buying a 2-bedroom apartment in Ras Al Khaimah qualify for a Golden Visa?", `It depends on the price: the property value has to reach the threshold. ${GV_CORE} Off-plan units must be bought from an approved local real estate company. RFR does not issue visas or give immigration advice. The published rules: <a class="ulink" href="${GV}">Golden Visa through property in Ras Al Khaimah</a>.`],
   ["What fees do I pay when I buy a 2-bedroom apartment in Ras Al Khaimah?", `${FEES_TEXT} Full details: <a class="ulink" href="${FEES}">property registration fees in Ras Al Khaimah</a>.`],
   ["What rent and rental yield can a 2-bedroom apartment in Ras Al Khaimah earn?", `Our published 2-bedroom rent benchmarks are ${rentLines}.${NO_RENT_LINE ? ` ${NO_RENT_LINE}` : ""} RFR publishes no 2-bedroom-only yield; our indicative gross yields are area-wide: ${yieldLines}. They are gross, before costs, and not a forecast; nobody can promise a return. How yields are worked out: <a class="ulink" href="/rental-yield-ras-al-khaimah">rental yield in Ras Al Khaimah</a>.`],
+  ...BHK_FAQS,
 ];
-if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (faq.length !== 11) throw new Error(`${TAG}: expected 11 FAQs`);
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
@@ -438,6 +467,8 @@ if (shortWords < 40 || shortWords > 70) throw new Error(`${TAG}: short answer is
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
   .replace("<!--RFR:SHORT_FACTS-->", SHORT_FACTS)
+  .replace("<!--RFR:BHK_ANSWER-->", BHK_ANSWER)
+  .replace("<!--RFR:BHK_ROWS-->", BHK_ROWS)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:PRICES_LEDE-->", PRICES_LEDE)
   .replace("<!--RFR:PRICE_CARDS-->", priceCards)

@@ -207,6 +207,12 @@ export const HAMRA_RENT_VILLAS_PATH = "/al-hamra-village-villas-for-rent";
 // publishes no price, rent, yield, service charge or building count for Royal Breeze.
 export const ROYAL_BREEZE_PATH = "/royal-breeze-al-hamra-village";
 export const ROYAL_BREEZE_BROCHURE = "https://alhamra.ae/media/yndc35r2/royal-breeze-brochure.pdf";
+// Family areas in Ras Al Khaimah: the family relocation guide (published 31 Dec 2026) for
+// "best areas for families in Ras Al Khaimah". Not generated here: it restates only what the
+// area guides and data.js already publish (who each area suits, schools nearby, RAK Academy
+// about 10 minutes from Mina Al Arab, prices, rent lines, travel times). RFR publishes no list
+// of schools, school fees, distances to named schools or safety rankings: do not add them.
+export const FAMILY_AREAS_PATH = "/family-areas-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

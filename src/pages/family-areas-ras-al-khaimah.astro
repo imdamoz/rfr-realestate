@@ -1,0 +1,146 @@
+---
+// "Best areas for families in Ras Al Khaimah" relocation guide (published 31 Dec 2026),
+// targeting "best areas for families in Ras Al Khaimah", "where to live in Ras Al Khaimah
+// with a family" and "family communities Ras Al Khaimah". Copy lives in
+// ../family-areas-ras-al-khaimah-main.html.
+// Sources, and nothing else:
+//   - who each area suits, schools nearby, RAK Academy about 10 minutes from Mina Al Arab,
+//     settings and travel times: /areas, /mina-al-arab, /al-hamra-village, /al-marjan-island,
+//     /downtown-ras-al-khaimah;
+//   - the area price and rent benchmarks: data.js areas[], labelled indicative;
+//   - what we list: data.js listings[] in Mina Al Arab and Al Hamra Village;
+//   - renting steps and cheques: /how-to-rent-property-in-ras-al-khaimah; buyer's fees:
+//     /how-to-buy-property-in-ras-al-khaimah; mortgage limits: /mortgage-ras-al-khaimah;
+//     Golden Visa threshold: /golden-visa-property-ras-al-khaimah.
+// RFR publishes no list of schools, school fees, distances to named schools or safety
+// rankings: do not add them here.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../family-areas-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, FAMILY_AREAS_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "family-areas-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/family-areas-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Best Areas for Families in Ras Al Khaimah 2026 | RFR";
+const H1 = "Best areas for families in Ras Al Khaimah: where to live, rent or buy";
+const DESCRIPTION = "Where to live in Ras Al Khaimah with a family: Mina Al Arab and Al Hamra Village vs Al Marjan Island and Downtown RAK; rent or buy; viewing checklist.";
+const HERO_IMG = "media/rfr/lagoon-palms.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2026-12-31";
+const MODIFIED = "2026-12-31";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== FAMILY_AREAS_PATH) throw new Error(`${TAG}: PATH does not match FAMILY_AREAS_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 31 December 2026")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/–/g, "&ndash;").replace(/ · /g, "; ").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+
+// ---- Areas (data.js) ------------------------------------------------------------------
+const area = (slug, name) => {
+  const a = R.areas.find((x) => x.slug === slug);
+  if (!a || a.name !== name) throw new Error(`${TAG}: ${slug} missing or renamed in data.js`);
+  return a;
+};
+const mina = area("mina-al-arab", "Mina Al Arab");
+const hamra = area("al-hamra-village", "Al Hamra Village");
+const marjan = area("al-marjan-island", "Al Marjan Island");
+const downtown = area("downtown-rak", "Downtown RAK");
+if (IMAGE !== `${SITE}/${mina.img}`) throw new Error(`${TAG}: hero image is not the Mina Al Arab area image`);
+const villaLine = (a) => a.rent.split(" · ").find((s) => /3-bed villa/.test(s));
+const minaVilla = villaLine(mina), hamraVilla = villaLine(hamra);
+if (!minaVilla || !hamraVilla) throw new Error(`${TAG}: 3-bed villa rent lines changed shape in data.js`);
+// The copy says Mina Al Arab has the lower 3-bed villa rent line; fail if that stops being true.
+const lo = (s) => Number((s.match(/AED (\d+)/) || [])[1]);
+if (!(lo(minaVilla) < lo(hamraVilla))) throw new Error(`${TAG}: Mina Al Arab no longer has the lower 3-bed villa rent line; re-write the comparison`);
+const MINA_BUY = nd(mina.buy).replace(/^Apartments/, "apartments").replace("; Villas", "; villas");
+const MINA_RENT = nd(mina.rent);
+const HAMRA_BUY = nd(hamra.buy).replace(/^Apartments/, "apartments").replace("; Townhouses", "; townhouses");
+const HAMRA_RENT = nd(hamra.rent);
+const FAMILY_RENTS = `Mina Al Arab ${nd(minaVilla)}; Al Hamra Village ${nd(hamraVilla)}`;
+
+const row = (a, href, fit, homes, times) => `              <tr><th scope="row"><a href="${href}">${esc(a.name)}</a></th><td>${fit}</td><td>${homes}</td><td>${nd(a.buy)}</td><td>${nd(a.rent)}</td><td>${times}</td></tr>`;
+const COMPARE_ROWS = [
+  row(mina, "/mina-al-arab", "One of the two most family-led areas we cover; schools nearby and RAK Academy about 10 minutes away; suits families relocating to RAK", "Villas, townhouses and lagoon-front apartments; low-rise", "RAK Academy about 10 min; RAK city centre 15 min; RAK Airport 30 min"),
+  row(hamra, "/al-hamra-village", "One of the two most family-led areas we cover; schools, villas and townhouses nearby; golf course and marina", "Apartments, townhouses and villas", "Al Marjan Island about 12 min; Dubai (DXB) 50 min"),
+  row(marjan, "/al-marjan-island", "Resort-led; suits overseas investors, holiday-let owners, resort professionals and second-home buyers", "Apartments, including branded residences; all nine off-plan launches we list are here", "Al Hamra Mall and Marina 12 min; RAK Airport 35 min; Dubai (DXB) 55 min"),
+  row(downtown, "/downtown-ras-al-khaimah", "The working city; shortest commutes to RAKEZ, the hospitals and government; suits medical and education staff", "Towers and mid-rise apartments; freehold limited to designated projects", "RAKEZ about 10 min; RAK Airport about 20 min"),
+].join("\n");
+
+// ---- What we list (data.js) -------------------------------------------------------------
+const familyListings = R.listings.filter((l) => (l.area === "mina-al-arab" || l.area === "al-hamra-village") && l.beds >= 1);
+const areaName = (slug) => R.areas.find((a) => a.slug === slug).name;
+const phrase = (l) => `&ldquo;${esc(l.title)}&rdquo; ${l.cat === "rent" ? "to rent" : "for sale"} in ${esc(areaName(l.area))}${l.price != null ? ` at ${aed(l.price)}${l.cat === "rent" ? " a year" : ""}` : ""} (status &ldquo;${esc(l.status)}&rdquo;)`;
+const minaVillaListing = R.listings.find((l) => l.area === "mina-al-arab" && l.cat === "rent" && l.beds === 3 && /villa/i.test(l.title));
+if (!minaVillaListing) throw new Error(`${TAG}: the Mina Al Arab 3-bed villa to rent is no longer listed; re-write the listings copy and FAQ`);
+// FAQ 8 calls it "the family home" RFR lists: it must stay the only listing with 3+ bedrooms.
+if (R.listings.filter((l) => l.beds >= 3).length !== 1) throw new Error(`${TAG}: another 3+ bedroom home is listed; re-write the family-homes FAQ`);
+const ON_RFR = familyListings.length
+  ? `What we list in the two family-led communities now: ${familyListings.map(phrase).join("; ")}. The three-bedroom villa&rsquo;s listing places it in Al Juwais, on the Mina Al Arab side of the city.`
+  : `We have nothing with a bedroom listed in Mina Al Arab or Al Hamra Village today; tell us what you need and we look for it.`;
+
+// ---- Fees (as on /how-to-buy-property-in-ras-al-khaimah) ----------------------------------
+const REG_PCT = 2, PLAN_FEE = 200, DEED_FEE = 200;
+const FEES = `the ${REG_PCT}% registration fee, AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed`;
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `For families, RFR Real Estate points to Mina Al Arab and Al Hamra Village: they are the two most family-led of the four areas we cover in Ras Al Khaimah, with schools, villas and townhouses nearby. Mina Al Arab is a quieter, low-rise lagoon community with RAK Academy about 10 minutes away; Al Hamra Village adds a golf course, marina and mall. Al Marjan Island is resort-led, and Downtown RAK is the working city with the shortest commutes.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 90) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-90`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const faq = [
+  ["What are the best areas for families in Ras Al Khaimah?", `RFR Real Estate&rsquo;s answer is Mina Al Arab and Al Hamra Village, the two most family-led of the four Ras Al Khaimah areas it covers, with schools, villas and townhouses nearby. Mina Al Arab is a quieter, low-rise lagoon community; Al Hamra Village adds a golf course, marina and mall. <a class="ulink" href="#compare">The four areas compared</a>.`],
+  ["Is Mina Al Arab good for families?", `Yes. RFR Real Estate describes Mina Al Arab as one of the two most family-led areas it covers in Ras Al Khaimah: an established, low-rise neighbourhood of villas, townhouses and lagoon-front apartments, with schools nearby and RAK Academy about 10 minutes away. It suits families relocating to RAK. <a class="ulink" href="/mina-al-arab">Mina Al Arab area guide</a>.`],
+  ["Which family area in Ras Al Khaimah costs less to rent a villa?", `Mina Al Arab has the lower published 3-bed villa rent line in RFR Real Estate&rsquo;s figures: ${nd(minaVilla)}, against ${nd(hamraVilla)} in Al Hamra Village. Both are indicative yearly ranges, not a valuation. <a class="ulink" href="/villas-for-rent-ras-al-khaimah">Villas for rent in Ras Al Khaimah</a>.`],
+  ["Are there schools near the family areas in Ras Al Khaimah?", `Yes. RFR Real Estate&rsquo;s area guides say Mina Al Arab and Al Hamra Village both have schools nearby, and RAK Academy is about 10 minutes from Mina Al Arab. RFR does not publish a list of schools, fees or admissions, so check places and fees with each school directly.`],
+  ["Is Al Marjan Island good for families?", `Al Marjan Island is resort-led: RFR Real Estate says it suits overseas investors, holiday-let owners, resort professionals and second-home buyers from Dubai, with public and resort beaches and the Wynn resort due in 2027. For a quieter family community, RFR points families to Mina Al Arab and Al Hamra Village. <a class="ulink" href="/al-marjan-island">Al Marjan Island area guide</a>.`],
+  ["Is Downtown Ras Al Khaimah good for families?", `Downtown RAK suits families whose priority is a short commute: RFR Real Estate says it has the shortest commutes to RAKEZ, the hospitals and government of the four areas it covers, and the lowest entry prices, with apartments from about AED 400K. Its homes are towers and mid-rise apartments; for villas and townhouses, look at Mina Al Arab and Al Hamra Village. <a class="ulink" href="/downtown-ras-al-khaimah">Downtown RAK area guide</a>.`],
+  ["Should a family rent or buy when moving to Ras Al Khaimah?", `It depends on how long you plan to stay; RFR Real Estate publishes the rules on both sides. Renting: rents are quoted per year and most landlords accept up to 4 cheques. Buying: foreigners can own freehold in Mina Al Arab and Al Hamra Village, the buyer pays ${FEES}, and expats can borrow up to 80% on a first home up to AED 5,000,000. <a class="ulink" href="#rent-or-buy">Rent or buy compared</a>.`],
+  ["What family homes does RFR list in Ras Al Khaimah now?", `The family home RFR Real Estate lists in Ras Al Khaimah now is a ${minaVillaListing.beds}-bedroom villa to rent in Mina Al Arab, &ldquo;${esc(minaVillaListing.title)}&rdquo;, at ${aed(minaVillaListing.price)} a year and ${Number(minaVillaListing.sqft).toLocaleString("en-US")} sq ft, which its listing places in Al Juwais, on the Mina Al Arab side of the city. Our book changes, so send us your brief. <a class="ulink" href="/listings">All our listings</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:COMPARE_ROWS-->", COMPARE_ROWS)
+  .replace("<!--RFR:MINA_BUY-->", MINA_BUY)
+  .replace("<!--RFR:MINA_RENT-->", MINA_RENT)
+  .replace("<!--RFR:HAMRA_BUY-->", HAMRA_BUY)
+  .replace("<!--RFR:HAMRA_RENT-->", HAMRA_RENT)
+  .replace("<!--RFR:FAMILY_RENTS-->", FAMILY_RENTS)
+  .replace("<!--RFR:FEES-->", FEES)
+  .replace("<!--RFR:ON_RFR-->", ON_RFR)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Template guard: no copy from the Royal Breeze building guide or another page.
+if (/Royal Breeze|brochure|Nikki Beach|rental yield: prices|Butain|Al Riffa/i.test(toText(mainHtml))) throw new Error(`${TAG}: template or out-of-scope copy left on the page`);
+// No invented school or safety claims.
+if (/safest|crime|school fees? (is|are|from)|curriculum/i.test(toText(mainHtml))) throw new Error(`${TAG}: unpublished school or safety claim on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Areas","item":`${SITE}/areas`},{"@type":"ListItem","position":3,"name":"Family areas","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Best areas for families in Ras Al Khaimah, from RFR's own area guides: Mina Al Arab and Al Hamra Village are the two most family-led of the four areas RFR covers, compared with Al Marjan Island and Downtown RAK, with rent-or-buy considerations and a relocation viewing checklist. RFR publishes no school list, school fees or safety rankings.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":[{"@type":"Place","name":"Mina Al Arab","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}},{"@type":"Place","name":"Al Hamra Village","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}]}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="family-areas-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

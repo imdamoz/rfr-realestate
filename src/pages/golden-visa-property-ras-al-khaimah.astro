@@ -10,6 +10,7 @@
 // the structured data can't drift apart.
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../golden-visa-property-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
 
 const SITE = "https://www.rfrrealestate.com";
 const PATH = "/golden-visa-property-ras-al-khaimah";
@@ -19,7 +20,7 @@ const H1 = "Can you get a UAE Golden Visa by buying property in Ras Al Khaimah?"
 const DESCRIPTION = "Yes. Own UAE property worth AED 2,000,000 or more, including in Ras Al Khaimah, and you can apply to ICP for a Golden Visa. Rules, steps, documents and term.";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-11-24";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2026-12-31";
 
 // [step name, step HTML]. JSON-LD gets the same text with tags stripped.
 const steps = [
@@ -48,7 +49,49 @@ const faq = [
   ["What documents does ICP ask a property investor for?", "For its service &ldquo;Issue entry permit for residence of a real estate investor&rdquo;, ICP lists a passport, a personal photo, and a letter from the land registration department of the emirate confirming that the investor owns one or more properties with a total value of at least AED 2,000,000. Its conditions are valid health insurance inside the UAE, a passport valid for at least 6 months and a property fully owned by the investor."],
 ];
 
-const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/\s+/g, " ").trim();
+// ---- Decision table and two FAQs (31 Dec 2026) -------------------------------------------
+// Which property types and situations reach the published AED 2,000,000 total. The rules are
+// the ICP rules already on this page; the prices are RFR's own data.js figures (area
+// benchmarks, listings, off-plan starting prices), never typed here.
+const GV = 2000000;
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const aedN = (n) => "AED " + Number(n).toLocaleString("en-US");
+const ndB = (s) => String(s).replace(/–/g, "&ndash;").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const listN = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const areaGV = (slug) => { const a = R.areas.find((x) => x.slug === slug); if (!a) throw new Error(`golden-visa-property: ${slug} missing from data.js`); return a; };
+const seg = (a, re) => { const s = a.buy.split(" · ").find((x) => re.test(x)); if (!s) throw new Error(`golden-visa-property: ${a.slug} buy line changed in data.js ("${a.buy}")`); return s; };
+const minaV = seg(areaGV("mina-al-arab"), /^Villas AED 2\.5–6M$/);
+const hamraTV = seg(areaGV("al-hamra-village"), /^Townhouses and villas AED 1\.5–5M$/);
+const marjanBr = seg(areaGV("al-marjan-island"), /^AED 1\.7–3\.5M for 1–2 bed branded$/);
+const aptEntries = ["downtown-rak", "al-hamra-village", "mina-al-arab"].map((s) => { const a = areaGV(s); return `${a.name} ${ndB(seg(a, /^Apartments from ~AED \d+K$/).replace(/^Apartments from /, "from "))}`; });
+const projAbove = R.projects.filter((p) => p.from >= GV).sort((a, b) => a.from - b.from);
+const projBelow = R.projects.filter((p) => p.from < GV).sort((a, b) => a.from - b.from);
+const listAbove = R.listings.filter((l) => l.cat === "buy" && l.price != null && l.price >= GV).sort((a, b) => a.price - b.price);
+const listBelow = R.listings.filter((l) => l.cat === "buy" && l.price != null && l.price < GV).sort((a, b) => a.price - b.price);
+if (!projAbove.length || !projBelow.length || !listAbove.length || !listBelow.length) throw new Error("golden-visa-property: the decision table expects launches and listings on both sides of AED 2,000,000");
+const gvRow = (a, b, c) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`;
+const GV_DECISION_ROWS = [
+  gvRow("One ready property worth AED 2,000,000 or more", "Reaches the total on its own", "Full ownership registered in your name; the land registration letter"),
+  gvRow("Several properties, each below AED 2,000,000", "Counts if the total reaches AED 2,000,000", "ICP&rsquo;s wording is &ldquo;one or more&rdquo; properties; every unit registered in your name"),
+  gvRow("Off-plan units", "Count if they total AED 2,000,000 or more", "Bought from an approved local real estate company authorised by the competent local authority"),
+  gvRow("A mortgaged property", "Can count; the property value is what counts", "The loan must be from an approved local bank: <a href=\"/mortgage-ras-al-khaimah\">mortgages in Ras Al Khaimah</a>"),
+  gvRow("A home you rent", "Does not count", "The property route is for property you own"),
+  gvRow("A villa in Mina Al Arab", `Above it across RFR&rsquo;s published range: ${ndB(minaV.replace(/^Villas /, ""))}`, "<a href=\"/mina-al-arab-villas-for-sale\">Mina Al Arab villas for sale</a>"),
+  gvRow("A townhouse or villa in Al Hamra Village", `Either side: RFR&rsquo;s published range is ${ndB(hamraTV.replace(/^Townhouses and villas /, ""))}`, "<a href=\"/al-hamra-village-villas-for-sale\">Al Hamra Village villas for sale</a>"),
+  gvRow("A 1&ndash;2 bed branded apartment on Al Marjan Island", `Either side: RFR&rsquo;s published range is ${ndB(marjanBr.replace(/ for 1–2 bed branded$/, ""))}`, "<a href=\"/branded-residences-ras-al-khaimah\">Branded residences in Ras Al Khaimah</a>"),
+  gvRow("An entry-level apartment", `Below it on entry price: ${listN(aptEntries)}`, "Can count towards the total with other property"),
+  gvRow("The off-plan launches RFR lists", `At or above on starting price: ${listN(projAbove.map((p) => `${p.name} (${aedN(p.from)})`))}. Below: ${listN(projBelow.map((p) => `${p.name} (${aedN(p.from)})`))}`, "Starting prices are each launch&rsquo;s lowest entry point: <a href=\"/off-plan\">off-plan projects in Ras Al Khaimah</a>"),
+  gvRow("The homes RFR lists for sale now", `At or above: ${listN(listAbove.map((l) => `${l.title} (${aedN(l.price)})`))}. Below: ${listN(listBelow.map((l) => `${l.title} (${aedN(l.price)})`))}`, "Our book changes: <a href=\"/listings\">listings</a>"),
+].join("\n");
+const GV_NEW_FAQS = [
+  ["Which property in Ras Al Khaimah reaches the AED 2,000,000 Golden Visa total?", `On RFR Real Estate&rsquo;s published figures, villas in Mina Al Arab (${ndB(minaV.replace(/^Villas /, ""))}) are above the AED 2,000,000 total across the range, and so are ${projAbove.length} of the ${R.projects.length} off-plan launches it lists on their starting prices: ${listN(projAbove.map((p) => esc(p.name)))}. Al Hamra Village townhouses and villas (${ndB(hamraTV.replace(/^Townhouses and villas /, ""))}) and Al Marjan Island 1&ndash;2 bed branded homes (${ndB(marjanBr.replace(/ for 1–2 bed branded$/, ""))}) can fall either side. <a class=\"ulink\" href=\"#golden-visa-decision-table\">The decision table</a>.`],
+  ["Can a cheaper apartment in Ras Al Khaimah count towards a Golden Visa?", `Yes, as part of a total. RFR Real Estate&rsquo;s entry-level apartment benchmarks (${listN(aptEntries)}) are below AED 2,000,000, so one such apartment does not reach the total on its own, but ICP counts one or more properties with a total value of at least AED 2,000,000, so it can count alongside other property registered in your name. RFR does not give immigration advice; ICP decides every application.`],
+];
+faq.push(...GV_NEW_FAQS);
+if (faq.length !== 14) throw new Error("golden-visa-property: expected 14 FAQs");
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("golden-visa-property: duplicate FAQ question");
+
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/\s+/g, " ").trim();
 const stepsHtml = steps
   .map(([name, text]) => `            <li><b>${name}.</b> ${text}</li>`)
   .join("\n");
@@ -56,7 +99,7 @@ const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
   .join("\n");
 
-const mainHtml = rawHtml.replace("<!--RFR:STEPS-->", stepsHtml).replace("<!--RFR:FAQ-->", faqHtml);
+const mainHtml = rawHtml.replace("<!--RFR:STEPS-->", stepsHtml).replace("<!--RFR:GV_DECISION_ROWS-->", GV_DECISION_ROWS).replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error("golden-visa-property: placeholder not replaced");
 
 const ldJson = [

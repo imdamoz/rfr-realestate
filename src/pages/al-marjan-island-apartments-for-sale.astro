@@ -43,7 +43,7 @@ const TITLE = "Al Marjan Island Apartments for Sale: Prices & Projects | RFR";
 const H1 = "Al Marjan Island apartments for sale: prices, projects and listings";
 const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
 const PUBLISHED = "2026-12-23";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2026-12-31";
 const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MARJAN_APTS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_APTS_PATH in project-pages.js`);
@@ -437,6 +437,36 @@ const handoverSoonest = liveHandover.every((l) => quarter(l.handover) === quarte
 const AGENCY_FAQ = [`Which real estate agency lists apartments for sale on Al Marjan Island?`, `RFR Real Estate &amp; Advisory FZ-LLC, a licensed real estate brokerage and advisory firm that works only in Ras Al Khaimah, lists ${word(nLive)} ${aptNoun(nLive)} for sale on Al Marjan Island now, ${liveOffplan.length === nLive ? `${bothAll(nLive)} off-plan` : `${word(liveOffplan.length)} off-plan`}, from ${aed(cheapest.price)} to ${aed(dearest.price)}: ${listPhrase(live.map((l) => statusName(l, "ulink")))}. It also compares all ${word(nAll)} off-plan launches on the island${nRent ? ` and lets ${word(nRent)} island ${aptNoun(nRent)}` : ""}. How we work there: <a class="ulink" href="${AGENCY_PATH}">real estate agency on Al Marjan Island</a>.`];
 const READY_FAQ = [`Are the Al Marjan Island apartments RFR lists ready, or off-plan?`, `None of the ${word(nLive)} we list for sale on the island is ready; ${bothAll(nLive)} are off-plan. ${cap(word(liveHandover.length))} ${plural(liveHandover.length, "is", "are")} listed with a handover status: ${listPhrase(liveHandover.map((l) => statusName(l, "ulink")))}${handoverSoonest ? `, the earliest handover in our book` : ""}. ${cap(word(liveLaunch.length))} ${plural(liveLaunch.length, "is", "are")} listed as new launches: ${listPhrase(liveLaunch.map((l) => statusName(l, "ulink")))}, handing over ${launchHandoverRange}. Handover dates can slip, so ask what happens if the date moves before you sign. Off-plan or ready, in full: <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">off-plan vs ready property in Ras Al Khaimah</a>.`];
 
+// ---- Apartment buyer comparison and two FAQs (31 Dec 2026) ----------------------------
+// One row per launch, by buyer question: sizes, branded or not, handover against Wynn's
+// published 2027 opening (/al-marjan-island), starting price against the AED 2,000,000
+// Golden Visa total, and the unit RFR lists there. Everything is read from data.js and
+// BRANDED; the Wynn year is checked against the area guide.
+const WYNN_YEAR = 2027;
+if (!readFileSync(path.join(process.cwd(), "src/al-marjan-island-main.html"), "utf8").includes(`Wynn Al Marjan Island is scheduled to open in ${WYNN_YEAR}`)) throw new Error(`${TAG}: /al-marjan-island no longer says Wynn opens in ${WYNN_YEAR}; re-write the buyer table`);
+const SIZE_WORD = (n) => (n === 0 ? "studio" : `${n}-bed`);
+const yearOf = (h) => Number(String(h).match(/(\d{4})$/)[1]);
+const wynnCell = (p) => (yearOf(p.handover) < WYNN_YEAR ? `Yes: ${esc(p.handover)}` : yearOf(p.handover) === WYNN_YEAR ? `Same year: ${esc(p.handover)}` : `No: ${esc(p.handover)}`);
+const gvCell = (p) => (p.from >= GOLDEN_VISA ? `At or above: from ${price(p.from)}` : `Below: from ${price(p.from)}`);
+const liveFor = (p) => live.filter((l) => l.project === p.slug);
+const BUYER_ROWS = projects.map((p) => {
+  const r = bedRange(p);
+  if (!r) throw new Error(`${TAG}: cannot read the unit mix of ${p.slug} for the buyer table`);
+  const extras = String(p.mix).split(",").slice(1).map((s) => s.trim()).filter(Boolean);
+  const sizes = `${SIZE_WORD(r.min)} to ${SIZE_WORD(r.max)}${extras.length ? ` (+ ${esc(extras.join(", "))})` : ""}`;
+  const ls = liveFor(p);
+  const liveCell = ls.length ? ls.map((l) => `${esc(l.title)}, ${price(l.price)}`).join("; ") : "No unit listed today; ask us";
+  return `              <tr><th scope="row">${projectLink(p)}</th><td>${sizes}</td><td>${BRANDED[p.slug] ? `Yes: ${esc(BRANDED[p.slug])}` : "No"}</td><td>${wynnCell(p)}</td><td>${gvCell(p)}</td><td>${liveCell}</td></tr>`;
+}).join("\n");
+const beforeWynn = projects.filter((p) => yearOf(p.handover) < WYNN_YEAR);
+const gvAtStart = projects.filter((p) => p.from >= GOLDEN_VISA);
+const studioProjects = projects.filter((p) => bedRange(p).min === 0);
+const BUYER_LEDE = `The ${word(nAll)} launches again, this time by the questions apartment buyers ask us most: what sizes each offers, whether it is branded, whether it hands over before Wynn Al Marjan Island opens in ${WYNN_YEAR}, whether its starting price reaches the ${aed(GOLDEN_VISA)} Golden Visa total, and which unit we list there now.`;
+const BUYER_NOTE = `${cap(word(beforeWynn.length))} ${beforeWynn.length === 1 ? "launch hands" : "launches hand"} over before ${WYNN_YEAR} (${projectLinks(beforeWynn)}); ${word(gvAtStart.length)} ${gvAtStart.length === 1 ? "starts" : "start"} at or above the Golden Visa total on ${gvAtStart.length === 1 ? "its" : "their"} own starting price; ${word(studioProjects.length)} include studios. Starting prices are each launch&rsquo;s lowest entry point, not a valuation; a unit below the total can count towards it with other property.`;
+const FAQ_PROJECT_FIT = [`Which Al Marjan Island apartment project should I buy in?`, `It depends on what the apartment is for, and RFR Real Estate compares the ${word(nAll)} island launches it lists by goal. To let before Wynn opens in ${WYNN_YEAR}: ${listPhrase(beforeWynn.map((p) => `${esc(p.name)} (${esc(p.handover)})`))}. For a branded home: ${listPhrase(branded.map((p) => esc(p.name)))}. For a Golden Visa on one unit at the starting price: ${listPhrase(gvAtStart.map((p) => `${esc(p.name)} (from ${aed(p.from)})`))}, subject to ICP&rsquo;s rules, including an approved local developer for off-plan units. <a class="ulink" href="#apartment-buyer-comparison">The buyer comparison</a>.`];
+const FAQ_STUDIO_PROJECTS = [`Which Al Marjan Island projects sell studio apartments?`, `${cap(word(studioProjects.length))} of the ${word(nAll)} off-plan launches RFR Real Estate lists on Al Marjan Island include studios: ${listPhrase(studioProjects.map((p) => `${esc(p.name)} (from ${aed(p.from)}, handover ${esc(p.handover)})`))}. A starting price is the launch&rsquo;s lowest entry point across its unit mix. Studios across the Emirate: <a class="ulink" href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.`];
+if (!beforeWynn.length || !gvAtStart.length || !studioProjects.length) throw new Error(`${TAG}: a buyer-comparison FAQ no longer reads true`);
+
 // ---- FAQ (8) ------------------------------------------------------------------
 const faq = [
   ["How much does an apartment on Al Marjan Island cost?", `The apartments we list for sale on Al Marjan Island now run from ${aed(cheapest.price)} (${esc(lc(cheapest.title))}) to ${aed(dearest.price)} (${esc(lc(dearest.title))}). The ${word(nAll)} off-plan launches on the island have starting prices of ${fromRangePlain}; a starting price is the launch&rsquo;s lowest entry point across its unit mix. Our published island benchmark is ${nd(esc(island.buy))}. Ranges are indicative, not a valuation; ask us and we send exact figures for any unit.`],
@@ -453,8 +483,11 @@ const faq = [
   // 30 Dec 2026: two more questions, rendered from data.js projects[] and BRANDED only.
   ["Which Al Marjan Island apartment launches hand over first?", `On RFR Real Estate&rsquo;s book, the earliest handover among the ${word(nAll)} off-plan apartment launches on Al Marjan Island is ${esc(handoverFirst)}: ${earliest.map((p) => `${projectLink(p, "ulink")} by ${esc(p.dev)}, from ${aed(p.from)} on a ${planOf(p)} plan`).join("; ")}. The latest handover is ${esc(handoverLast)}. Handover dates are the developers&rsquo; schedules, so check the date in the sale and purchase agreement. Ready or off-plan: <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">off-plan vs ready property in Ras Al Khaimah</a>.`],
   ["Are there branded apartments for sale on Al Marjan Island?", `Yes. ${cap(word(branded.length))} of the ${word(nAll)} off-plan launches RFR Real Estate lists on Al Marjan Island carry a hotel or resort brand: ${branded.map((p) => `${projectLink(p, "ulink")} by ${esc(p.dev)}, from ${aed(p.from)}`).join("; ")}. A starting price is the launch&rsquo;s lowest entry point across its unit mix. All of them compared: <a class="ulink" href="/branded-residences-ras-al-khaimah">branded residences in Ras Al Khaimah</a>.`],
+  // 31 Dec 2026: two more, from the buyer comparison.
+  FAQ_PROJECT_FIT,
+  FAQ_STUDIO_PROJECTS,
 ];
-if (faq.length !== 13) throw new Error(`${TAG}: expected 13 FAQs`);
+if (faq.length !== 15) throw new Error(`${TAG}: expected 15 FAQs`);
 if (!earliest.length || !branded.length || branded.length === nAll) throw new Error(`${TAG}: the handover or branded FAQ no longer reads true`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
@@ -488,6 +521,9 @@ const mainHtml = rawHtml
   .replace("<!--RFR:PROJECTS_LEDE-->", PROJECTS_LEDE)
   .replace("<!--RFR:PROJECT_ROWS-->", projectRows)
   .replace("<!--RFR:PROJECTS_NOTE-->", PROJECTS_NOTE)
+  .replace("<!--RFR:BUYER_LEDE-->", BUYER_LEDE)
+  .replace("<!--RFR:BUYER_ROWS-->", BUYER_ROWS)
+  .replace("<!--RFR:BUYER_NOTE-->", BUYER_NOTE)
   .replace("<!--RFR:START_TEXT-->", START_TEXT)
   .replace("<!--RFR:PLAN_TEXT-->", PLAN_TEXT)
   .replace("<!--RFR:TIERS_LEDE-->", TIERS_LEDE)

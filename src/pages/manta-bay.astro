@@ -114,10 +114,46 @@ MANTA_FAQS.push(
   faqItem("What is near Manta Bay on Al Marjan Island?", `Manta Bay is on Al Marjan Island, where, as RFR Real Estate&rsquo;s area guide puts it, the Wynn resort is due to open in 2027 and most of Ras Al Khaimah&rsquo;s branded residences are being built, including ${listNames(brandedNames)}. ${HOLIDAY_SRC} On our Al Hamra Village guide, Al Hamra Village is the closest established community to the island, with ${HAMRA_HAS_SRC.replace(/, a mall$/, " and a mall")}. More on the island: <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`),
   faqItem("How far is Manta Bay from RAK Airport?", `Manta Bay is about 35 minutes from RAK Airport and about 55 minutes from Dubai airport (DXB): those are RFR Real Estate&rsquo;s published drive times for Al Marjan Island, where Manta Bay is. RFR does not publish a door-to-door time for Manta Bay itself, so allow for traffic and the exact building. Getting around the island: <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>.`),
 );
+// 31 Dec 2026 (evening): a buyer-goal comparison table (distinct from the at-a-glance facts
+// and the launch tables) and three more FAQs: branded or not, who it suits, and the 50/50
+// split in dirhams. Every number is computed from data.js; the area figures are data.js
+// areas[] for Al Marjan Island; the leasing fee and Golden Visa total were checked above.
+const marjanArea = R.areas.find((a) => a.slug === "al-marjan-island");
+if (!marjanArea) throw new Error("manta-bay: al-marjan-island missing from data.js areas");
+const marjanYield = marjanArea.yield.replace(" (indicative)", "");
+const marjanRent1 = marjanArea.rent.split(" · ").find((s) => /^1-bed/.test(s));
+if (!marjanRent1 || /studio/i.test(marjanArea.rent)) throw new Error("manta-bay: Al Marjan Island rent lines changed in data.js; re-read the buyer table");
+if (BRANDED.manta) throw new Error("manta-bay: Manta Bay is now listed as branded; re-write the branded FAQ and buyer table");
+const brandedProjects = Object.keys(BRANDED).map(projectBy).sort((a, b) => a.from - b.from);
+const cheaper = byFrom.filter((p) => p.from < manta.from);
+const nd31 = (s) => esc(s).replace(/–/g, "&ndash;").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const planSplit = planOf(manta).split("/").map(Number);
+if (planSplit.length !== 2 || planSplit[0] + planSplit[1] !== 100) throw new Error("manta-bay: Manta Bay's plan does not split into two parts adding to 100");
+const during = Math.round(mantaUnit.price * planSplit[0] / 100), after = mantaUnit.price - during;
+const plansAll = [...new Set(R.projects.map(planOf))].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+const lowestDuring = parseInt(plansAll[0], 10) === planSplit[0];
+const samePlan = R.projects.filter((p) => p !== manta && planOf(p) === planOf(manta));
+const bRow = (goal, what, cmp) => `              <tr><th scope="row">${goal}</th><td>${what}</td><td>${cmp}</td></tr>`;
+const MANTA_BUYER_ROWS = [
+  bRow("A low entry price on the island", `From ${fromTxt(manta)}; the studio we list is ${aed30(mantaUnit.price)}`, `The ${ORD[mantaRank]} starting price of the ${NUM[nAll]} launches we list${cheaper.length ? `; ${listNames(cheaper.map((p) => `${pLink(p)} starts lower, at ${fromTxt(p)}`))}` : ""}`),
+  bRow("To let the home soon", `Handover ${esc(manta.handover)}; leasing through us is 5% + VAT`, `No launch in our book hands over earlier${sameQ.length ? `; ${listNames(sameQ.map((p) => pLink(p)))} hand over in the same quarter` : ""}. Area-wide for Al Marjan Island: ${nd31(marjanYield)}, ${nd31(marjanRent1)}; we publish no studio rent line`),
+  bRow("To spread the payments", `${esc(planOf(manta))}: ${planSplit[0]}% during construction, ${planSplit[1]}% on or after handover`, `Plans across our ${NUM[nAll]} launches run from ${plansAll[0]} to ${plansAll[plansAll.length - 1]}${lowestDuring ? `; ${planOf(manta)} asks the smallest share during construction${samePlan.length ? `, as does ${listNames(samePlan.map((p) => pLink(p)))}` : ""}` : ""}`),
+  bRow("A branded residence", `Not branded: Manta Bay is by ${esc(manta.dev)}`, `The branded launches we list start from ${fromTxt(brandedProjects[0])} (${pLink(brandedProjects[0])}): <a href="/branded-residences-ras-al-khaimah">branded residences</a>`),
+  bRow("A UAE Golden Visa", `Starts at ${aed30(manta.from)}, below the AED 2,000,000 total`, `A Manta Bay unit can count towards the total alongside other property: <a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property</a>`),
+  bRow("A holiday or second home", `${esc(mantaUnit.furnishing)}, ${esc(mantaUnit.view.toLowerCase())}-view studio, ${sqft} sq ft`, `On Al Marjan Island, where the Wynn resort is due to open in 2027; about 55 minutes from Dubai airport (DXB)`),
+].join("\n");
+MANTA_FAQS.push(
+  faqItem("Is Manta Bay a branded residence?", `No. Manta Bay is an off-plan launch by ${esc(manta.dev)} on Al Marjan Island, and it is not one of the ${NUM[brandedProjects.length]} branded projects RFR Real Estate lists there (${listNames(brandedProjects.map((p) => `<a class="ulink" href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a>`))}), which start from ${fromTxt(brandedProjects[0])}. Compared: <a class="ulink" href="/branded-residences-ras-al-khaimah">branded residences in Ras Al Khaimah</a>.`),
+  faqItem("Who is Manta Bay suited to?", `Manta Bay suits buyers who want to let soon or enter Al Marjan Island below branded prices: RFR Real Estate&rsquo;s note on it reads &ldquo;${esc(manta.note)}&rdquo; It starts at ${fromTxt(manta)}, below the branded launches we list, on a ${esc(planOf(manta))} plan. It does not reach the AED 2,000,000 Golden Visa total on its own. <a class="ulink" href="#manta-bay-buyer-comparison">Manta Bay by buyer goal</a>.`),
+  faqItem("How much do I pay before handover at Manta Bay?", `On the ${esc(planOf(manta))} plan, half before handover: for the studio RFR Real Estate lists at Manta Bay at ${aed30(mantaUnit.price)}, that is ${aed30(during)} during construction and ${aed30(after)} on or after handover in ${esc(manta.handover)}. Ask for the SPA payment schedule in writing; every launch&rsquo;s plan in dirhams: <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">off-plan payment plans in Ras Al Khaimah</a>.`),
+);
+if (!/^Earliest handover in this wave/.test(manta.note)) throw new Error("manta-bay: Manta Bay's note changed in data.js; re-read the 'who is it suited to' FAQ");
+if (planSplit[0] !== 50) throw new Error("manta-bay: the pay-before-handover FAQ says 'half'; Manta Bay's plan changed");
+if (!(brandedProjects[0].from > manta.from)) throw new Error("manta-bay: a branded launch now starts at or below Manta Bay; re-write the 'below branded prices' copy");
 const MANTA_FAQS_HTML = MANTA_FAQS.join("\n");
-const mainHtml = rawHtml.replace("<!--RFR:COMPARE_TABLE-->", compareTable("manta")).replace("<!--RFR:MANTA_VS-->", MANTA_VS).replace("<!--RFR:MANTA_FAQS-->", MANTA_FAQS_HTML).replace("<!--RFR:MANTA_WHERE-->", MANTA_WHERE);
+const mainHtml = rawHtml.replace("<!--RFR:MANTA_BUYER_ROWS-->", MANTA_BUYER_ROWS).replace("<!--RFR:COMPARE_TABLE-->", compareTable("manta")).replace("<!--RFR:MANTA_VS-->", MANTA_VS).replace("<!--RFR:MANTA_FAQS-->", MANTA_FAQS_HTML).replace("<!--RFR:MANTA_WHERE-->", MANTA_WHERE);
 if (mainHtml.includes("<!--RFR:")) throw new Error("manta-bay: placeholder not replaced");
-if ((mainHtml.match(/<details>/g) || []).length !== 15) throw new Error("manta-bay: expected 15 FAQs");
+if ((mainHtml.match(/<details>/g) || []).length !== 18) throw new Error("manta-bay: expected 18 FAQs");
 { const qs = faqFromHtml(mainHtml).mainEntity.map((q) => q.name); if (new Set(qs).size !== qs.length) throw new Error("manta-bay: duplicate FAQ question"); }
 if (mainHtml.includes("<!--RFR:")) throw new Error("manta-bay: placeholder not replaced");
 const ldJson = [
