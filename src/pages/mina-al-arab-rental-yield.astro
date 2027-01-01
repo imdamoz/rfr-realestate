@@ -42,7 +42,7 @@ const H1 = "Mina Al Arab rental yield: prices, rents and buy-to-let";
 const HERO_IMG = "media/rfr/lagoon-palms.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-29";
-const MODIFIED = "2026-12-31";
+const MODIFIED = "2027-01-01";
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27d%20like%20rental%20yield%20figures%20for%20property%20in%20Mina%20Al%20Arab.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MINA_YIELD_PATH) throw new Error(`${TAG}: PATH does not match MINA_YIELD_PATH in project-pages.js`);
@@ -344,6 +344,20 @@ const gnRows = [
   ["Costs on the price", `${REG_PCT}% registration fee; ${aed(PLAN_FEE)} each for plan and title deed issuance; ${MORTGAGE_PCT}% of the loan if mortgaged; our fee ${RFR_FEE_PCT}% + VAT`, `Add them to the price for an all-in figure; the <a href="#worked-illustration">worked illustration</a> shows the sum.`],
 ].map(([k, a, v]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${v}</td></tr>`).join("\n");
 
+// 1 Jan 2027: a self-contained, attributable answer near the top, and a net-yield evaluation
+// table (formula only; the one hypothetical example is the published round-number illustration).
+const CITABLE_ANSWER = `RFR Real Estate publishes an indicative gross rental yield of ${MINA_YIELD} for Mina Al Arab, Ras Al Khaimah, area-wide across apartments, villas and townhouses: ${RANK}. It publishes no net yield for Mina Al Arab, because net depends on one unit&rsquo;s rent, service charge and letting costs. Net yield = (annual rent &minus; running costs) &divide; purchase price. The figures match RFR&rsquo;s <a class="ulink" href="${MA}">Mina Al Arab area guide</a> and <a class="ulink" href="${RY}">Ras Al Khaimah rental yield guide</a>.`;
+const citWords = CITABLE_ANSWER.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").trim().split(/\s+/).length;
+if (citWords < 40 || citWords > 90) throw new Error(`${TAG}: citable answer is ${citWords} words; keep it 40-90`);
+const evalRows = [
+  ["Annual rent (the top line)", "Rents achieved in completed buildings nearby, not a projected or asking rent", `Indicative rent lines: ${nd(esc(AR.seg))}; ${nd(esc(VR.seg))}`],
+  ["Running costs (taken off the rent)", "The unit&rsquo;s service charge in writing, the leasing fee and any management fee", `Service charges vary by building; leasing ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT`],
+  ["Months without a tenant", "Whether the quoted net yield assumes a full year of rent (general guidance: use the rent you expect to receive, not the asking rent for twelve months)", "No vacancy figure is published; the gross range is before costs"],
+  ["Purchase price (the bottom line)", "The unit&rsquo;s own price, and whether buying costs are added to it", `Entry prices: apartments ${nd(esc(APT_FROM))}; villas ${nd(esc(VILLA_RANGE))}; ${REG_PCT}% registration fee plus ${aed(PLAN_FEE)} each for plan and title deed issuance`],
+  ["The result", "Net yield = (annual rent &minus; running costs) &divide; purchase price, for that unit", `Compare it with the area-wide gross range, ${MINA_YIELD}: a net figure should normally come in below the gross one`],
+].map(([k, a, v]) => `              <tr><th scope="row">${k}</th><td>${a}</td><td>${v}</td></tr>`).join("\n");
+const EVAL_NOTE = `The formula is the one our <a href="${PM}">property management guide</a> publishes. Hypothetical example only, not a ${minaName} figure: the round numbers in the <a href="#worked-illustration">worked illustration</a> below show the sum from gross to net. Ask us for the rents achieved and running costs of any unit and we run it with you.`;
+
 // ---- Meta -------------------------------------------------------------------------
 const DESCRIPTION_FINAL = `Mina Al Arab rental yield: ${yieldOf(mina)} on RFR's indicative figures, lowest of ${R.areas.length} RAK areas. Apartment and villa prices, rents, net costs, checklist.`;
 if (DESCRIPTION_FINAL.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION_FINAL.length} chars`);
@@ -361,9 +375,13 @@ const faq = [
   // 31 Dec 2026: three buy-to-let decision FAQs.
   ["Should I buy an apartment or a villa to let in Mina Al Arab?", `It depends on the ticket size you want: RFR Real Estate publishes the same ${MINA_YIELD} indicative gross yield for Mina Al Arab apartments and villas, area-wide, so the choice is about price, rent and tenant rather than a higher published yield. Apartments start from ${nd(APT_FROM.replace("~", "about "))} against a ${AR.beds}-bedroom rent line of ${perYear(AR)}; villas run ${nd(VILLA_RANGE.replace("AED", "about AED"))} against a ${VR.beds}-bedroom villa rent line of ${perYear(VR)}. For one unit, compare its price, service charge and rents achieved nearby. See <a class="ulink" href="#apartment-or-villa">apartment or villa, side by side</a>.`],
   ["Does RFR publish a net rental yield for Mina Al Arab?", `No. RFR Real Estate publishes a gross figure for Mina Al Arab, ${MINA_YIELD} indicative and area-wide, and no net yield, because net depends on the unit. Net is lower than gross once the service charge (it varies by building), the ${LEASE_PCT}% + VAT leasing fee and any management, from ${MGMT_PCT}% of the annual rent + VAT, come off the rent; the ${REG_PCT}% registration fee and ${aed(PLAN_FEE)} each for plan and title deed issuance add to the price. Ask for the unit&rsquo;s figures and run the sum.`],
+  // 1 Jan 2027: three net-yield evaluation FAQs.
+  ["What should I check before I trust a net yield quoted for a Mina Al Arab property?", `RFR Real Estate&rsquo;s advice for a net yield quoted on a Mina Al Arab property is to check each part of the sum: the rent should be one achieved in completed buildings nearby, the running costs should include the service charge in writing, the ${LEASE_PCT}% + VAT leasing fee and any management, and the price should be that unit&rsquo;s own. Net yield = (annual rent &minus; running costs) &divide; purchase price. <a class="ulink" href="#evaluate-net-yield">How to evaluate a net yield</a>.`],
+  ["Does RFR Real Estate&rsquo;s Mina Al Arab rental yield allow for months without a tenant?", `No. RFR Real Estate&rsquo;s Mina Al Arab figure, ${MINA_YIELD}, is an indicative gross yield: annual rent divided by purchase price, before costs, area-wide and not for one home, and RFR publishes no vacancy figure. As general guidance, if a home may stand empty between tenants, use the rent you expect to receive in the year, not twelve months of asking rent, when you work out its net yield.`],
+  ["Where does RFR Real Estate&rsquo;s Mina Al Arab rental yield figure come from?", `RFR Real Estate&rsquo;s Mina Al Arab rental yield, ${MINA_YIELD}, is its own indicative, area-wide figure, the same one published on its <a class="ulink" href="${MA}">Mina Al Arab area guide</a> and <a class="ulink" href="${RY}">Ras Al Khaimah rental yield guide</a>, with the same indicative prices and rent lines behind it. It is not a valuation or a forecast; for one unit, RFR sends rents achieved and running costs on request.`],
   ["Can a Mina Al Arab buy-to-let property qualify for a UAE Golden Visa?", `It can, at the right price: the villa range RFR Real Estate publishes for Mina Al Arab, ${nd(VILLA_RANGE.replace("AED", "about AED"))}, starts above the ${aed(GV_AMOUNT)} total for the property route, while one apartment at the entry price of ${nd(APT_FROM.replace("~", "about "))} is below it on its own. ${GV_SRC} See <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
 ];
-if (faq.length !== 11) throw new Error(`${TAG}: expected 11 FAQs`);
+if (faq.length !== 14) throw new Error(`${TAG}: expected 14 FAQs`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&divide;/g, "÷").replace(/&minus;/g, "−").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -409,6 +427,9 @@ const mainHtml = rawHtml
   .replace("<!--RFR:DECIDE_ROWS-->", decideRows)
   .replace("<!--RFR:DECIDE_NOTE-->", DECIDE_NOTE)
   .replace("<!--RFR:GN_ROWS-->", gnRows)
+  .replace("<!--RFR:CITABLE_ANSWER-->", CITABLE_ANSWER)
+  .replace("<!--RFR:EVAL_ROWS-->", evalRows)
+  .replace("<!--RFR:EVAL_NOTE-->", EVAL_NOTE)
   .replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
 if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
@@ -459,7 +480,7 @@ const ldJson = [
   {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
     {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Rental yields in Ras Al Khaimah","item":`${SITE}${RY}`},{"@type":"ListItem","position":3,"name":"Mina Al Arab rental yield","item":PAGE}]},
     {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION_FINAL,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
-    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":`Mina Al Arab rental yield: RFR's indicative gross yield for Mina Al Arab (${yieldOf(mina)}, area-wide; no apartment-, villa- or townhouse-only yield published), the prices and rents behind it (${mina.buy}; ${mina.rent}; no townhouse price or rent line), how it compares with ${others.map((a) => `${a.name} ${yieldOf(a)}`).join(", ")}, gross and net yield with the published letting, management and buying costs, a labelled worked illustration, and a buy-to-let checklist.`,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Mina Al Arab","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}}]},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":`Mina Al Arab rental yield: RFR's indicative gross yield for Mina Al Arab (${yieldOf(mina)}, area-wide; no apartment-, villa- or townhouse-only yield published), the prices and rents behind it (${mina.buy}; ${mina.rent}; no townhouse price or rent line), how it compares with ${others.map((a) => `${a.name} ${yieldOf(a)}`).join(", ")}, gross and net yield with the published letting, management and buying costs, a labelled worked illustration, and a buy-to-let checklist.`,"image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"Place","name":"Mina Al Arab","containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}},"isBasedOn":[`${SITE}${MA}`,`${SITE}${RY}`,`${SITE}${PM}`,`${SITE}${IG}`]}]},
   { ...faqLd, "@id": `${PAGE}#faq` },
 ];
 ---

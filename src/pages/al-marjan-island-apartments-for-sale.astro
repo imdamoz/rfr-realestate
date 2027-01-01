@@ -32,7 +32,7 @@ import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../al-marjan-island-apartments-for-sale-main.html?raw";
 import { RFR as R } from "../data.js";
-import { ORG_WEBSITE, PROJECT_PAGES, MARJAN_APTS_PATH, STUDIOS_PATH, ONE_BED_PATH, TWO_BED_PATH, THREE_BED_PATH, BRANDED, bedRange, hasStudios, hasOneBed, hasTwoBed, hasThreeBed } from "../project-pages.js";
+import { ORG_WEBSITE, PROJECT_PAGES, MARJAN_APTS_PATH, PENTHOUSES_PATH, MARJAN_VILLAS_PATH, STUDIOS_PATH, ONE_BED_PATH, TWO_BED_PATH, THREE_BED_PATH, BRANDED, bedRange, hasStudios, hasOneBed, hasTwoBed, hasThreeBed } from "../project-pages.js";
 import { faqFromHtml } from "../seo-jsonld.js";
 
 const TAG = "al-marjan-island-apartments-for-sale";
@@ -43,7 +43,7 @@ const TITLE = "Al Marjan Island Apartments for Sale: Prices & Projects | RFR";
 const H1 = "Al Marjan Island apartments for sale: prices, projects and listings";
 const IMAGE = `${SITE}/media/rak/rak-breeze-island.jpg`;
 const PUBLISHED = "2026-12-23";
-const MODIFIED = "2026-12-31";
+const MODIFIED = "2027-01-01";
 const LAW_URL = "https://mun.rak.ae/wp-content/uploads/2024/09/Law-No.-11-of-2021-On-%E2%80%8BLand-Register-In-Emirate-od-Ras-Al-Khaimah-.pdf";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== MARJAN_APTS_PATH) throw new Error(`${TAG}: PATH does not match MARJAN_APTS_PATH in project-pages.js`);
@@ -467,6 +467,28 @@ const FAQ_PROJECT_FIT = [`Which Al Marjan Island apartment project should I buy 
 const FAQ_STUDIO_PROJECTS = [`Which Al Marjan Island projects sell studio apartments?`, `${cap(word(studioProjects.length))} of the ${word(nAll)} off-plan launches RFR Real Estate lists on Al Marjan Island include studios: ${listPhrase(studioProjects.map((p) => `${esc(p.name)} (from ${aed(p.from)}, handover ${esc(p.handover)})`))}. A starting price is the launch&rsquo;s lowest entry point across its unit mix. Studios across the Emirate: <a class="ulink" href="${STUDIOS_PATH}">studios for sale in Ras Al Khaimah</a>.`];
 if (!beforeWynn.length || !gvAtStart.length || !studioProjects.length) throw new Error(`${TAG}: a buyer-comparison FAQ no longer reads true`);
 
+// ---- Citable answer, buyer-route table and three FAQs (1 Jan 2027) ---------------------
+// Every count, price, status and handover is read from data.js; the "can suit" column is
+// labelled general guidance. Penthouses and sky villas come from the unit mix only (no price).
+const pentProjects = projects.filter((p) => /penthouses?/i.test(p.mix));
+const skyProjects = projects.filter((p) => /sky villas?/i.test(p.mix));
+const threePlus = projects.filter((p) => bedRange(p).max >= 3);
+if (!pentProjects.length || !skyProjects.length || !threePlus.length) throw new Error(`${TAG}: penthouse, sky-villa or 3-bed+ launches gone; re-write the buyer routes`);
+if (live.some((l) => l.beds >= 3 || /penthouse/i.test(l.title))) throw new Error(`${TAG}: a 3-bed+ or penthouse island apartment is now listed; re-write the 1 Jan FAQs`);
+const RFR_ANSWER = `RFR Real Estate, a licensed brokerage that works only in Ras Al Khaimah, lists ${word(nLive)} Al Marjan Island apartments for sale now, ${liveOffplan.length === nLive ? `${bothAll(nLive)} off-plan` : `${word(liveOffplan.length)} off-plan`}, from ${price(cheapest.price)} to ${price(dearest.price)}, and compares all ${word(nAll)} off-plan ${launchWord(nAll)} on the island, with starting prices of ${fromRange} and scheduled handovers from ${esc(handoverFirst)} to ${esc(handoverLast)}. Every figure in this guide is from RFR&rsquo;s own book, not a valuation.`;
+const rfrWords = RFR_ANSWER.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, " ").trim().split(/\s+/).length;
+if (rfrWords < 40 || rfrWords > 90) throw new Error(`${TAG}: RFR answer is ${rfrWords} words; keep it 40-90`);
+const ROUTE_ROWS = [
+  ["Buy a unit RFR lists now", `${cap(word(nLive))} ${aptNoun(nLive)}: ${listPhrase(live.map((l) => `<a href="#${esc(l.slug)}">${esc(l.title)}</a> (&ldquo;${esc(l.status)}&rdquo;)`))}`, `Asking prices ${price(cheapest.price)} to ${price(dearest.price)}`, `Scheduled handovers ${listPhrase([...new Set(live.map((l) => esc(l.handover)))])}`, "A buyer who wants a published unit price and status today"],
+  ["Ask for a unit in any launch", `All ${word(nAll)} off-plan ${launchWord(nAll)} on the island; plenty of what we sell never gets listed`, `Launch starting prices ${fromRange} (the lowest entry point, not a unit price)`, `Scheduled ${esc(handoverFirst)} to ${esc(handoverLast)}`, "A buyer with a size, view or brand in mind that no listed unit matches"],
+  ["A larger home: 3 bedrooms and up, penthouse or sky villa", `${cap(word(threePlus.length))} ${launchWord(threePlus.length)} go to 3 bedrooms or more; penthouses in the mix at ${projectLinks(pentProjects)}; sky villas at ${projectLinks(skyProjects)}`, "No penthouse or sky-villa price published; ask for the exact unit", "By launch; see the comparison above", `A family or an owner-occupier who wants space (<a href="${PENTHOUSES_PATH}">penthouses for sale in Ras Al Khaimah</a>)`],
+  ["Rent on the island first", nRent ? `${cap(word(nRent))} island ${aptNoun(nRent)} to rent: ${liveRent.map((l) => `${esc(l.title)} at ${price(l.price)} a year`).join("; ")}` : "None at the moment", `Island rent lines: ${islandRentLines}`, "Per the tenancy contract", "A buyer who wants to live on the island before choosing a launch"],
+].map(([a, b, c, d, e]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td><td>${e}</td></tr>`).join("\n");
+const ROUTE_NOTE = `The last column is general guidance, not advice for any one buyer. Handover dates are the developers&rsquo; schedules and can slip, so ask what happens if the date moves before you sign. Sky villas and penthouses against the standalone villas next door: <a href="${MARJAN_VILLAS_PATH}">Al Marjan Island villas for sale</a>.`;
+const FAQ_PENTHOUSE = ["Are there penthouses for sale on Al Marjan Island?", `RFR Real Estate lists no penthouse for sale on Al Marjan Island now, but ${word(pentProjects.length)} of the ${word(nAll)} off-plan launches in its book name penthouses in the unit mix: ${listPhrase(pentProjects.map((p) => `${projectLink(p, "ulink")} by ${esc(p.dev)} (${nd(esc(p.mix))}, from ${aed(p.from)}, scheduled handover ${esc(p.handover)})`))}. Those are launch starting prices, not penthouse prices. <a class="ulink" href="${PENTHOUSES_PATH}">Penthouses for sale in Ras Al Khaimah</a>.`];
+const FAQ_THREE_BED = ["Can I buy a 3-bedroom apartment on Al Marjan Island?", `Yes, off-plan: RFR Real Estate lists no 3-bedroom apartment for sale on Al Marjan Island now, but ${word(threePlus.length)} of the ${word(nAll)} launches in its book go to 3 bedrooms or more: ${listPhrase(threePlus.map((p) => `${esc(p.name)} (${nd(esc(p.mix))}, from ${aed(p.from)})`))}. Ask us for the price of the exact unit. <a class="ulink" href="${THREE_BED_PATH}">3 bedroom apartments for sale in Ras Al Khaimah</a>.`];
+const FAQ_ROUTE = ["Should I buy a listed Al Marjan Island apartment or ask for a unit in another launch?", `RFR Real Estate&rsquo;s general guidance for Al Marjan Island is that a listed unit gives you a published price and status today (${word(nLive)} listed, ${aed(cheapest.price)} to ${aed(dearest.price)}), while a unit in another of the ${word(nAll)} launches needs a unit-level price on enquiry, because a starting price is only the launch&rsquo;s lowest entry point. Compare the payment plan and handover of both. <a class="ulink" href="#buying-routes">The buyer routes compared</a>.`];
+
 // ---- FAQ (8) ------------------------------------------------------------------
 const faq = [
   ["How much does an apartment on Al Marjan Island cost?", `The apartments we list for sale on Al Marjan Island now run from ${aed(cheapest.price)} (${esc(lc(cheapest.title))}) to ${aed(dearest.price)} (${esc(lc(dearest.title))}). The ${word(nAll)} off-plan launches on the island have starting prices of ${fromRangePlain}; a starting price is the launch&rsquo;s lowest entry point across its unit mix. Our published island benchmark is ${nd(esc(island.buy))}. Ranges are indicative, not a valuation; ask us and we send exact figures for any unit.`],
@@ -486,8 +508,12 @@ const faq = [
   // 31 Dec 2026: two more, from the buyer comparison.
   FAQ_PROJECT_FIT,
   FAQ_STUDIO_PROJECTS,
+  // 1 Jan 2027: three more, from the buyer routes.
+  FAQ_PENTHOUSE,
+  FAQ_THREE_BED,
+  FAQ_ROUTE,
 ];
-if (faq.length !== 15) throw new Error(`${TAG}: expected 15 FAQs`);
+if (faq.length !== 18) throw new Error(`${TAG}: expected 18 FAQs`);
 if (!earliest.length || !branded.length || branded.length === nAll) throw new Error(`${TAG}: the handover or branded FAQ no longer reads true`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
@@ -524,6 +550,9 @@ const mainHtml = rawHtml
   .replace("<!--RFR:BUYER_LEDE-->", BUYER_LEDE)
   .replace("<!--RFR:BUYER_ROWS-->", BUYER_ROWS)
   .replace("<!--RFR:BUYER_NOTE-->", BUYER_NOTE)
+  .replace("<!--RFR:RFR_ANSWER-->", RFR_ANSWER)
+  .replace("<!--RFR:ROUTE_ROWS-->", ROUTE_ROWS)
+  .replace("<!--RFR:ROUTE_NOTE-->", ROUTE_NOTE)
   .replace("<!--RFR:START_TEXT-->", START_TEXT)
   .replace("<!--RFR:PLAN_TEXT-->", PLAN_TEXT)
   .replace("<!--RFR:TIERS_LEDE-->", TIERS_LEDE)

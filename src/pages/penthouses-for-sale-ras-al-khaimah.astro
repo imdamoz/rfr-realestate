@@ -1,0 +1,141 @@
+---
+// "Penthouses for sale in Ras Al Khaimah" buyer guide (published 1 Jan 2027), targeting
+// "penthouse apartments for sale Ras Al Khaimah", "penthouses for sale in Ras Al Khaimah" and
+// "Al Marjan Island penthouse for sale". Copy lives in ../penthouses-for-sale-ras-al-khaimah-main.html.
+// Sources, and nothing else:
+//   - every launch with penthouses (and the sky-villa launch shown for comparison): data.js
+//     projects[] (mix, dev, fromTxt, plan, handover, note), rendered here so it can't drift from /off-plan;
+//   - "no penthouse for sale on the public catalogue": data.js listings[] (checked below);
+//   - Royal Breeze penthouse sizes: the developer's brochure as quoted on /royal-breeze-al-hamra-village
+//     (checked against that page's HTML below);
+//   - fees, off-plan LTV, Golden Visa threshold: the same published figures as /property-registration-fees,
+//     /mortgage-ras-al-khaimah and /golden-visa-property-ras-al-khaimah.
+// RFR publishes no penthouse price, rent or yield: do not add one. Handovers are scheduled dates only:
+// never say a handover has happened. Penthouse considerations are labelled general guidance.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../penthouses-for-sale-ras-al-khaimah-main.html?raw";
+import rbHtml from "../royal-breeze-al-hamra-village-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, PENTHOUSES_PATH, PROJECT_PAGES, ROYAL_BREEZE_PATH, ROYAL_BREEZE_BROCHURE, MARJAN_VILLAS_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "penthouses-for-sale-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/penthouses-for-sale-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Penthouses for Sale in Ras Al Khaimah: Al Marjan Island | RFR";
+const H1 = "Penthouse apartments for sale in Ras Al Khaimah: what RFR publishes";
+const DESCRIPTION = "Penthouses for sale in Ras Al Khaimah: Al Marjan Island launches with penthouses, Royal Breeze penthouse sizes, buyer considerations and a viewing checklist.";
+const HERO_IMG = "media/rak/rak-marjan-seaview.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2027-01-01";
+const MODIFIED = "2027-01-01";
+const LTV_OFFPLAN = 50;          // % for any buyer, off-plan: /mortgage-ras-al-khaimah (LTV.offPlan)
+const GOLDEN_VISA = 2000000;     // AED, ICP total property value
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (/20\d\d/.test(TITLE)) throw new Error(`${TAG}: keep the year out of the title`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== PENTHOUSES_PATH) throw new Error(`${TAG}: PATH does not match PENTHOUSES_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 1 January 2027")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/–/g, "&ndash;").replace(/ · /g, "; ").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&hellip;/g, "…").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : arr.length === 2 ? `${arr[0]} and ${arr[1]}` : `${arr.slice(0, -1).join("; ")}; and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---- Projects (data.js) ---------------------------------------------------------------------
+const island = R.areas.find((a) => a.slug === "al-marjan-island");
+if (!island) throw new Error(`${TAG}: no Al Marjan Island area in data.js`);
+const isPent = (p) => /penthouses?/i.test(p.mix);
+const isSky = (p) => /sky villas?/i.test(p.mix);
+const pent = R.projects.filter(isPent).sort((a, b) => a.from - b.from);
+const sky = R.projects.filter(isSky).sort((a, b) => a.from - b.from);
+if (pent.length !== 2 || pent.map((p) => p.slug).join() !== "address,sora") throw new Error(`${TAG}: launches with penthouses changed (${pent.map((p) => p.slug)}); re-write the copy`);
+if (sky.length !== 1 || sky[0].slug !== "jw") throw new Error(`${TAG}: sky-villa launches changed; re-write the comparison row`);
+const pentForSale = R.listings.filter((l) => l.cat === "buy" && /penthouse/i.test(`${l.type} ${l.title} ${l.desc || ""}`));
+if (pentForSale.length) throw new Error(`${TAG}: a penthouse for sale is now listed; re-write "no penthouse on the public catalogue"`);
+const projLink = (p, cls = "") => `<a${cls ? ` class="${cls}"` : ""} href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a>`;
+const plan = (p) => esc(p.plan.replace(/ /g, ""));
+const [address, sora] = [pent.find((p) => p.slug === "address"), pent.find((p) => p.slug === "sora")];
+const jw = sky[0];
+const pPhrase = (p) => `${projLink(p)} by ${esc(p.dev)} (&ldquo;${nd(p.mix)}&rdquo;, from ${esc(p.fromTxt)}, ${plan(p)} plan, scheduled handover ${esc(p.handover)})`;
+
+// ---- Royal Breeze (quoted on /royal-breeze-al-hamra-village) ---------------------------------
+for (const s of ["<th scope=\"row\">Penthouse</th><td>232&ndash;262 sq.m</td><td>2,499&ndash;2,818 sq.ft</td>", "Penthouses are the largest type in the brochure"])
+  if (!rbHtml.includes(s)) throw new Error(`${TAG}: /royal-breeze-al-hamra-village no longer publishes "${s}"; re-check the Royal Breeze copy`);
+if (!rawHtml.includes("232&ndash;262 sq.m (2,499&ndash;2,818 sq.ft)")) throw new Error(`${TAG}: Royal Breeze sizes missing from the page`);
+
+// ---- Comparison table -----------------------------------------------------------------------
+const projRow = (p, kind) => `              <tr><th scope="row">${projLink(p)}${kind === "sky" ? " (sky villas, for comparison)" : ""}</th><td><a href="/al-marjan-island">${esc(island.name)}</a></td><td>${esc(p.dev)}</td><td>${nd(p.mix)}</td><td>${price(p.from)}</td><td>${plan(p)}</td><td>${esc(p.handover)} (scheduled)</td><td>${esc(p.note)}</td></tr>`;
+const RB_ROW = `              <tr><th scope="row"><a href="${ROYAL_BREEZE_PATH}">Royal Breeze</a></th><td><a href="/al-hamra-village">Al Hamra Village</a></td><td>As named in the <a href="${ROYAL_BREEZE_BROCHURE}" target="_blank" rel="noopener">developer&rsquo;s brochure</a></td><td>Studios to penthouses; penthouses 232&ndash;262 sq.m (2,499&ndash;2,818 sq.ft)</td><td>None published; RFR has no Royal Breeze listing today</td><td>&ndash;</td><td>&ndash;</td><td>Executive and penthouse apartments with views of Al Hamra Golf Club, next to the Al Hamra Marina and Yacht Club</td></tr>`;
+const COMPARE_ROWS = [...pent.map((p) => projRow(p, "pent")), RB_ROW, ...sky.map((p) => projRow(p, "sky"))].join("\n");
+const COMPARE_SUMMARY = `Of the ${NUM[R.projects.length]} off-plan launches in RFR&rsquo;s book, all on ${esc(island.name)}, ${NUM[pent.length]} name penthouses in the unit mix, with launch starting prices of ${price(pent[0].from)} and ${price(pent[pent.length - 1].from)}; those are each launch&rsquo;s lowest entry point, not penthouse prices. ${projLink(jw)} lists sky villas instead. Every launch side by side: <a href="/off-plan">off-plan projects in Ras Al Khaimah</a>.`;
+
+const BOOK_TEXT = `RFR lists no ready penthouse for sale on its public catalogue now. In its off-plan book on ${esc(island.name)}, ${listPhrase(pent.map(pPhrase))} name penthouses in the unit mix. As we describe them: ${esc(address.name)} is &ldquo;${esc(address.note)}&rdquo;; ${esc(sora.name)} is &ldquo;${esc(sora.note)}&rdquo;`;
+const NO_PRICE_TEXT = `We publish no penthouse price. Our island benchmark (${nd(island.buy)}) covers apartments and branded units and does not cover penthouses, and the indicative gross yield we publish for the island, ${nd(island.yield)}, is area-wide, not a penthouse figure; floor, view, size and the payment plan move the price of any unit, so ask us for exact figures.`;
+
+const DECISION_ROWS = [
+  ["The top floor of a tower, with a view", "Penthouse", `Penthouses in the mix at ${listPhrase(pent.map((p) => projLink(p)))} on ${esc(island.name)}`],
+  ["A large apartment-tower home with hotel-style services", "Penthouse or sky villa; compare the floor plans", `${projLink(address)} (&ldquo;${esc(address.note)}&rdquo;) and sky villas at ${projLink(jw)}`],
+  ["A home you can live in or let now", "Ready or resale unit", `No ready penthouse listed; we source penthouses on enquiry, and <a href="${ROYAL_BREEZE_PATH}">Royal Breeze</a> in Al Hamra Village lists penthouses in its brochure`],
+  ["A plot and a garden of your own", "Standalone villa", `Not on the island: villas are next door in Al Hamra Village and Mina Al Arab (<a href="${MARJAN_VILLAS_PATH}">the villa alternatives</a>)`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `RFR Real Estate lists no ready penthouse for sale in Ras Al Khaimah on its public catalogue now. In its off-plan book, ${NUM[pent.length]} ${esc(island.name)} launches name penthouses in the unit mix: ${listPhrase(pent.map(pPhrase))}. Those are launch starting prices, not penthouse prices. In Al Hamra Village, the Royal Breeze brochure lists penthouses of 232&ndash;262 sq.m.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 95) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-95`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const faq = [
+  ["What penthouses are for sale in Ras Al Khaimah?", `RFR Real Estate lists no ready penthouse for sale in Ras Al Khaimah on its public catalogue now. In its off-plan book, ${listPhrase(pent.map(pPhrase))} name penthouses in the unit mix, both on ${esc(island.name)}. We also source penthouses on enquiry. <a class="ulink" href="#compare">Penthouse options side by side</a>.`],
+  ["Is there a penthouse for sale on Al Marjan Island?", `Yes, off-plan: RFR Real Estate&rsquo;s book has ${NUM[pent.length]} ${esc(island.name)} launches with penthouses in the unit mix, ${listPhrase(pent.map((p) => `${esc(p.name)} by ${esc(p.dev)} (${nd(p.mix)})`))}. We publish no penthouse price for the island, so ask us which penthouse units are available and at what price. <a class="ulink" href="/al-marjan-island-apartments-for-sale">Al Marjan Island apartments for sale</a>.`],
+  ["How much does a penthouse cost in Ras Al Khaimah?", `RFR Real Estate publishes no penthouse price for Ras Al Khaimah. The launches in its book with penthouses start from ${price(address.from)} (${esc(address.name)}) and ${price(sora.from)} (${esc(sora.name)}), but a starting price is a launch&rsquo;s lowest entry point across its unit mix, not the price of a penthouse, so ask for the price of the exact unit. <a class="ulink" href="#what-rfr-publishes">What we publish</a>.`],
+  ["Are there penthouses in Al Hamra Village?", `RFR Real Estate quotes the Royal Breeze developer&rsquo;s brochure, which describes executive and penthouse apartments in Al Hamra Village with penthouse gross areas of 232&ndash;262 sq.m (2,499&ndash;2,818 sq.ft). RFR has no Royal Breeze listing today and publishes no Royal Breeze price. <a class="ulink" href="${ROYAL_BREEZE_PATH}">Royal Breeze, Al Hamra Village</a>.`],
+  ["Does a penthouse in Ras Al Khaimah qualify for a Golden Visa?", `RFR Real Estate&rsquo;s reading of the published ICP rule is that it depends on the price of the exact unit: the property has to have a total value of at least ${aed(GOLDEN_VISA)}. The launch starting prices of the launches with penthouses are at or above that figure, but they are not penthouse prices. RFR does not issue visas or give immigration advice. <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa property in Ras Al Khaimah</a>.`],
+  ["Can I get a mortgage on an off-plan penthouse in Ras Al Khaimah?", `RFR Real Estate&rsquo;s mortgage guide gives the Central Bank cap: up to ${LTV_OFFPLAN}% of the value of an off-plan property for any buyer, so at least half comes from your own money. You can also pay the developer&rsquo;s schedule instead, for example ${esc(address.name)}&rsquo;s ${plan(address)} or ${esc(sora.name)}&rsquo;s ${plan(sora)} plan. <a class="ulink" href="/mortgage-ras-al-khaimah">Mortgages in Ras Al Khaimah</a>.`],
+  ["What fees does a penthouse buyer pay in Ras Al Khaimah?", `RFR Real Estate publishes the same buyer fees for a penthouse as for any home in Ras Al Khaimah: RAK Municipality&rsquo;s registration fee of 2% of the market value, plus AED 200 for plan issuance and AED 200 for the title deed, and 0.1% of the loan if there is a mortgage. Our agency fee is 2% + VAT; developer charges are separate. <a class="ulink" href="/property-registration-fees-ras-al-khaimah">Property registration fees</a>.`],
+  ["Should I buy a penthouse or a sky villa on Al Marjan Island?", `RFR Real Estate&rsquo;s general guidance is that a penthouse or a sky villa on Al Marjan Island depends on the floor plan, the view and the price of the exact unit; neither has a plot of its own. In its book, penthouses are in the mix at ${listPhrase(pent.map((p) => esc(p.name)))}, and sky villas at ${esc(jw.name)} (from ${esc(jw.fromTxt)}, scheduled handover ${esc(jw.handover)}). <a class="ulink" href="${MARJAN_VILLAS_PATH}">Sky villas and penthouses</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+for (const [q, a] of faq) if (!toText(a).replace(/^Yes, off-plan: /, "").slice(0, 90).includes("RFR Real Estate")) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:COMPARE_ROWS-->", COMPARE_ROWS)
+  .replace("<!--RFR:COMPARE_SUMMARY-->", COMPARE_SUMMARY)
+  .replace("<!--RFR:BOOK_TEXT-->", BOOK_TEXT)
+  .replace("<!--RFR:NO_PRICE_TEXT-->", NO_PRICE_TEXT)
+  .replace("<!--RFR:DECISION_ROWS-->", DECISION_ROWS)
+  .replace("<!--RFR:LTV_OFFPLAN-->", String(LTV_OFFPLAN))
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Guards: no out-of-scope areas, no invented penthouse price, no handover asserted as done.
+const plainMain = toText(mainHtml);
+if (/Butain|Al Riffa|penthouses? (?:from|at|costs?|priced at|start(?:s)? at) AED|handed over|has been handed|was handed/i.test(plainMain)) throw new Error(`${TAG}: out-of-scope, penthouse-price or handover-done copy on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for sale","item":`${SITE}/apartments-for-sale-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Penthouses for sale","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Penthouses for sale in Ras Al Khaimah from RFR's own off-plan book: the Al Marjan Island launches that name penthouses in their unit mix, with developer, launch starting price (not a penthouse price), payment plan and scheduled handover; Royal Breeze penthouse sizes in Al Hamra Village from the developer's brochure; buyer considerations labelled as general guidance; a viewing checklist; fees, off-plan mortgage cap and the Golden Visa threshold. RFR publishes no penthouse price.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},"citation":[ROYAL_BREEZE_BROCHURE]},
+    {"@type":"ItemList","@id":`${PAGE}#projects`,"name":"Off-plan launches with penthouses in RFR's book, Ras Al Khaimah","numberOfItems":pent.length,"itemListElement":pent.map((p, i) => ({"@type":"ListItem","position":i + 1,"name":`${p.name}, ${island.name} (${p.dev}; ${p.mix})`,"url":`${SITE}${PROJECT_PAGES[p.slug]}`}))}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="penthouses-for-sale-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

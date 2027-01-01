@@ -20,7 +20,7 @@ const H1 = "Can you get a UAE Golden Visa by buying property in Ras Al Khaimah?"
 const DESCRIPTION = "Yes. Own UAE property worth AED 2,000,000 or more, including in Ras Al Khaimah, and you can apply to ICP for a Golden Visa. Rules, steps, documents and term.";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-11-24";
-const MODIFIED = "2026-12-31";
+const MODIFIED = "2027-01-01";
 
 // [step name, step HTML]. JSON-LD gets the same text with tags stripped.
 const steps = [
@@ -88,7 +88,13 @@ const GV_NEW_FAQS = [
   ["Can a cheaper apartment in Ras Al Khaimah count towards a Golden Visa?", `Yes, as part of a total. RFR Real Estate&rsquo;s entry-level apartment benchmarks (${listN(aptEntries)}) are below AED 2,000,000, so one such apartment does not reach the total on its own, but ICP counts one or more properties with a total value of at least AED 2,000,000, so it can count alongside other property registered in your name. RFR does not give immigration advice; ICP decides every application.`],
 ];
 faq.push(...GV_NEW_FAQS);
-if (faq.length !== 14) throw new Error("golden-visa-property: expected 14 FAQs");
+// 1 Jan 2027: a buyer checklist (in the partial) and two FAQs, restating published rules only.
+const GV_CHECKLIST_FAQS = [
+  ["What should I check on a unit before buying it for a Golden Visa in Ras Al Khaimah?", `RFR Real Estate&rsquo;s Golden Visa buyer checklist for a Ras Al Khaimah unit: confirm the building is in a freehold area; compare the unit&rsquo;s own price, not a launch starting price, with the AED 2,000,000 total; add up every unit registered in your name; for off-plan, buy from an approved local real estate company; for a mortgage, use an approved local bank; and arrange UAE health insurance. ICP decides every application. <a class="ulink" href="#golden-visa-buyer-checklist">The buyer checklist</a>.`],
+  ["Does the asking price or the registered value count for the Golden Visa?", `RFR Real Estate&rsquo;s reading of ICP&rsquo;s documents is that the registered value is what you prove: ICP asks for a letter from the land registration department confirming that you own one or more properties with a total value of at least AED 2,000,000. So confirm the registered value of the exact unit, not just the asking price. RFR does not give immigration advice; ICP decides every application.`],
+];
+faq.push(...GV_CHECKLIST_FAQS);
+if (faq.length !== 16) throw new Error("golden-visa-property: expected 16 FAQs");
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("golden-visa-property: duplicate FAQ question");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/\s+/g, " ").trim();

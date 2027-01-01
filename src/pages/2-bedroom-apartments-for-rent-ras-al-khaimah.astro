@@ -28,7 +28,7 @@ import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../2-bedroom-apartments-for-rent-ras-al-khaimah-main.html?raw";
 import { RFR as R } from "../data.js";
-import { ORG_WEBSITE, TWO_BED_RENT_PATH, TWO_BED_PATH, MARJAN_RENT_APTS_PATH, HAMRA_RENT_APTS_PATH, MINA_RENT_APTS_PATH, DOWNTOWN_RENT_APTS_PATH, ONE_BED_RENT_PATH } from "../project-pages.js";
+import { ORG_WEBSITE, TWO_BED_RENT_PATH, TWO_BED_PATH, MARJAN_RENT_APTS_PATH, HAMRA_RENT_APTS_PATH, MINA_RENT_APTS_PATH, DOWNTOWN_RENT_APTS_PATH, ONE_BED_RENT_PATH, DUPLEX_RENT_PATH, FURNISHED_RENT_PATH } from "../project-pages.js";
 import { faqFromHtml } from "../seo-jsonld.js";
 
 const TAG = "2-bedroom-apartments-for-rent-ras-al-khaimah";
@@ -40,7 +40,7 @@ const H1 = "2-bedroom apartments for rent in Ras Al Khaimah: rents, listings and
 const HERO_IMG = "media/rfr/duplex-1.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-29";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2027-01-01";
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%202-bedroom%20apartment%20to%20rent%20in%20Ras%20Al%20Khaimah.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== TWO_BED_RENT_PATH) throw new Error(`${TAG}: PATH does not match TWO_BED_RENT_PATH in project-pages.js`);
@@ -325,6 +325,19 @@ const extraFaq = [
   ["How does 2 BHK rent compare with 1 BHK rent in Ras Al Khaimah?", `RFR Real Estate publishes both a one-bedroom and a two-bedroom rent line only for ${listPhrase(bothSizes.map((a) => esc(a.name)))}: ${listPhrase(bothSizes.map((a) => `a 1 BHK ${onIn(a)} rents for ${perYear(oneOf(a))} and a 2 BHK for ${perYear(twoOf(a))}`))}.${oneOnly.length ? ` For ${listPhrase(oneOnly.map((a) => esc(a.name)))} we publish a one-bedroom line only.` : ""}${twoOnly.length ? ` For ${listPhrase(twoOnly.map((a) => esc(a.name)))} we publish a two-bedroom line only.` : ""} So there is no like-for-like comparison elsewhere. One-bedroom rents by area: <a class="ulink" href="${ONE_BED_RENT_PATH}">one-bedroom apartments for rent in Ras Al Khaimah</a>.`],
 ];
 
+// ---- 2 BHK layout answer and two more FAQs (1 Jan 2027) ----------------------------
+// Every home, status and bathroom count is data.js; "a duplex is a home on two floors" is
+// labelled general. Links the duplex and furnished renter guides published 1 Jan 2027.
+const isDuplex2 = (l) => /duplex/i.test(l.type);
+if (!twoRent.length || !twoRent.every(isDuplex2)) throw new Error(`${TAG}: not every 2-bedroom rental is a duplex; re-write the 2 BHK layout answer and FAQs`);
+const baths2 = [...new Set(twoRent.map((l) => l.baths))];
+if (baths2.length !== 1) throw new Error(`${TAG}: the 2 BHK duplex bathroom counts differ; re-write the layout answer`);
+const BHK_LAYOUT = `Every 2 BHK RFR Real Estate lets in Ras Al Khaimah now is a furnished duplex with ${word(baths2[0])} bathrooms: ${listSemi(twoRent.map(withStatus))}. In general, a duplex is a home on two floors joined by an internal staircase. RFR lets no single-level 2 BHK right now; if you need one, send your budget and move-in date. Duplexes compared: <a href="${DUPLEX_RENT_PATH}">duplex apartments for rent in Ras Al Khaimah</a>; every furnished home: <a href="${FURNISHED_RENT_PATH}">furnished apartments for rent in Ras Al Khaimah</a>.`;
+const layoutFaq = [
+  ["Is every 2 BHK RFR lets in Ras Al Khaimah a duplex?", `Yes, right now: both 2 BHK homes RFR Real Estate lets in Ras Al Khaimah are furnished duplexes with ${word(baths2[0])} bathrooms: ${listSemi(twoRent.map(withStatus))}. In general, a duplex is a home on two floors joined by an internal staircase. <a class="ulink" href="${DUPLEX_RENT_PATH}">Duplex apartments for rent in Ras Al Khaimah</a>.`],
+  ["Can I rent a single-level 2 BHK in Ras Al Khaimah?", `RFR Real Estate lets no single-level 2 BHK in Ras Al Khaimah right now: both two-bedroom homes on its rental book are duplexes. Its published two-bedroom rent lines (${LINES_SENTENCE}) are not split by layout, so send your budget, area and move-in date and RFR looks for a single-level home for you. <a class="ulink" href="#contact">Ask an advisor</a>.`],
+];
+
 // ---- FAQ (10) -----------------------------------------------------------------
 const faq = [
   ["What does 2 BHK mean in Ras Al Khaimah?", `${BHK_DEF}. It is the wording many renters from India use; RFR Real Estate&rsquo;s listings call the same home a 2-bed or two-bedroom apartment. RFR lets ${word(twoRent.length)} of them in Ras Al Khaimah now: ${listSemi(twoRent.map(withStatus))}.`],
@@ -336,8 +349,10 @@ const faq = [
   ["How do I rent a 2-bedroom apartment in Ras Al Khaimah?", `With RFR Real Estate, renting a two-bedroom apartment in Ras Al Khaimah takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} We publish no standard deposit amount: it is agreed with the landlord for each home. Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
   ["What does RFR charge landlords to let a 2-bedroom apartment?", `RFR Real Estate&rsquo;s leasing fee is ${LEASE_PCT}% + VAT, in writing up front. If you want us to manage the apartment too, management is from ${MGMT_PCT}% of the annual rent, + VAT: ${lc(PM_SRC)} We check tenants&rsquo; ID, visa, income and past landlord references, and you approve every tenant. Full details: <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
   ...extraFaq,
+  // 1 Jan 2027: two more 2 BHK questions (layout).
+  ...layoutFaq,
 ];
-if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
+if (faq.length !== 12) throw new Error(`${TAG}: expected 12 FAQs`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -359,6 +374,7 @@ const mainHtml = rawHtml
   .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
   .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
   .replace("<!--RFR:BHK_RENT_ANSWER-->", BHK_RENT_ANSWER)
+  .replace("<!--RFR:BHK_LAYOUT-->", BHK_LAYOUT)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:BHK_TEXT-->", BHK_TEXT)
   .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)

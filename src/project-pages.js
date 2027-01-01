@@ -71,6 +71,12 @@ const DIRECT_ANSWER_LINKED = "2026-12-31";
 // off-plan mortgage cap), and the day they were added. Nikki Beach: 1 Jan 2027.
 const BUYER_GOAL_SLUGS = ["nikki"];
 const BUYER_GOAL_LINKED = "2027-01-01";
+// Non-branded project pages that carry an "in one answer" block linking MARJAN_APTS_PATH and two
+// more FAQs (against the other island launches; paying before handover on the listed unit), and
+// the day they were added. Costa Mare: 1 Jan 2027 evening (the page ChatGPT linked for "Al Marjan
+// Island apartments for sale").
+const ISLAND_ANSWER_SLUGS = ["costa"];
+const ISLAND_ANSWER_LINKED = "2027-01-01";
 // The Central Bank of the UAE cap on off-plan mortgages, as published on
 // /off-plan-vs-ready-property-ras-al-khaimah and /mortgage-ras-al-khaimah.
 const OFF_PLAN_LTV = 50;
@@ -233,6 +239,12 @@ export const FURNISHED_RENT_PATH = "/furnished-apartments-for-rent-ras-al-khaima
 // rendered from data.js listings[] (type "Duplex apartment") on the page itself. RFR publishes
 // no duplex rent line and no duplex premium: do not add them.
 export const DUPLEX_RENT_PATH = "/duplex-apartments-for-rent-ras-al-khaimah";
+// Penthouses for sale in Ras Al Khaimah: the buyer guide (published 1 Jan 2027) for "penthouse
+// apartments for sale Ras Al Khaimah", "penthouses for sale in Ras Al Khaimah" and "Al Marjan Island
+// penthouse for sale". Not generated here: every launch with penthouses is rendered from data.js
+// projects[] (mix) on the page itself; Royal Breeze sizes are checked against its page. RFR publishes
+// no penthouse price, rent or yield: do not add them.
+export const PENTHOUSES_PATH = "/penthouses-for-sale-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
@@ -345,7 +357,7 @@ export function buildProjectPage(slug) {
   // Every generated page links MARJAN_APTS_PATH (all launches are on the island),
   // the most recent of the guide links, so it sets dateModified for all of them.
   const hasExtraFaqs = EXTRA_FAQ_SLUGS.includes(slug);
-  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : []), ...(BUYER_GOAL_SLUGS.includes(slug) ? [BUYER_GOAL_LINKED] : [])].sort().at(-1);
+  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : []), ...(BUYER_GOAL_SLUGS.includes(slug) ? [BUYER_GOAL_LINKED] : []), ...(ISLAND_ANSWER_SLUGS.includes(slug) ? [ISLAND_ANSWER_LINKED] : [])].sort().at(-1);
   const marjanAptsPara = `          <p>${name} is one of the ${nine} off-plan launches on ${AREA} that we compare, alongside every apartment we list for sale and to rent on the island: <a href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.</p>\n`;
   const threeBedCount = THREE_BED_PROJECTS.length;
   const threeBedPara = offersThreeBed
@@ -547,6 +559,27 @@ ${rows}
       [`How much do I pay before handover at ${name}?`, `On the ${NUM[unit.beds]}-bedroom unit RFR Real Estate lists at ${name}, ${aed(unit.price)} on ${an(plan)} ${plan} plan, ${during}% during construction is ${aed(preAmt)} and ${after}% on or after handover is ${aed(postAmt)}. Ask for the SPA payment schedule in writing. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Off-plan payment plans in Ras Al Khaimah</a>.`],
       [`Can I get a mortgage on ${name}?`, `${name} is off-plan, and RFR Real Estate&rsquo;s guides quote the Central Bank of the UAE cap of ${OFF_PLAN_LTV}% of the property value on off-plan mortgages; on the ${aed(unit.price)} ${NUM[unit.beds]}-bedroom unit RFR lists there, that is at most ${aed(loanMax)}. Without a mortgage, the ${plan} developer plan above applies. Confirm terms with the bank before you sign. <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">Off-plan vs ready property</a>.`],
     );
+    if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
+  }
+  // 1 Jan 2027: an "in one answer" block naming RFR Real Estate and linking the island apartment
+  // guide, and two more FAQs, on the pages in ISLAND_ANSWER_SLUGS only; every fact from data.js.
+  if (ISLAND_ANSWER_SLUGS.includes(slug)) {
+    if (isBranded || DIRECT_ANSWER_SLUGS.includes(slug)) throw new Error(`project-pages: ${slug} is in ISLAND_ANSWER_SLUGS but already has a branded direct answer`);
+    const unit = units[0];
+    if (units.length !== 1 || !unit) throw new Error(`project-pages: ${slug} no longer has exactly one listed unit; re-write the island answer`);
+    const preAmt = Math.round((unit.price * during) / 100);
+    const postAmt = unit.price - preAmt;
+    const unitTxt = `the ${esc(lcFirst(unit.title))} (${sizeTxt(unit)}, ${esc(lcFirst(unit.view))} view) at ${price(unit.price)}, listed &ldquo;${esc(unit.status)}&rdquo;`;
+    directAnswerHtml = `        <div class="ans ans-wide" id="direct-answer">
+          <h2>${name} in one answer</h2>
+          <p>${name} is ${esc(p.dev)}&rsquo;s off-plan launch of ${mix} on <a href="/al-marjan-island">${AREA}</a>, Ras Al Khaimah, from ${fromSpan} (${priceRank}), on ${an(plan)} ${plan} plan with a scheduled ${esc(p.handover)} handover. RFR Real Estate lists ${unitTxt}, and compares it with every apartment it lists for sale on the island: <a href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.</p>
+        </div>
+`;
+    faq.push(
+      [`How does ${name} compare with other ${AREA} apartment launches?`, `RFR Real Estate lists ${name} from ${esc(p.fromTxt)}, ${priceRank.replace(/<[^>]+>/g, "")}, on ${an(plan)} ${plan} plan (${planCompare || `plans across the ${nine} run ${planRange}`}), with a scheduled ${esc(p.handover)} handover: ${handoverRank}. Every launch and every apartment RFR lists on the island, side by side: <a class="ulink" href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.`],
+      [`How much do I pay before handover at ${name}?`, `On the ${esc(lcFirst(unit.title))}${unit.title.includes(nm) ? "" : ` at ${name}`} that RFR Real Estate lists, ${aed(unit.price)} on ${an(plan)} ${plan} plan, ${during}% during construction is ${aed(preAmt)} and ${after}% on or after handover is ${aed(postAmt)}. Handover is scheduled for ${esc(p.handover)} and dates can slip, so ask for the SPA payment schedule in writing. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Off-plan payment plans in Ras Al Khaimah</a>.`],
+    );
+    if (faq.length !== 10) throw new Error(`project-pages: ${slug} expected 10 FAQs`);
     if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
   }
 
