@@ -45,7 +45,7 @@ const H1 = "Al Hamra Village villas for rent: rents, listings and how renting wo
 const HERO_IMG = "media/rfr/hamra-archway.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-30";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2027-01-01"; // 1 Jan 2027: dedicated-guide direct answer and two FAQs added
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20rent%20in%20Al%20Hamra%20Village.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== HAMRA_RENT_VILLAS_PATH) throw new Error(`${TAG}: PATH does not match HAMRA_RENT_VILLAS_PATH in project-pages.js`);
@@ -379,6 +379,18 @@ const cmpPhrase = (cls = "") => `the ${hamraName} ${bedWord(hamV.beds)} villa li
 const QUICK_ANSWER = `${ONLY_VILLA_LINE}; we publish none for other villa sizes or townhouses. ${NO_VILLA_NOW}; the one home we let there is the ${esc(lc(falcon.title))} on ${esc(SUB)}, ${price(falcon.price)} a year. Our one villa to rent is ${esc(LOC)}, ${price(villa.price)} a year. Indicative yield: ${nd(esc(yieldOf(hamra)))}, area-wide.`;
 const QUICK_FACTS = `${hamraName} is ${COMMUNITY_CORE}; its homes are ${lc(HAMRA_HOMES)}, and ${ENCLAVE_SRC}. ${HAMRA_FAMILY_SRC} Renting takes ${word(steps.length)} steps, from budget to keys; rents are quoted per year, and most landlords here accept up to ${CHEQUES} cheques a year. We publish no standard deposit amount: it is agreed with the landlord for each home. For landlords, our leasing fee is ${LEASE_PCT}% + VAT and management is from ${MGMT_PCT}% of the annual rent, + VAT.`;
 
+// 1 Jan 2027 (midday): this page is the dedicated destination for "al hamra villa for rent"
+// (Semrush AE position 29); a direct answer naming the agency and the guide, with agency facts
+// read from /about and the viewing step from /how-to-rent.
+const aboutHtml = read("src/about-main.html");
+const LICENSED_SRC = "RFR Real Estate &amp; Advisory FZ-LLC is a licensed real estate brokerage and advisory firm based in Ras Al Khaimah, UAE";
+need(aboutHtml, LICENSED_SRC, "/about");
+need(aboutHtml, "we work only in Ras Al Khaimah.", "/about");
+const viewStep = steps.find((s) => /^Viewings/.test(s.name));
+if (!viewStep || !viewStep.text.startsWith("In person or on video.")) throw new Error(`${TAG}: ${HTR} no longer publishes in-person or video viewings`);
+if (hamraRent.some((l) => /villa/i.test(l.type))) throw new Error(`${TAG}: a villa is now let in ${hamraName}; re-write the direct answer and the agency FAQ`);
+const DIRECT_ANSWER = `This is RFR Real Estate&rsquo;s dedicated guide to villas for rent in ${hamraName}, Ras Al Khaimah. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. Its only published villa rent line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa. ${NO_VILLA_NOW}, so tell us your budget and move-in date and we look for one; viewings are in person or on video. Apartments in the same community: <a href="${HAMRA_RENT_APTS_PATH}">Al Hamra Village apartments for rent</a>. The one villa we let now, ${esc(LOC)}: <a href="${MINA_RENT_VILLAS_PATH}">Mina Al Arab villas for rent</a>.`;
+
 const rentRows = [
   `              <tr><th scope="row">${cap(bedWord(hamV.beds))} villa</th><td>${nd(esc(hamV.seg))}</td><td>Nothing at the moment; <a href="#contact">ask us to look for one</a></td></tr>`,
   `              <tr><th scope="row">Villa of another size</th><td>None published</td><td>Nothing at the moment</td></tr>`,
@@ -502,8 +514,11 @@ const faq = [
   ["How do I rent a villa in Al Hamra Village?", `With RFR Real Estate, renting a villa in ${hamraName} takes ${word(steps.length)} steps. ${steps.map((s) => `${s.name} ${s.text}`).join(" ")} Each step in full: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
   ["What does a villa tenancy in Al Hamra Village involve: deposit, cheques and checks?", `RFR Real Estate lets a villa in ${hamraName} on the same terms as any home it lets. ${CONTRACT_SRC} ${CHEQUES_SRC} ${CHECKS_SRC} This is general information, not legal advice.`],
   ["What does RFR charge landlords to let a villa in Al Hamra Village?", `RFR Real Estate&rsquo;s leasing fee for a villa in ${hamraName} is ${LEASE_PCT}% + VAT, in writing up front. If you want us to manage the villa too, management is from ${MGMT_PCT}% of the annual rent, + VAT: ${lc(PM_SRC)} We check tenants&rsquo; ID, visa, income and past landlord references, and you approve every tenant. The indicative gross yield we publish for ${hamraName} is ${nd(esc(yieldOf(hamra)))}, area-wide, not a forecast. Full details: <a class="ulink" href="${PM}">property management in Ras Al Khaimah</a>.`],
+  // 1 Jan 2027 (midday): two more, distinct from the eight above (the agency, viewing from abroad).
+  ["Which real estate agency lets villas for rent in Al Hamra Village?", `RFR Real Estate handles villa rentals in ${hamraName}, Ras Al Khaimah, for tenants and landlords, and publishes this dedicated guide to them. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. ${NO_VILLA_NOW}; our only published villa rent line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa. Tell us your budget and move-in date and we&rsquo;ll look for one: <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  ["Can I view a villa for rent in Al Hamra Village from abroad?", `RFR Real Estate runs viewings of villas in ${hamraName} in person or on video, so you can view from abroad. What to send us first: ${listPhrase(sendItems.map(lc))}. Rents are quoted per year; most landlords accept up to ${CHEQUES} cheques a year, and we publish no standard deposit amount: it is agreed with the landlord for each home. Each renting step: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
 ];
-if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
 for (const [q, a] of faq) if (!/^(?:Not right now: )?(?:On (?:what )?)?RFR Real Estate|^With RFR Real Estate/.test(a)) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -524,6 +539,7 @@ if (shortWords < 40 || shortWords > 85) throw new Error(`${TAG}: quick answer is
 const mainHtml = rawHtml
   .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
   .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)
   .replace("<!--RFR:RENT_ROWS-->", rentRows)

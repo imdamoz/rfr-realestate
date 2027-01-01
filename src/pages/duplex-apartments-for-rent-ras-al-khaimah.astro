@@ -1,0 +1,190 @@
+---
+// "Duplex apartments for rent in Ras Al Khaimah" renter guide (published 1 Jan 2027),
+// targeting "duplex apartments for rent in Ras Al Khaimah", "duplex for rent Ras Al Khaimah"
+// and "two bedroom duplex rental Ras Al Khaimah". Copy lives in
+// ../duplex-apartments-for-rent-ras-al-khaimah-main.html.
+// Sources, and nothing else:
+//   - every duplex, rent, size, furnishing, view, description and status: data.js listings[]
+//     (cat "rent", type "Duplex apartment"), rendered here so statuses (one is "Under offer")
+//     can't drift from /listings;
+//   - area two-bedroom rent lines: data.js areas[], labelled indicative;
+//   - duplexes in an off-plan unit mix: data.js projects[] (mix);
+//   - "Furnished island units move fast", up to 4 cheques, no standard deposit, tenant checks:
+//     /how-to-rent-property-in-ras-al-khaimah.
+// RFR publishes no duplex rent line and no duplex premium: do not add one. Duplex-vs-single-level
+// considerations are labelled general guidance. The FAQ is rendered into the page AND into
+// FAQPage JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../duplex-apartments-for-rent-ras-al-khaimah-main.html?raw";
+import htrHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, DUPLEX_RENT_PATH, FURNISHED_RENT_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "duplex-apartments-for-rent-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/duplex-apartments-for-rent-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Duplex Apartments for Rent in Ras Al Khaimah | RFR";
+const H1 = "Duplex apartments for rent in Ras Al Khaimah: duplex vs single-level";
+const DESCRIPTION = "Duplex apartments for rent in Ras Al Khaimah from RFR's rental book: 2-bedroom duplex rents, sizes and status, duplex vs single-level, and a viewing checklist.";
+const HERO_IMG = "media/rfr/duplex-1.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2027-01-01";
+const MODIFIED = "2027-01-01";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (/20\d\d/.test(TITLE)) throw new Error(`${TAG}: keep the year out of the title`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== DUPLEX_RENT_PATH) throw new Error(`${TAG}: PATH does not match DUPLEX_RENT_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 1 January 2027")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/–/g, "&ndash;").replace(/ · /g, "; ").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const sq = (n) => Number(n).toLocaleString("en-US");
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&hellip;/g, "…").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : arr.length === 2 ? `${arr[0]} and ${arr[1]}` : `${arr.slice(0, -1).join("; ")}; and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six"];
+const CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+// ---- Rentals (data.js) -------------------------------------------------------------------
+const areaOf = (slug) => { const a = R.areas.find((x) => x.slug === slug); if (!a) throw new Error(`${TAG}: no area ${slug}`); return a; };
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island-apartments-for-rent", "al-hamra-village": "/al-hamra-village-apartments-for-rent", "downtown-rak": "/downtown-ras-al-khaimah-apartments-for-rent", "mina-al-arab": "/mina-al-arab-apartments-for-rent" };
+const rentals = R.listings.filter((l) => l.cat === "rent");
+const isDuplex = (l) => /duplex/i.test(l.type);
+const duplexes = rentals.filter(isDuplex).sort((a, b) => a.price - b.price);
+if (duplexes.length !== 2) throw new Error(`${TAG}: expected two duplex rentals, found ${duplexes.length}; re-write the copy`);
+if (duplexes.some((l) => l.beds !== 2)) throw new Error(`${TAG}: a duplex rental is not a two-bedroom; re-write "two-bedroom duplexes"`);
+if (duplexes.some((l) => !/^furnished$/i.test(l.furnishing))) throw new Error(`${TAG}: a duplex rental is not furnished; re-write "both furnished"`);
+const twoBedRentals = rentals.filter((l) => l.beds === 2);
+if (twoBedRentals.some((l) => !isDuplex(l))) throw new Error(`${TAG}: a single-level two-bedroom rental is listed; re-write "every two-bedroom rental is a duplex"`);
+const singleLevel = rentals.filter((l) => /apartment/i.test(l.type) && !isDuplex(l)).sort((a, b) => a.price - b.price);
+if (!singleLevel.length || singleLevel.some((l) => l.beds !== 1)) throw new Error(`${TAG}: single-level apartments on the book changed; re-write the single-level copy`);
+const underOffer = duplexes.filter((l) => /under offer/i.test(l.status));
+if (underOffer.length !== 1 || underOffer[0].slug !== "duplex-julphar") throw new Error(`${TAG}: "Under offer" duplexes changed; re-write the Downtown copy and FAQ`);
+const marjan = duplexes.find((l) => l.area === "al-marjan-island");
+const julphar = underOffer[0];
+if (!marjan || !/double-height living room/.test(marjan.desc)) throw new Error(`${TAG}: the Al Marjan Island duplex no longer says "double-height living room"; re-write the copy`);
+if (!julphar.desc.includes("Julphar Residence") || !julphar.desc.includes("corniche")) throw new Error(`${TAG}: the Julphar duplex description changed; re-write the copy`);
+const WHERE = { "duplex-marjan": "on Al Marjan Island", "duplex-julphar": "at Julphar Residence, Downtown RAK" };
+const where = (l) => { if (!WHERE[l.slug]) throw new Error(`${TAG}: no location copy for ${l.slug}`); return WHERE[l.slug]; };
+
+// The area's published two-bedroom (apartment) rent line, and where the duplex sits in it.
+const twoBedSeg = (l) => areaOf(l.area).rent.split(" · ").find((s) => s.startsWith("2-bed") && !/villa/.test(s));
+const rangeOf = (seg) => { const m = seg.match(/AED\s*([\d.]+)K?\s*[–-]\s*([\d.]+)K/); if (!m) throw new Error(`${TAG}: cannot read the range in "${seg}"`); return [Number(m[1]) * 1000, Number(m[2]) * 1000]; };
+const posTxt = (l) => { const seg = twoBedSeg(l); const [lo, hi] = rangeOf(seg); return l.price < lo ? "below" : l.price > hi ? "above" : l.price - lo <= (hi - lo) * 0.1 ? "at the low end of" : hi - l.price <= (hi - lo) * 0.1 ? "at the top end of" : "within"; };
+for (const l of duplexes) if (!twoBedSeg(l)) throw new Error(`${TAG}: no two-bedroom rent line for ${l.area}; re-write the comparison`);
+const lineTxt = (l) => `${esc(areaOf(l.area).name)}: ${nd(twoBedSeg(l))}`;
+
+const sizeTxt = (l) => `${l.beds} bed &middot; ${l.baths} bath &middot; ${sq(l.sqft)} sq ft`;
+const row = (l) => `              <tr><th scope="row"><a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a></th><td><a href="${AREA_PAGES[l.area]}">${esc(areaOf(l.area).name)}</a></td><td>${sizeTxt(l)}</td><td>${esc(l.furnishing)}</td><td>${esc(l.view)}</td><td>${price(l.price)}</td><td>${esc(l.status)}</td><td>${lineTxt(l)} (the rent is ${posTxt(l)} it)</td></tr>`;
+const COMPARE_ROWS = duplexes.map(row).join("\n");
+const lo = duplexes[0], hi = duplexes[duplexes.length - 1];
+const phrase = (l) => `a ${esc(l.furnishing.toLowerCase())} ${l.beds}-bed duplex ${where(l)}, ${sq(l.sqft)} sq ft, at ${price(l.price)} a year (&ldquo;${esc(l.status)}&rdquo;)`;
+const COMPARE_SUMMARY = `RFR Real Estate lets ${NUM[duplexes.length]} duplexes in Ras Al Khaimah now, both furnished two-bedrooms with ${NUM[lo.baths]} bathrooms, from ${price(lo.price)} to ${price(hi.price)} a year. Area rent lines are indicative yearly ranges for two-bedroom apartments, not split by layout. They are the only two-bedroom homes on our rental book; the single-level apartments we let are one-bedrooms. Every rental, by area: <a href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a>.`;
+const BOOK_LAYOUT = `Both two-bedroom homes on RFR&rsquo;s rental book now are duplexes: ${listPhrase(duplexes.map(phrase))}. The single-level apartments we let are ${NUM[singleLevel.length]} one-bedrooms, from ${price(singleLevel[0].price)} a year.`;
+const DUPLEX_DESCS = `As listed: &ldquo;${esc(marjan.desc)}&rdquo; and &ldquo;${esc(julphar.desc)}&rdquo; Views are listed as ${esc(marjan.view.toLowerCase())} on the island and ${esc(julphar.view.toLowerCase())} in Downtown RAK.`;
+
+// ---- Listing cards (same markup as /listings) ---------------------------------------------
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+function listingCard(l) {
+  const a = areaOf(l.area);
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? `${sq(l.sqft)} sq ft` : null].filter(Boolean).join(" &middot; ");
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(a.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">Rent &mdash; ${esc(a.name)} &middot; ${esc(l.furnishing)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice"><span class="price" data-aed="${l.price}">${aed(l.price)}</span> <small>/ yr</small></p>
+            <p class="lfacts">${facts}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const LISTING_CARDS = duplexes.map(listingCard).join("\n");
+
+// ---- Published renting facts (checked against /how-to-rent) --------------------------------
+for (const s of ["Furnished island units move fast.", "Most landlords here accept up to 4 cheques a year.", "We publish no standard deposit amount", "Rents here are quoted per year."])
+  if (!htrHtml.includes(s)) throw new Error(`${TAG}: /how-to-rent no longer publishes "${s}"; re-check the copy`);
+
+// ---- Decision table -----------------------------------------------------------------------
+const oneBedLo = singleLevel[0];
+const DECISION_ROWS = [
+  ["Space between living room and bedrooms", "Duplex", `${CAP(NUM[duplexes.length])} two-bedroom duplexes, from ${price(lo.price)} a year`],
+  ["No stairs inside the home", "Single-level", `${CAP(NUM[singleLevel.length])} single-level one-bedrooms, from ${price(oneBedLo.price)} a year`],
+  ["Living near the resorts on Al Marjan Island", "Either; compare the floor plans", `A furnished duplex ${where(marjan)} at ${price(marjan.price)}, listed &ldquo;${esc(marjan.status)}&rdquo;`],
+  ["Living in the working city, near the corniche", "Either; compare the floor plans", `A furnished duplex ${where(julphar)} at ${price(julphar.price)}, listed &ldquo;${esc(julphar.status)}&rdquo;`],
+  ["Two bedrooms at the lowest rent on our book", "Compare the rent lines", `The ${where(lo).replace(/^(on|at) /, "")} duplex, at ${price(lo.price)} a year`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+
+// ---- Buying a duplex: off-plan unit mixes that name duplexes (data.js) ----------------------
+const dupProjects = R.projects.filter((p) => /duplex/i.test(p.mix));
+const PROJECT_PAGES = { nobu: "/nobu-residences-ras-al-khaimah" };
+for (const p of dupProjects) if (!PROJECT_PAGES[p.slug]) throw new Error(`${TAG}: no page mapped for duplex project ${p.slug}`);
+const dupForSale = R.listings.filter((l) => l.cat === "buy" && isDuplex(l));
+if (dupForSale.length) throw new Error(`${TAG}: a duplex for sale is now listed; re-write the buying copy`);
+const projPhrase = (p) => `<a href="${PROJECT_PAGES[p.slug]}">${esc(p.name)}</a> by ${esc(p.dev)} (&ldquo;${nd(p.mix)}&rdquo;, from ${esc(p.fromTxt)} on a ${esc(p.plan.replace(/ /g, ""))} plan, scheduled handover ${esc(p.handover)})`;
+const BUY_TEXT = dupProjects.length
+  ? `RFR lists no ready duplex for sale on its public catalogue now. Among the off-plan launches on Al Marjan Island in our book, ${listPhrase(dupProjects.map(projPhrase))} ${dupProjects.length === 1 ? "names" : "name"} duplexes in the unit mix; ask us which duplex units are available and at what price.`
+  : `RFR lists no duplex for sale on its public catalogue now; ask us what is coming up.`;
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `RFR Real Estate lets ${NUM[duplexes.length]} duplex apartments in Ras Al Khaimah now, both furnished two-bedrooms: ${listPhrase(duplexes.map(phrase))}. They are the only two-bedroom homes on its rental book. Rents are quoted per year, and most landlords accept up to 4 cheques.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 90) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-90`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const mLine = nd(twoBedSeg(marjan).replace(/^2-bed /, "")), jLine = nd(twoBedSeg(julphar).replace(/^2-bed /, ""));
+if (new Set(duplexes.map((l) => l.baths)).size !== 1) throw new Error(`${TAG}: duplex bathroom counts differ; re-write "both ... with N bathrooms"`);
+if (!/, with /.test(marjan.desc)) throw new Error(`${TAG}: the Al Marjan Island duplex description changed; re-write the island FAQ`);
+const faq = [
+  ["What duplex apartments are for rent in Ras Al Khaimah?", `RFR Real Estate lets ${NUM[duplexes.length]} duplex apartments in Ras Al Khaimah now: ${listPhrase(duplexes.map(phrase))}. Both are furnished two-bedrooms with ${NUM[lo.baths]} bathrooms. <a class="ulink" href="#listings">The duplexes we let now</a>.`],
+  ["How much is a duplex to rent in Ras Al Khaimah?", `On RFR Real Estate&rsquo;s rental book, a two-bedroom duplex in Ras Al Khaimah rents for ${price(lo.price)} to ${price(hi.price)} a year. RFR publishes no rent line for duplexes as such; its two-bedroom lines are ${esc(areaOf(marjan.area).name)} ${mLine} and ${esc(areaOf(julphar.area).name)} ${jLine}, indicative and not split by layout. <a class="ulink" href="#compare">Our duplex rentals compared</a>.`],
+  ["Is there a duplex for rent on Al Marjan Island?", `Yes. RFR Real Estate lets ${phrase(marjan)}, with ${esc(marjan.view.toLowerCase())} views; as listed, it has &ldquo;${esc(lcFirst(marjan.desc.split(", with ")[1] || "").replace(/\.$/, ""))}&rdquo;. RFR&rsquo;s published two-bedroom line for the island is ${mLine}, and furnished island units move fast, so ask for a viewing early. <a class="ulink" href="/al-marjan-island-apartments-for-rent">Al Marjan Island apartments for rent</a>.`],
+  ["Is the duplex at Julphar Residence in Downtown RAK still available?", `RFR Real Estate lists ${phrase(julphar)}: its status is under offer, so ask us whether it is still open before you plan a viewing. Its listing places it close to the corniche and the city centre, and RFR&rsquo;s two-bedroom line for Downtown RAK is ${jLine}. Send us your budget and move-in date and we look for others. <a class="ulink" href="/downtown-ras-al-khaimah-apartments-for-rent">Downtown RAK apartments for rent</a>.`],
+  ["Are RFR&rsquo;s duplex rentals in Ras Al Khaimah furnished?", `Yes. Both duplexes RFR Real Estate lets in Ras Al Khaimah are listed as furnished, at ${price(lo.price)} and ${price(hi.price)} a year. Ask for the inventory in writing and agree who repairs furniture and appliances in the tenancy contract. Every furnished home: <a class="ulink" href="${FURNISHED_RENT_PATH}">furnished apartments for rent in Ras Al Khaimah</a>.`],
+  ["Should I rent a duplex or a single-level apartment in Ras Al Khaimah?", `RFR Real Estate&rsquo;s general guidance is that a duplex or a single-level apartment in Ras Al Khaimah depends on who will use the stairs; it is not a rule. A duplex can separate living and sleeping spaces; a single-level home has no internal stairs. On RFR&rsquo;s book now, both two-bedroom rentals are duplexes and the single-level apartments are one-bedrooms. <a class="ulink" href="#duplex-or-single-level">What to weigh</a>.`],
+  ["Is a two-bedroom duplex dearer to rent than a two-bedroom apartment in Ras Al Khaimah?", `RFR Real Estate publishes no duplex premium for Ras Al Khaimah, because its area rent lines are by bedroom count, not layout. Against those lines, the ${esc(areaOf(marjan.area).name)} duplex at ${price(marjan.price)} is ${posTxt(marjan)} the island&rsquo;s two-bedroom line (${mLine}), and the ${esc(areaOf(julphar.area).name)} duplex at ${price(julphar.price)} is ${posTxt(julphar)} the Downtown RAK line (${jLine}). <a class="ulink" href="/2-bedroom-apartments-for-rent-ras-al-khaimah">2 bedroom apartments for rent in Ras Al Khaimah</a>.`],
+  ["Can I buy a duplex in Ras Al Khaimah instead of renting?", `RFR Real Estate lists no ready duplex for sale in Ras Al Khaimah on its public catalogue now. ${dupProjects.length ? `In its off-plan book, ${listPhrase(dupProjects.map((p) => `${esc(p.name)} on Al Marjan Island lists &ldquo;${nd(p.mix)}&rdquo;, from ${esc(p.fromTxt)}, with a scheduled handover of ${esc(p.handover)}`))}.` : ""} Ask us which duplex units are available. <a class="ulink" href="#buying-a-duplex">Buying a duplex</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+for (const [q, a] of faq) if (!toText(a).replace(/^Yes\. /, "").slice(0, 90).includes("RFR Real Estate")) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:COMPARE_ROWS-->", COMPARE_ROWS)
+  .replace("<!--RFR:COMPARE_SUMMARY-->", COMPARE_SUMMARY)
+  .replace("<!--RFR:LISTING_CARDS-->", LISTING_CARDS)
+  .replace("<!--RFR:BOOK_LAYOUT-->", BOOK_LAYOUT)
+  .replace("<!--RFR:DUPLEX_DESCS-->", DUPLEX_DESCS)
+  .replace("<!--RFR:DECISION_ROWS-->", DECISION_ROWS)
+  .replace("<!--RFR:BUY_TEXT-->", BUY_TEXT)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Template guard: no copy from the furnished guide or out-of-scope areas; no invented premium.
+if (/utilities included|unfurnished home is|school|Butain|Al Riffa|duplex premium of|premium is \d/i.test(toText(mainHtml))) throw new Error(`${TAG}: template or out-of-scope copy left on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for rent","item":`${SITE}/apartments-for-rent-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Duplex apartments for rent","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Duplex apartments for rent in Ras Al Khaimah from RFR's own rental book: every duplex RFR lets now with rent, size, furnishing, view, status and the published two-bedroom rent line for its area, duplex vs single-level considerations labelled as general guidance, and a viewing checklist. RFR publishes no duplex rent line or duplex premium.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}},
+    {"@type":"ItemList","@id":`${PAGE}#listings`,"name":"Duplex apartments RFR lets in Ras Al Khaimah","numberOfItems":duplexes.length,"itemListElement":duplexes.map((l, i) => ({"@type":"ListItem","position":i + 1,"name":`${l.title}, ${areaOf(l.area).name} (${l.furnishing}, ${l.status})`,"url":`${SITE}/listings#${l.slug}`}))}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="duplex-apartments-for-rent-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

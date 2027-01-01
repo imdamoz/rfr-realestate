@@ -227,6 +227,12 @@ export const FAMILY_AREAS_PATH = "/family-areas-ras-al-khaimah";
 // on the page itself. RFR publishes no furnished premium and no furnished/unfurnished split of
 // its area rent lines: do not add them.
 export const FURNISHED_RENT_PATH = "/furnished-apartments-for-rent-ras-al-khaimah";
+// Duplex apartments for rent in Ras Al Khaimah: the renter guide (published 1 Jan 2027) for
+// "duplex apartments for rent in Ras Al Khaimah", "duplex for rent Ras Al Khaimah" and "two
+// bedroom duplex rental". Not generated here: every duplex, rent, size, view and status is
+// rendered from data.js listings[] (type "Duplex apartment") on the page itself. RFR publishes
+// no duplex rent line and no duplex premium: do not add them.
+export const DUPLEX_RENT_PATH = "/duplex-apartments-for-rent-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

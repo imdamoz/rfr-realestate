@@ -22,7 +22,7 @@ const H1 = "How to buy property in Ras Al Khaimah";
 const DESCRIPTION = "How to buy property in Ras Al Khaimah: who can buy, freehold areas, the 7 steps to the title deed, the 2% fee, AED 200 charges, prices and buying from abroad.";
 const IMAGE = `${SITE}/media/rak/rak-dream-island.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2026-12-31";
+const MODIFIED = "2027-01-01";
 if (TITLE.length > 65) throw new Error(`how-to-buy: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-buy: meta description is ${DESCRIPTION.length} chars`);
 
@@ -92,6 +92,12 @@ const faq = [
   // they restate the published checks and the published "Buying with RFR" stages.
   ["What should a first-time buyer check before paying a deposit in Ras Al Khaimah?", `RFR&rsquo;s advice to first-time buyers in Ras Al Khaimah is to check four things before any deposit: that the exact unit sits inside a designated freehold area, who the developer is, the service charge (in writing) and the title. In Downtown RAK, freehold is limited to designated projects such as Julphar Towers and RAK Central. <a class="ulink" href="#first-time-buyers">The seven steps on one table</a>.`],
   ["Can RFR guide a first-time buyer from shortlist to title deed in Ras Al Khaimah?", `Yes. RFR takes buyers in Ras Al Khaimah through brief and shortlist, viewings and checks, offer and paperwork, then transfer and keys, and the same advisor stays with you afterwards. Our agency commission is 2% + VAT, in writing before we start. <a class="ulink" href="/buy-sell-lease#guide">Start a brief</a>.`],
+  // 1 Jan 2027 (midday, UK and overseas buyers: Semrush UK "buying property in ras al khaimah"):
+  // distinct from "without living in the UAE" (who may buy) and "travel to complete" (the
+  // transfer); these restate the published one-rule-set, remote steps and management facts.
+  ["Are the rules for buying property in Ras Al Khaimah different for buyers in the UK?", `No. RFR Real Estate publishes one set of rules for buying property in Ras Al Khaimah as a foreign national, not rules by country, so a buyer in the UK follows the same seven steps as any other foreign buyer: freehold in the designated freehold areas, the ${REG_PCT}% registration fee, AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed. <a class="ulink" href="#overseas-buyers">Buying from the UK or elsewhere abroad</a>.`],
+  ["Which steps of buying property in Ras Al Khaimah can I do from abroad?", `With RFR Real Estate, an overseas buyer can set the budget and goal by call, WhatsApp or email, watch viewings on video, and have RFR negotiate the price and paperwork on their side; at the transfer at RAK Municipality, a power of attorney can be used if someone acts for you. The developer issues the NOC in freehold areas. <a class="ulink" href="#overseas-steps">Each step, and who does it</a>.`],
+  ["Can RFR manage my Ras Al Khaimah property if I live in the UK or elsewhere abroad?", `Yes. RFR Real Estate manages property in Ras Al Khaimah for owners who live overseas: it finds and checks tenants, collects the rent, sorts repairs and sends a statement every quarter. The leasing fee is 5% + VAT and management is from 5% of the annual rent, + VAT, in writing before we start. <a class="ulink" href="/property-management-ras-al-khaimah">Property management in Ras Al Khaimah</a>.`],
 ];
 for (const s of ["Emirates ID or passport", "The seller&rsquo;s original title deed", "A power of attorney, if an agent acts for either party", "In person, or on video if you are abroad.", "Complete the transfer at RAK Municipality, pay the registration fee and receive the title deed.", "They are the same for foreign buyers and for buyers who live in the UAE.", 'id="buying-from-the-uk"'])
   if (!rawHtml.includes(s)) throw new Error(`how-to-buy: the page no longer publishes "${s}"; re-write the overseas-buyer FAQs`);

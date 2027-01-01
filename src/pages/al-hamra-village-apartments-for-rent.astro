@@ -32,6 +32,7 @@ import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../al-hamra-village-apartments-for-rent-main.html?raw";
 import { RFR as R } from "../data.js";
+import { DUPLEX_RENT_PATH, FURNISHED_RENT_PATH, HAMRA_RENT_VILLAS_PATH } from "../project-pages.js";
 import { ORG_WEBSITE, HAMRA_RENT_APTS_PATH, MARJAN_RENT_APTS_PATH, HAMRA_APTS_PATH, HAMRA_VILLAS_PATH, MARJAN_APTS_PATH, MINA_APTS_PATH, DOWNTOWN_APTS_PATH } from "../project-pages.js";
 import { faqFromHtml } from "../seo-jsonld.js";
 
@@ -43,7 +44,7 @@ const TITLE = "Al Hamra Village Apartments for Rent: Rents & Listings | RFR";
 const H1 = "Al Hamra Village apartments for rent: rents, listings and how renting works";
 const IMAGE = `${SITE}/media/rfr/hamra-archway.jpg`;
 const PUBLISHED = "2026-12-27";
-const MODIFIED = "2026-12-30"; // 30 Dec 2026: direct-answer block and two FAQs added
+const MODIFIED = "2027-01-01"; // 30 Dec 2026: direct-answer block and two FAQs added; 1 Jan 2027: dedicated-guide answer and two more FAQs
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20an%20apartment%20to%20rent%20in%20Al%20Hamra%20Village.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== HAMRA_RENT_APTS_PATH) throw new Error(`${TAG}: PATH does not match HAMRA_RENT_APTS_PATH in project-pages.js`);
@@ -359,6 +360,16 @@ const viewStep = steps.find((s) => /^Viewings/.test(s.name));
 if (!viewStep || !viewStep.text.startsWith("In person or on video.")) throw new Error(`${TAG}: ${HTR} no longer publishes in-person or video viewings`);
 const DIRECT_ANSWER = `RFR Real Estate lets apartments in ${hamraName}, Ras Al Khaimah. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. Our published apartment rent line for ${hamraName} is ${listPhrase(hamraApt.map((s) => nd(esc(s.seg))))}, and the apartment we let there now is the ${listSemi(hamraRentLines)}. Viewings are in person or on video; rents are quoted per year, and most landlords accept up to ${CHEQUES} cheques a year. Tell us your budget and move-in date: <a href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>.`;
 
+// 1 Jan 2027 (midday): this page is the dedicated destination for "apartments for rent in al
+// hamra village" (Semrush AE position 30); a direct answer that says so, with the villa page
+// and the two rental guides (duplex, furnished) that cover homes this page does not.
+const hamraApts = hamraRent.filter(isApt);
+const duplexesElsewhere = R.listings.filter((l) => l.cat === "rent" && /duplex/i.test(l.type));
+if (duplexesElsewhere.some((l) => l.area === HAMRA)) throw new Error(`${TAG}: a duplex is now let in ${hamraName}; re-write the duplex answer and FAQ`);
+const dupAreas = [...new Set(duplexesElsewhere.map((l) => l.area))].map((s) => areaBy(s));
+const hamraFurnished = hamraApts.filter((l) => /^furnished$/i.test(l.furnishing));
+const GUIDE_ANSWER = `This is RFR Real Estate&rsquo;s dedicated guide to apartments for rent in ${hamraName}, Ras Al Khaimah. Its published apartment rent there is ${listPhrase(hamraApt.map((s) => `${perYear(s)} for ${art(bedWord(s.beds))}${bedWord(s.beds)}`))}, and the ${plural(hamraApts.length, "apartment", "apartments")} RFR lets there now ${plural(hamraApts.length, "is", "are")} ${listPhrase(hamraApts.map(shortRental))}${hamraFurnished.length === hamraApts.length && hamraApts.length && !hamraApts.every((l) => /furnished/i.test(l.title)) ? `, ${plural(hamraApts.length, "listed as furnished", "all listed as furnished")}` : ""}. Looking for a house in the same community? <a href="${HAMRA_RENT_VILLAS_PATH}">Al Hamra Village villas for rent</a>. The ${word(duplexesElsewhere.length)} duplexes RFR lets are ${listPhrase(dupAreas.map((a) => onIn(a)))}: <a href="${DUPLEX_RENT_PATH}">duplex apartments for rent in Ras Al Khaimah</a>; every furnished home it lets: <a href="${FURNISHED_RENT_PATH}">furnished apartments for rent in Ras Al Khaimah</a>.`;
+
 const listedFor = (beds) => { const ls = hamraRent.filter((l) => l.beds === beds); return ls.length ? cap(listSemi(ls.map(listingSentence))) : "Nothing at the moment"; };
 const rentRows = [
   ...hamraApt.map((s) => `              <tr><th scope="row">${cap(bedWord(s.beds))} apartment</th><td>${nd(esc(s.seg))}</td><td>${listedFor(s.beds)}</td></tr>`),
@@ -487,8 +498,11 @@ const faq = [
   // 30 Dec 2026: two more, distinct from the eight above.
   ["Which real estate agency lets apartments for rent in Al Hamra Village?", `RFR Real Estate lets apartments for rent in ${hamraName}. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. The apartment it lets there now is the ${listSemi(hamraRentLines)}. Our published line is ${nd(esc(ham1.seg))}. Every home we let: <a class="ulink" href="/listings#cat-rent">current rentals</a>.`],
   ["Can I view an apartment for rent in Al Hamra Village from abroad?", `Yes: RFR Real Estate runs viewings of apartments in ${hamraName} in person or on video. What to send us first: ${listPhrase(sendItems.map(lc))}. Rents are quoted per year; most landlords accept up to ${CHEQUES} cheques a year, and we publish no standard deposit amount: it is agreed with the landlord for each home. <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
+  // 1 Jan 2027 (midday): two more, distinct from the ten above (layout and the villa guide).
+  ["Does RFR let a duplex apartment in Al Hamra Village?", `Not right now: RFR Real Estate lets no duplex in ${hamraName}. The ${word(duplexesElsewhere.length)} duplexes it lets in Ras Al Khaimah are ${listPhrase(duplexesElsewhere.map((l) => `${art(lc(l.title))}${esc(lc(l.title))} ${onIn(areaBy(l.area))} (${price(l.price)} a year, &ldquo;${esc(l.status)}&rdquo;)`))}. In ${hamraName}, it lets the ${listSemi(hamraApts.map((l) => `${esc(lc(l.title))}${subOf(l) ? ` on ${esc(subOf(l))}` : ""}`))}. <a class="ulink" href="${DUPLEX_RENT_PATH}">Duplex apartments for rent in Ras Al Khaimah</a>.`],
+  ["Where is RFR&rsquo;s guide to villas for rent in Al Hamra Village?", `RFR Real Estate&rsquo;s guide to villas for rent in ${hamraName} is a separate page: <a class="ulink" href="${HAMRA_RENT_VILLAS_PATH}">Al Hamra Village villas for rent</a>. Its published villa line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa, and it lets no villa there right now; this page covers apartments only.`],
 ];
-if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
+if (faq.length !== 12) throw new Error(`${TAG}: expected 12 FAQs`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
@@ -509,6 +523,7 @@ const mainHtml = rawHtml
   .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
   .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
   .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:GUIDE_ANSWER-->", GUIDE_ANSWER)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)
   .replace("<!--RFR:RENT_ROWS-->", rentRows)
