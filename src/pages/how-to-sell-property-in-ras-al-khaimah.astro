@@ -23,7 +23,7 @@ const H1 = "How to sell property in Ras Al Khaimah, step by step";
 const DESCRIPTION = "How to sell property in Ras Al Khaimah: free review, pricing, viewings and the transfer, the seller's 2% fee, agency commission, documents, and sell or let.";
 const IMAGE = `${SITE}/media/rak/rak-view-island-villas.jpg`;
 const PUBLISHED = "2026-12-03";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2027-01-01";
 if (TITLE.length > 65) throw new Error(`how-to-sell: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-sell: meta description is ${DESCRIPTION.length} chars`);
 
@@ -62,7 +62,21 @@ const faq = [
   ["What is a developer NOC when selling property in Ras Al Khaimah?", `A developer NOC is the no-objection certificate the developer issues before a home in one of Ras Al Khaimah&rsquo;s freehold areas can be transferred; the transfer is then completed at RAK Municipality. It sits on the resale documents list with the seller&rsquo;s original title deed, Emirates ID or passport and, if an agent acts for either party, a power of attorney. RFR Real Estate handles the paperwork, the NOC and the transfer as part of a sale. <a class="ulink" href="#documents">The documents for a resale</a>.`],
   ["Can I sell my property in Ras Al Khaimah if I live abroad?", `Yes. RFR Real Estate sells homes in Ras Al Khaimah for owners who live abroad, and many of its clients live overseas. The free review comes back within 48 hours; RFR shows the home, qualifies every buyer and negotiates on your side; and a power of attorney can be used if an agent acts for you at the transfer. The same advisor stays with you from review to transfer. <a class="ulink" href="/buy-sell-lease#sell">Selling with RFR</a>.`],
 ];
-if (faq.length !== 9) throw new Error(`how-to-sell: expected 9 FAQs, got ${faq.length}`);
+// Added 1 Jan 2027: two seller answers. The worked fee example uses only the published rates
+// (seller's 2% registration fee, RFR's 2% + VAT); the timing answer restates /market (checked below).
+const EX_PRICE = 1000000, SELL_REG = 0.02, RFR_SALE = 0.02;
+const exReg = EX_PRICE * SELL_REG, exRfr = EX_PRICE * RFR_SALE;
+const aedN = (n) => "AED " + Number(n).toLocaleString("en-US");
+faq.push(
+  ["How much does it cost to sell an AED 1,000,000 property in Ras Al Khaimah?", `On RFR Real Estate&rsquo;s published rates, selling a ${aedN(EX_PRICE)} property in Ras Al Khaimah costs the seller about ${aedN(exReg + exRfr)} plus VAT: RAK Municipality&rsquo;s 2% registration fee (${aedN(exReg)}) and RFR&rsquo;s 2% agency commission (${aedN(exRfr)} + VAT). It is an illustration on round numbers, not a quote; the registration fee is on market value, and any developer charges are separate. <a class="ulink" href="#seller-costs">What it costs to sell</a>.`],
+  ["Is now a good time to sell property in Ras Al Khaimah?", `RFR Real Estate does not time the market for sellers; it says to ask for the number before you decide. Its market note says 2026 price growth slowed, more than 34,000 new homes are expected by 2030 and nobody knows yet what the Wynn resort will do to prices, and that holding and re-letting furnished may beat selling into a launch-heavy market. RFR&rsquo;s free review gives the sale value and achievable rent within 48 hours. <a class="ulink" href="/market">RAK property market note</a>.`],
+);
+{
+  const mk = readFileSync(path.join(process.cwd(), "src/market-main.html"), "utf8");
+  for (const s of ["Ask for the number before you decide.", "Holding and re-letting furnished may beat selling into a launch-heavy market.", "2026 price growth slowed, more than 34,000 new homes are expected by 2030"])
+    if (!mk.includes(s)) throw new Error(`how-to-sell: /market no longer publishes "${s.slice(0, 60)}"; re-check the timing FAQ`);
+}
+if (faq.length !== 11) throw new Error(`how-to-sell: expected 11 FAQs, got ${faq.length}`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("how-to-sell: duplicate FAQ question");
 for (const s of [
   "<li><b>Free review.</b> Sale value, achievable rent and our advice: sell, hold or re-let. Back within 48 hours. No cost, and no need to list with us.</li>",

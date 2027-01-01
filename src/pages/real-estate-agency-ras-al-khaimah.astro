@@ -8,6 +8,8 @@
 // regulator names or fee rules that are not already on the site, and do not
 // name other agencies.
 // The FAQ is rendered into the page AND into FAQPage JSON-LD from the same array.
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../real-estate-agency-ras-al-khaimah-main.html?raw";
 
@@ -18,7 +20,7 @@ const TITLE = "Real Estate Agency in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Real Estate Agency in Ras Al Khaimah: How to Choose One, and What RFR Does";
 const DESCRIPTION = "How to choose a real estate agency in Ras Al Khaimah: a practical checklist, and what RFR Real Estate does for buyers, sellers, landlords and investors.";
 const PUBLISHED = "2026-11-28";
-const MODIFIED = "2026-12-29";
+const MODIFIED = "2027-01-01";
 if (TITLE.length > 60) throw new Error("real-estate-agency: title over 60 chars");
 if (DESCRIPTION.length > 160) throw new Error("real-estate-agency: meta description over 160 chars");
 
@@ -45,8 +47,19 @@ const faq = [
   ["What services does RFR Real Estate offer in Ras Al Khaimah?", `RFR Real Estate offers four services in Ras Al Khaimah: <a class="ulink" href="/services#sales">sales and leasing</a> (buying, selling, letting out or renting, through to the keys), <a class="ulink" href="/services#management">property management</a> (finding tenants, collecting the rent, sorting out repairs and a clear statement every quarter), <a class="ulink" href="/services#investment">investment consultation</a> (starting from what you want the property to do: rental income, growth or a Golden Visa) and <a class="ulink" href="/off-plan">off-plan launches</a>, all on Al Marjan Island. It works on <a class="ulink" href="/al-marjan-island">Al Marjan Island</a>, <a class="ulink" href="/mina-al-arab">Mina Al Arab</a>, <a class="ulink" href="/al-hamra-village">Al Hamra Village</a> and <a class="ulink" href="/downtown-ras-al-khaimah">Downtown RAK</a>, with one advisor from start to finish.`],
   ["Can RFR Real Estate help me sell or let my property in Ras Al Khaimah?", `Yes. RFR Real Estate sells and lets homes in Ras Al Khaimah. For sellers it starts with a free review of what your home would sell for and what it would rent for, so you decide with the facts; the steps, fees and documents are in <a class="ulink" href="/how-to-sell-property-in-ras-al-khaimah">how to sell property in Ras Al Khaimah</a>. For landlords it checks tenants&rsquo; ID, visa, income and past landlord references, you approve every tenant, and it can manage the home. Fees: sales 2%, leasing 5% and management from 5% of the annual rent, + VAT, in writing before we start.`],
   ["Who runs RFR Real Estate, and how do I contact it?", `RFR Real Estate is a team of three in Ras Al Khaimah, founded by <a class="ulink" href="/about#richard-boswell">Richard Boswell</a>, with no call centre: one advisor from start to finish, in English, with Arabic-speaking partners. It is open Monday to Friday 9:00&ndash;18:00 and Saturday 10:00&ndash;16:00, replies the same day, and can be reached on +971 58 501 5885 (phone and WhatsApp) or at info@rfrrealestate.com. <a class="ulink" href="/about#team">About the team</a>.`],
+  // Added 1 Jan 2027: three goal-led answers (renting, management, where to start), each
+  // restating the "What do you need?" table, the key-facts table and /how-to-rent (checked below).
+  ["Can RFR Real Estate help me rent a home in Ras Al Khaimah?", `Yes. RFR Real Estate helps tenants rent homes in Ras Al Khaimah: it shortlists only homes that are actually available, arranges viewings in person or on video, and sees the contract and cheques through to the keys; most landlords here accept up to 4 cheques a year. What it lets now: <a class="ulink" href="/listings#cat-rent">our rentals</a>; the steps: <a class="ulink" href="/how-to-rent-property-in-ras-al-khaimah">how to rent property in Ras Al Khaimah</a>.`],
+  ["Can RFR Real Estate manage my property in Ras Al Khaimah?", `Yes. RFR Real Estate manages rental homes in Ras Al Khaimah for owners, including owners who live abroad: it finds the tenants, collects the rent, sorts out repairs and sends a clear statement every quarter, with one contact for all of it. Management is from 5% of the annual rent, + VAT, in writing before it starts. <a class="ulink" href="/property-management-ras-al-khaimah">Property management in Ras Al Khaimah</a>.`],
+  ["Where do I start with RFR Real Estate?", `Start from your goal. RFR Real Estate maps each one to a service and a guide: buying, <a class="ulink" href="/how-to-buy-property-in-ras-al-khaimah">how to buy property in Ras Al Khaimah</a>; selling, <a class="ulink" href="/how-to-sell-property-in-ras-al-khaimah">how to sell</a>; renting, <a class="ulink" href="/how-to-rent-property-in-ras-al-khaimah">how to rent</a>; letting and management, <a class="ulink" href="/property-management-ras-al-khaimah">property management</a>; investing, the <a class="ulink" href="/ras-al-khaimah-property-investment-guide">investment guide</a>. Or call +971 58 501 5885; replies are the same day. <a class="ulink" href="#goals-to-services">Goals and services compared</a>.`],
 ];
-if (faq.length !== 11) throw new Error(`real-estate-agency: expected 11 FAQs, got ${faq.length}`);
+// The one-answer block: self-contained, names RFR Real Estate, restates the key-facts table.
+const oneAnswer = `RFR Real Estate (RFR Real Estate &amp; Advisory FZ-LLC) is a licensed real estate agency in Ras Al Khaimah, UAE, that works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK. It helps clients buy, sell, rent, let and manage homes, and lists nine off-plan launches, all on Al Marjan Island. A team of three with one advisor from start to finish, it charges sales 2%, leasing 5% and management from 5% of annual rent, + VAT, in writing before it starts. Call or WhatsApp +971 58 501 5885, or email info@rfrrealestate.com.`;
+if (!/^RFR Real Estate\b/.test(toText(oneAnswer))) throw new Error("real-estate-agency: one answer must open by naming RFR Real Estate");
+if (/\bbest\b|leading|top agency|number one|#1/i.test(toText(oneAnswer))) throw new Error("real-estate-agency: one answer must not rank RFR");
+const htrSrc = readFileSync(path.join(process.cwd(), "src/how-to-rent-property-in-ras-al-khaimah-main.html"), "utf8");
+for (const s of ["We shortlist only homes that are actually available.", "Most landlords here accept up to 4 cheques a year."]) if (!htrSrc.includes(s)) throw new Error(`real-estate-agency: /how-to-rent no longer publishes "${s}"; re-check the renting FAQ`);
+if (faq.length !== 14) throw new Error(`real-estate-agency: expected 14 FAQs, got ${faq.length}`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("real-estate-agency: duplicate FAQ question");
 // The added answers restate published facts: fail the build if the source copy changes.
 for (const s of [
@@ -67,6 +80,7 @@ const faqHtml = faq
 
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
+  .replace("<!--RFR:ONE_ANSWER-->", oneAnswer)
   .replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error("real-estate-agency: placeholder not replaced");
 if (!toText(mainHtml).includes(H1)) throw new Error("real-estate-agency: H1 in the HTML does not match H1");

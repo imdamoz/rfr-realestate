@@ -1,0 +1,184 @@
+---
+// "Furnished apartments for rent in Ras Al Khaimah" renter guide (published 1 Jan 2027),
+// targeting "furnished apartments for rent in Ras Al Khaimah", "furnished apartments Ras Al
+// Khaimah" and "furnished vs unfurnished rentals Ras Al Khaimah". Copy lives in
+// ../furnished-apartments-for-rent-ras-al-khaimah-main.html.
+// Sources, and nothing else:
+//   - every home, rent, size, furnishing, view and status: data.js listings[] (cat "rent"),
+//     rendered here so statuses (one is "Under offer") can't drift from /listings;
+//   - area rent lines: data.js areas[], labelled indicative;
+//   - "Furnished island units move fast", up to 4 cheques, no standard deposit, tenant checks:
+//     /how-to-rent-property-in-ras-al-khaimah; holiday lets: /al-marjan-island;
+//     villas furnished or unfurnished: /villas-for-rent-ras-al-khaimah;
+//     leasing 5% + VAT, management from 5% + VAT, rent estimate "furnished or not":
+//     /property-management-ras-al-khaimah, /real-estate-agency-ras-al-khaimah.
+// RFR publishes no furnished premium and no furnished/unfurnished split of its rent lines:
+// do not add one. Furnished-vs-unfurnished considerations are labelled general guidance.
+// The FAQ is rendered into the page AND into FAQPage JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../furnished-apartments-for-rent-ras-al-khaimah-main.html?raw";
+import htrHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, FURNISHED_RENT_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "furnished-apartments-for-rent-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/furnished-apartments-for-rent-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Furnished Apartments for Rent in Ras Al Khaimah | RFR";
+const H1 = "Furnished apartments for rent in Ras Al Khaimah: furnished vs unfurnished";
+const DESCRIPTION = "Furnished apartments for rent in Ras Al Khaimah from RFR's rental book: rents, status, furnished vs unfurnished compared, and a viewing checklist.";
+const HERO_IMG = "media/rfr/apartment-living.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2027-01-01";
+const MODIFIED = "2027-01-01";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (/20\d\d/.test(TITLE)) throw new Error(`${TAG}: keep the year out of the title`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== FURNISHED_RENT_PATH) throw new Error(`${TAG}: PATH does not match FURNISHED_RENT_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 1 January 2027")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const nd = (s) => esc(s).replace(/–/g, "&ndash;").replace(/ · /g, "; ").replace(/~/g, "about ").replace(/ \/ yr/g, " a year");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&hellip;/g, "…").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : `${arr.slice(0, -1).join("; ")}; and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six"];
+const CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// ---- Rentals (data.js) -------------------------------------------------------------------
+const areaOf = (slug) => { const a = R.areas.find((x) => x.slug === slug); if (!a) throw new Error(`${TAG}: no area ${slug}`); return a; };
+const AREA_PAGES = { "al-marjan-island": "/al-marjan-island-apartments-for-rent", "al-hamra-village": "/al-hamra-village-apartments-for-rent", "downtown-rak": "/downtown-ras-al-khaimah-apartments-for-rent", "mina-al-arab": "/mina-al-arab-villas-for-rent" };
+const rentals = R.listings.filter((l) => l.cat === "rent");
+const isApt = (l) => /apartment/i.test(l.type);
+const furnished = rentals.filter((l) => /^furnished$/i.test(l.furnishing));
+const unfurnished = rentals.filter((l) => /^unfurnished$/i.test(l.furnishing));
+if (furnished.length + unfurnished.length !== rentals.length) throw new Error(`${TAG}: a rental has a furnishing other than Furnished/Unfurnished; re-write the comparison`);
+const furnApts = furnished.filter(isApt).sort((a, b) => a.price - b.price);
+const unfApts = unfurnished.filter(isApt);
+// Copy says every apartment on the rental book is furnished and the one unfurnished home is a villa.
+if (unfApts.length) throw new Error(`${TAG}: an unfurnished apartment is now listed; re-write "every apartment is furnished"`);
+if (unfurnished.length !== 1 || !/villa/i.test(unfurnished[0].type)) throw new Error(`${TAG}: unfurnished rentals changed; re-write the unfurnished copy`);
+if (furnished.some((l) => !isApt(l))) throw new Error(`${TAG}: a furnished non-apartment is listed; re-write the comparison`);
+// Locations named in the copy come from the listing descriptions.
+const WHERE = { "onebed-falcon": "on Falcon Island, Al Hamra Village", "duplex-julphar": "at Julphar Residence, Downtown RAK", "villa-juwais": "in Al Juwais, Mina Al Arab" };
+const DESC_NEED = { "onebed-falcon": "Falcon Island", "duplex-julphar": "Julphar Residence", "villa-juwais": "Al Juwais" };
+for (const [slug, s] of Object.entries(DESC_NEED)) { const l = rentals.find((x) => x.slug === slug); if (!l || !l.desc.includes(s)) throw new Error(`${TAG}: listing ${slug} no longer says "${s}"; re-write the locations`); }
+const where = (l) => WHERE[l.slug] || `on ${areaOf(l.area).name}`.replace("on Downtown RAK", "in Downtown RAK").replace("on Mina Al Arab", "in Mina Al Arab");
+const utilities = rentals.filter((l) => /utilities included/i.test(l.title + " " + l.desc));
+if (utilities.length !== 1) throw new Error(`${TAG}: utilities-included rentals changed; re-write the utilities FAQ and checklist`);
+const underOffer = rentals.filter((l) => /under offer/i.test(l.status));
+if (underOffer.length !== 1 || underOffer[0].slug !== "duplex-julphar") throw new Error(`${TAG}: "Under offer" rentals changed; re-write the Downtown FAQ`);
+
+const bedTxt = (l) => (l.beds ? `${l.beds}-bed` : "studio");
+const sizeTxt = (l) => `${l.beds ? `${l.beds} bed` : "Studio"} &middot; ${l.baths} bath &middot; ${Number(l.sqft).toLocaleString("en-US")} sq ft`;
+// The area rent line for the listing's bedroom count and kind.
+const rentLine = (l) => {
+  const a = areaOf(l.area);
+  const segs = a.rent.split(" · ");
+  const kind = /villa/i.test(l.type) ? "villa" : "apt";
+  const seg = segs.find((s) => s.startsWith(`${l.beds}-bed`) && (kind === "villa" ? /villa/.test(s) : !/villa/.test(s)));
+  return seg ? `${a.name}: ${nd(seg)}` : `No ${bedTxt(l)} ${kind === "villa" ? "villa" : "apartment"} line published for ${esc(a.name)}`;
+};
+const row = (l) => `              <tr><th scope="row">${esc(l.furnishing)}</th><td><a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a></td><td><a href="${AREA_PAGES[l.area]}">${esc(areaOf(l.area).name)}</a></td><td>${sizeTxt(l)}</td><td>${price(l.price)}</td><td>${esc(l.status)}</td><td>${rentLine(l)}</td></tr>`;
+const COMPARE_ROWS = [...furnApts, ...unfurnished].map(row).join("\n");
+const lo = furnApts[0], hi = furnApts[furnApts.length - 1];
+const unf = unfurnished[0];
+// "a furnished 2-bed duplex", "a furnished 1-bed apartment with utilities included", "a 3-bed villa".
+const kindTxt = (l) => (/duplex/i.test(l.type) ? "duplex" : /villa/i.test(l.type) ? "villa" : "apartment");
+const hasUtil = (l) => /utilities included/i.test(l.title + " " + l.desc);
+const label = (l, furn = true) => { const t = `${furn ? `${esc(l.furnishing.toLowerCase())} ` : ""}${bedTxt(l)} ${kindTxt(l)}${hasUtil(l) ? " with utilities included" : ""}`; return `${/^[aeiou]/i.test(t) ? "an" : "a"} ${t}`; };
+const phrase = (l) => `${label(l)} ${where(l)} at ${price(l.price)} a year (&ldquo;${esc(l.status)}&rdquo;)`;
+const COMPARE_SUMMARY = `${CAP(NUM[furnished.length])} of the ${NUM[rentals.length]} homes on our rental book are furnished, and all ${NUM[furnApts.length]} are apartments, from ${price(lo.price)} to ${price(hi.price)} a year. The ${NUM[unfurnished.length]} unfurnished home is ${label(unf, false)} ${where(unf)}, at ${price(unf.price)} a year. Rent lines are indicative yearly ranges for the area and size, not split by furnishing. Every rental, by area: <a href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a>.`;
+const APT_FURNISHING = `Every apartment on RFR&rsquo;s rental book now is furnished: ${listPhrase(furnApts.map(phrase))}.`;
+
+// ---- Listing cards (same markup as /listings) ---------------------------------------------
+const SAVE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+function listingCard(l) {
+  const a = areaOf(l.area);
+  const facts = [l.beds ? `${l.beds} bed` : "Studio", l.baths ? `${l.baths} bath` : null, l.sqft ? `${Number(l.sqft).toLocaleString("en-US")} sq ft` : null].filter(Boolean).join(" &middot; ");
+  const gal = l.gkey ? ` lgal" data-gallery="${esc(l.gkey)}` : "";
+  return `        <article class="lcard rv" id="${esc(l.slug)}" data-slug="${esc(l.slug)}">
+          <a class="lcard-link roll-host" href="listings.html#${esc(l.slug)}">
+            <figure class="media${gal}"><img src="${esc(l.imgs[0])}" alt="${esc(l.title)}, ${esc(a.name)}" loading="lazy"><span class="ltag">${esc(l.status)}</span></figure>
+            <p class="lmeta">Rent &mdash; ${esc(a.name)} &middot; ${esc(l.furnishing)}</p>
+            <h3 class="lname"><span class="roll">${esc(l.title)}</span></h3>
+            <p class="lprice"><span class="price" data-aed="${l.price}">${aed(l.price)}</span> <small>/ yr</small></p>
+            <p class="lfacts">${facts}</p>
+          </a>
+          <button class="save" type="button" data-save="${esc(l.slug)}" aria-pressed="false" aria-label="Save ${esc(l.title)}">${SAVE_SVG}<span>Save</span></button>
+        </article>`;
+}
+const LISTING_CARDS = [...furnApts, ...unfurnished].map(listingCard).join("\n");
+
+// ---- Published renting facts (checked against /how-to-rent) --------------------------------
+for (const s of ["Furnished island units move fast.", "Most landlords here accept up to 4 cheques a year.", "We publish no standard deposit amount", "Rents here are quoted per year."])
+  if (!htrHtml.includes(s)) throw new Error(`${TAG}: /how-to-rent no longer publishes "${s}"; re-check the copy`);
+
+// ---- Decision table -----------------------------------------------------------------------
+const marjanFurn = furnApts.filter((l) => l.area === "al-marjan-island");
+const DECISION_ROWS = [
+  ["Moving in quickly, or a first year in Ras Al Khaimah", "Furnished", `${CAP(NUM[furnApts.length])} furnished apartments, from ${price(lo.price)} a year`],
+  ["Living near the resorts on Al Marjan Island", "Furnished", `${CAP(NUM[marjanFurn.length])} furnished homes on the island: ${marjanFurn.map((l) => `${label(l)} at ${price(l.price)}`).join(" and ")}`],
+  ["One bill for rent and utilities", "Ask whether utilities are included", `${CAP(label(utilities[0]))} ${where(utilities[0])}, at ${price(utilities[0].price)}`],
+  ["A family house with your own furniture", "Unfurnished", `${CAP(label(unf))} ${where(unf)}, at ${price(unf.price)}`],
+  ["The lowest rent on our book", "Either; compare the rent lines", `${CAP(label(lo))} ${where(lo)}, at ${price(lo.price)}`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `RFR Real Estate lets ${NUM[furnApts.length]} furnished apartments in Ras Al Khaimah now, from ${price(lo.price)} a year (${label(lo)} ${where(lo)}) to ${price(hi.price)} (${label(hi)} ${where(hi)}, ${esc(hi.status.toLowerCase())}); every apartment on its rental book is furnished. Its one unfurnished home is a ${unf.beds}-bed villa ${where(unf)}, at ${price(unf.price)}. Rents are quoted per year, and most landlords accept up to 4 cheques.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 90) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-90`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const julphar = underOffer[0];
+const falcon = furnApts.find((l) => l.area === "al-hamra-village");
+if (!falcon || furnApts.filter((l) => l.area === "al-hamra-village").length !== 1) throw new Error(`${TAG}: Al Hamra Village furnished rentals changed; re-write the Al Hamra FAQ`);
+const marjanLine = nd(areaOf("al-marjan-island").rent);
+const faq = [
+  ["What furnished apartments are for rent in Ras Al Khaimah?", `RFR Real Estate lets ${NUM[furnApts.length]} furnished apartments in Ras Al Khaimah now: ${listPhrase(furnApts.map(phrase))}. Every apartment on its rental book is furnished. <a class="ulink" href="#listings">The homes we let now</a>.`],
+  ["How much is a furnished apartment to rent in Ras Al Khaimah?", `On RFR Real Estate&rsquo;s rental book, furnished apartments in Ras Al Khaimah rent for ${price(lo.price)} to ${price(hi.price)} a year. RFR&rsquo;s area rent lines are indicative yearly ranges that are not split by furnishing, and it publishes no furnished premium, so compare each home with the line for its area and size. <a class="ulink" href="#compare">Our rentals compared</a>.`],
+  ["Should I rent furnished or unfurnished in Ras Al Khaimah?", `RFR Real Estate&rsquo;s general guidance is that furnished or unfurnished in Ras Al Khaimah depends on how long you plan to stay; it is not a rule. Furnished can suit a quick move or a first year in Ras Al Khaimah; unfurnished can suit a longer stay or a household with its own furniture. On RFR&rsquo;s book now, every apartment is furnished and the one unfurnished home is a villa. <a class="ulink" href="#furnished-or-unfurnished">What to weigh</a>.`],
+  ["Are there furnished apartments for rent on Al Marjan Island?", `Yes. RFR Real Estate lets ${NUM[marjanFurn.length]} furnished homes on Al Marjan Island now: ${listPhrase(marjanFurn.map(phrase))}. Its published island rent lines are ${marjanLine}, and furnished island units move fast, so ask for a viewing early. <a class="ulink" href="/al-marjan-island-apartments-for-rent">Al Marjan Island apartments for rent</a>.`],
+  ["Is there a furnished apartment for rent in Al Hamra Village?", `Yes. RFR Real Estate lets ${label(falcon)} ${where(falcon)}, ${Number(falcon.sqft).toLocaleString("en-US")} sq ft with a ${esc(falcon.view.toLowerCase())} view, at ${price(falcon.price)} a year (&ldquo;${esc(falcon.status)}&rdquo;). RFR&rsquo;s published one-bedroom line for Al Hamra Village is ${nd(areaOf("al-hamra-village").rent.split(" · ")[0])}. <a class="ulink" href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a>.`],
+  ["Is there a furnished apartment for rent in Downtown Ras Al Khaimah?", `RFR Real Estate lists ${label(julphar)} ${where(julphar)}, ${Number(julphar.sqft).toLocaleString("en-US")} sq ft, at ${price(julphar.price)} a year, but its status is &ldquo;${esc(julphar.status)}&rdquo;. Send us your budget and move-in date and we look for others. <a class="ulink" href="/downtown-ras-al-khaimah-apartments-for-rent">Downtown RAK apartments for rent</a>.`],
+  ["Does RFR let unfurnished homes in Ras Al Khaimah?", `Yes. The unfurnished home RFR Real Estate lets in Ras Al Khaimah now is ${label(unf, false)} ${where(unf)}, ${Number(unf.sqft).toLocaleString("en-US")} sq ft, at ${price(unf.price)} a year (&ldquo;${esc(unf.status)}&rdquo;). Landlords let villas furnished or unfurnished; tell us which you need. <a class="ulink" href="/villas-for-rent-ras-al-khaimah">Villas for rent in Ras Al Khaimah</a>.`],
+  ["Are utilities included in furnished rentals in Ras Al Khaimah?", `On RFR Real Estate&rsquo;s rental book in Ras Al Khaimah, ${NUM[utilities.length]} home includes utilities in the rent:${label(utilities[0])} ${where(utilities[0])}, at ${price(utilities[0].price)} a year. For any other home, ask whether utilities are included and put the answer in the tenancy contract. <a class="ulink" href="#viewing-checklist">Viewing checklist</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:COMPARE_ROWS-->", COMPARE_ROWS)
+  .replace("<!--RFR:COMPARE_SUMMARY-->", COMPARE_SUMMARY)
+  .replace("<!--RFR:LISTING_CARDS-->", LISTING_CARDS)
+  .replace("<!--RFR:APT_FURNISHING-->", APT_FURNISHING)
+  .replace("<!--RFR:DECISION_ROWS-->", DECISION_ROWS)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Template guard: no copy from the family guide or out-of-scope areas; no invented premium.
+if (/RAK Academy|school|Butain|Al Riffa|furnished premium of|premium is/i.test(toText(mainHtml))) throw new Error(`${TAG}: template or out-of-scope copy left on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for rent","item":`${SITE}/apartments-for-rent-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Furnished apartments for rent","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Furnished apartments for rent in Ras Al Khaimah from RFR's own rental book: every home RFR lets now grouped by furnishing with rent, size, status and the published area rent line, furnished vs unfurnished considerations labelled as general guidance, and a viewing checklist. RFR publishes no furnished premium.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}},
+    {"@type":"ItemList","@id":`${PAGE}#listings`,"name":"Homes RFR lets in Ras Al Khaimah, by furnishing","numberOfItems":furnApts.length + unfurnished.length,"itemListElement":[...furnApts, ...unfurnished].map((l, i) => ({"@type":"ListItem","position":i + 1,"name":`${l.title}, ${areaOf(l.area).name} (${l.furnishing}, ${l.status})`,"url":`${SITE}/listings#${l.slug}`}))}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="furnished-apartments-for-rent-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

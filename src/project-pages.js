@@ -66,6 +66,14 @@ const EXTRA_FAQ_LINKED = "2026-12-30";
 // dateModified on those pages only. Nikki Beach: 31 Dec 2026.
 const DIRECT_ANSWER_SLUGS = ["nikki"];
 const DIRECT_ANSWER_LINKED = "2026-12-31";
+// Branded project pages that carry a buyer-goal answer, a buyer-goal table against the other
+// branded residences and three more FAQs (who it suits, paying before handover in dirhams,
+// off-plan mortgage cap), and the day they were added. Nikki Beach: 1 Jan 2027.
+const BUYER_GOAL_SLUGS = ["nikki"];
+const BUYER_GOAL_LINKED = "2027-01-01";
+// The Central Bank of the UAE cap on off-plan mortgages, as published on
+// /off-plan-vs-ready-property-ras-al-khaimah and /mortgage-ras-al-khaimah.
+const OFF_PLAN_LTV = 50;
 export const BRANDED_LINKED = "2026-12-02"; // the day the branded project pages started linking BRANDED_PATH
 for (const slug of Object.keys(BRANDED)) if (!PROJECT_PAGES[slug]) throw new Error(`project-pages: branded project "${slug}" has no page`);
 
@@ -213,6 +221,12 @@ export const ROYAL_BREEZE_BROCHURE = "https://alhamra.ae/media/yndc35r2/royal-br
 // about 10 minutes from Mina Al Arab, prices, rent lines, travel times). RFR publishes no list
 // of schools, school fees, distances to named schools or safety rankings: do not add them.
 export const FAMILY_AREAS_PATH = "/family-areas-ras-al-khaimah";
+// Furnished apartments for rent in Ras Al Khaimah: the renter guide (published 1 Jan 2027)
+// for "furnished apartments for rent in Ras Al Khaimah" and "furnished vs unfurnished". Not
+// generated here: every home, rent, furnishing and status is rendered from data.js listings[]
+// on the page itself. RFR publishes no furnished premium and no furnished/unfurnished split of
+// its area rent lines: do not add them.
+export const FURNISHED_RENT_PATH = "/furnished-apartments-for-rent-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
@@ -325,7 +339,7 @@ export function buildProjectPage(slug) {
   // Every generated page links MARJAN_APTS_PATH (all launches are on the island),
   // the most recent of the guide links, so it sets dateModified for all of them.
   const hasExtraFaqs = EXTRA_FAQ_SLUGS.includes(slug);
-  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : [])].sort().at(-1);
+  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : []), ...(BUYER_GOAL_SLUGS.includes(slug) ? [BUYER_GOAL_LINKED] : [])].sort().at(-1);
   const marjanAptsPara = `          <p>${name} is one of the ${nine} off-plan launches on ${AREA} that we compare, alongside every apartment we list for sale and to rent on the island: <a href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.</p>\n`;
   const threeBedCount = THREE_BED_PROJECTS.length;
   const threeBedPara = offersThreeBed
@@ -468,6 +482,67 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
     );
     if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
   }
+  // 1 Jan 2027: a buyer-goal answer, a buyer-goal table against the other branded residences
+  // and three more FAQs on the pages in BUYER_GOAL_SLUGS only; every match is computed from
+  // data.js (prices, mixes, plans, handovers) or quoted from a project's data.js note.
+  let buyerGoalHtml = "";
+  if (BUYER_GOAL_SLUGS.includes(slug)) {
+    if (!isBranded) throw new Error(`project-pages: ${slug} is in BUYER_GOAL_SLUGS but is not branded`);
+    const bP = P.filter((x) => BRANDED[x.slug]);
+    const GV_TOTAL = 2000000;
+    const lowest = bP.filter((x) => x.from === Math.min(...bP.map((y) => y.from)));
+    const studios = bP.filter((x) => /^Studios/.test(x.mix));
+    const gvOne = bP.filter((x) => x.from >= GV_TOTAL).sort((a, b) => a.from - b.from);
+    const minBQ = Math.min(...bP.map((x) => quarter(x.handover)));
+    const maxBQ = Math.max(...bP.map((x) => quarter(x.handover)));
+    const earliest = bP.filter((x) => quarter(x.handover) === minBQ);
+    const pre = (x) => Number(planOf(x).split("/")[0]);
+    const leastPre = bP.filter((x) => pre(x) === Math.min(...bP.map(pre)));
+    const noteHas = (s, t) => { const x = bP.find((y) => y.slug === s); if (!x || !x.note.includes(t)) throw new Error(`project-pages: ${s} note no longer says "${t}"; re-write the buyer-goal table`); return x; };
+    const pool = noteHas("jw", "rental pool for owners who live abroad");
+    const hotel = noteHas("w", "the most hotel-led");
+    const privileges = noteHas("nobu", "Owner privileges across Nobu worldwide");
+    const names = (arr) => listNames(arr.map((x) => (x.slug === slug ? `<b>${esc(x.name)}</b>` : nameLink(x))));
+    const yes = (arr) => arr.some((x) => x.slug === slug);
+    const GOALS = [
+      ["The lowest entry price into a branded residence", `${names(lowest)} (from ${esc(lowest[0].fromTxt)})`, yes(lowest) ? `Yes: ${esc(p.fromTxt)}, the lowest of the ${NUM[bP.length]}` : `No: from ${esc(p.fromTxt)}`],
+      ["A branded studio", studios.length ? `${names(studios)} (${studios.map((x) => mixCell(x.mix)).join("; ")})` : "None of the branded residences lists studios", yes(studios) ? `Yes: ${mixCell(p.mix)}` : `No: ${mixCell(p.mix)}`],
+      ["A Golden Visa from one entry-level unit (AED 2,000,000 or more)", `${names(gvOne)} (from ${esc(gvOne[0].fromTxt)} up)`, yes(gvOne) ? `Yes: from ${esc(p.fromTxt)}` : `Not on one entry-level unit: from ${esc(p.fromTxt)}`],
+      ["The earliest keys", `${names(earliest)} (${listNames(earliest.map((x) => esc(x.handover)))})`, yes(earliest) ? `Yes: ${esc(p.handover)}` : `No: ${esc(p.handover)}${q === maxBQ ? ", the latest of the branded residences" : ""}`],
+      ["The smallest share paid before handover", `${names(leastPre)} (${listNames(leastPre.map(planOf))})`, yes(leastPre) ? `Yes: ${plan}` : `No: ${plan}, ${during}% before handover`],
+      ["A rental pool while you live abroad", `${nameLink(pool)} (&ldquo;${esc(pool.note.match(/a rental pool for owners who live abroad/)[0])}&rdquo;)`, "RFR publishes no rental pool for it"],
+      ["A hotel-led residence", `${nameLink(hotel)} (&ldquo;the most hotel-led&rdquo;)`, `As we describe it: &ldquo;${esc(p.note)}&rdquo;`],
+      ["Brand privileges worldwide", `${nameLink(privileges)} (&ldquo;Owner privileges across Nobu worldwide&rdquo;)`, "RFR publishes no owner privileges for it"],
+    ];
+    if (!yes(lowest) || !yes(studios) || yes(gvOne) || yes(earliest)) throw new Error(`project-pages: ${slug} buyer-goal answer no longer matches data.js; re-write it`);
+    const rows = GOALS.map(([g, m, n]) => `              <tr><th scope="row">${g}</th><td>${m}</td><td>${n}</td></tr>`).join("\n");
+    const goalAnswer = `${name} suits buyers whose goal is the lowest entry into a branded residence on ${AREA}, or a branded studio: at ${fromSpan} it has ${`the lowest starting price of the ${NUM[bP.length]} branded residences RFR Real Estate lists`}, and it is the only one of them with studios. It suits less well if you want the earliest keys (its ${esc(p.handover)} handover is the latest of the ${NUM[bP.length]}) or a Golden Visa from one entry-level unit, since ${esc(p.fromTxt)} is below the AED 2,000,000 total.`;
+    buyerGoalHtml = `        <div class="ans ans-wide" id="buyer-goals">
+          <h2>Is ${name} right for your goal?</h2>
+          <p>${goalAnswer}</p>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">Your goal</th><th scope="col">Best match among the ${NUM[bP.length]} branded residences we list</th><th scope="col">${name}</th></tr></thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+          </div>
+          <p>Matches are read from our published starting prices, unit mixes, payment plans, handovers and project notes; they are not a recommendation. Every branded launch side by side: <a href="${BRANDED_PATH}">branded residences in Ras Al Khaimah</a>.</p>
+        </div>
+`;
+    const unit = units[0];
+    if (!unit) throw new Error(`project-pages: ${slug} has no listed unit; re-write the pay-before-handover FAQ`);
+    const preAmt = Math.round((unit.price * during) / 100);
+    const postAmt = unit.price - preAmt;
+    const loanMax = Math.round((unit.price * OFF_PLAN_LTV) / 100);
+    faq.push(
+      [`Who is ${name} best suited to?`, `${name} best suits buyers who want the lowest entry into a branded residence in Ras Al Khaimah or a branded studio: RFR Real Estate lists it from ${esc(p.fromTxt)}, the lowest starting price of the ${NUM[bP.length]} branded residences it lists, and it is the only one of them with studios. Buyers who want the earliest keys or a Golden Visa from one entry-level unit should compare ${listNames(earliest.map((x) => nameLink(x, "ulink")))} and the launches from AED 2,000,000. <a class="ulink" href="#buyer-goals">Buyer goals compared</a>.`],
+      [`How much do I pay before handover at ${name}?`, `On the ${NUM[unit.beds]}-bedroom unit RFR Real Estate lists at ${name}, ${aed(unit.price)} on ${an(plan)} ${plan} plan, ${during}% during construction is ${aed(preAmt)} and ${after}% on or after handover is ${aed(postAmt)}. Ask for the SPA payment schedule in writing. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Off-plan payment plans in Ras Al Khaimah</a>.`],
+      [`Can I get a mortgage on ${name}?`, `${name} is off-plan, and RFR Real Estate&rsquo;s guides quote the Central Bank of the UAE cap of ${OFF_PLAN_LTV}% of the property value on off-plan mortgages; on the ${aed(unit.price)} ${NUM[unit.beds]}-bedroom unit RFR lists there, that is at most ${aed(loanMax)}. Without a mortgage, the ${plan} developer plan above applies. Confirm terms with the bank before you sign. <a class="ulink" href="/off-plan-vs-ready-property-ras-al-khaimah">Off-plan vs ready property</a>.`],
+    );
+    if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
+  }
 
   const mainHtml = `  <section class="phx hx" aria-label="${name}">
     <div class="phx-bg" aria-hidden="true"><img class="is-on" src="${IMG}" alt="" fetchpriority="high"></div>
@@ -494,7 +569,7 @@ ${units.map((l) => `          <p>${esc(l.title)}: ${sizeTxt(l)}, ${esc(lcFirst(l
           <h2>Short answer: what is ${name}?</h2>
           <p>${shortAnswer}</p>
         </div>
-${directAnswerHtml}        <div class="ans ans-wide" id="at-a-glance">
+${directAnswerHtml}${buyerGoalHtml}        <div class="ans ans-wide" id="at-a-glance">
           <h2>${name} at a glance</h2>
           <div class="ans-scroll">
           <table class="ans-table">
