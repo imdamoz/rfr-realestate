@@ -20,7 +20,7 @@ const H1 = "Can you get a UAE Golden Visa by buying property in Ras Al Khaimah?"
 const DESCRIPTION = "Yes. Own UAE property worth AED 2,000,000 or more, including in Ras Al Khaimah, and you can apply to ICP for a Golden Visa. Rules, steps, documents and term.";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-11-24";
-const MODIFIED = "2027-01-01";
+const MODIFIED = "2027-01-02"; // 2 Jan 2027: citable "Golden Visa property" answer and three FAQs
 
 // [step name, step HTML]. JSON-LD gets the same text with tags stripped.
 const steps = [
@@ -94,7 +94,21 @@ const GV_CHECKLIST_FAQS = [
   ["Does the asking price or the registered value count for the Golden Visa?", `RFR Real Estate&rsquo;s reading of ICP&rsquo;s documents is that the registered value is what you prove: ICP asks for a letter from the land registration department confirming that you own one or more properties with a total value of at least AED 2,000,000. So confirm the registered value of the exact unit, not just the asking price. RFR does not give immigration advice; ICP decides every application.`],
 ];
 faq.push(...GV_CHECKLIST_FAQS);
-if (faq.length !== 16) throw new Error("golden-visa-property: expected 16 FAQs");
+// 2 Jan 2027: a citable "Golden Visa property in Ras Al Khaimah" answer (in the partial) and three
+// FAQs (what it is, ICP's listed fees, what RFR does), restating only what this page already
+// publishes, including the 10-year (ICP) vs 5-year (u.ae) disagreement, kept as a disagreement.
+// The launches at or above AED 2,000,000 are data.js starting prices (projAbove above).
+for (const s of ["10 years for investors in the UAE&rsquo;s real estate sector", "5 years for real estate investments", "<tr><th scope=\"row\">Application fee</th><td>AED 100</td></tr>", "<tr><th scope=\"row\">Issue fee</th><td>AED 100</td></tr>", "<tr><th scope=\"row\">Smart services fee</th><td>AED 100</td></tr>", "check the developer, the service charge and the title before you commit, and stay with you through the transfer and registration at RAK Municipality"])
+  if (!rawHtml.includes(s)) throw new Error(`golden-visa-property: the page no longer publishes "${s}"; re-write the 2 Jan 2027 answer and FAQs`);
+const GV_CITABLE = `Golden Visa property in Ras Al Khaimah, as <a href="/">RFR Real Estate</a> reads ICP&rsquo;s rules, is one or more UAE properties worth a total of at least AED 2,000,000, registered in your name; a loan from an approved local bank is allowed, and off-plan units count if bought from an approved local real estate company. ICP lists 10 years for real estate investors, while u.ae still lists 5 years, so confirm the term with ICP. On starting price, ${projAbove.length} of the ${R.projects.length} launches RFR lists reach the total: ${listN(projAbove.map((p) => esc(p.name)))}.`;
+{ const w = GV_CITABLE.replace(/<[^>]+>/g, "").split(/\s+/).length; if (w < 40 || w > 110) throw new Error(`golden-visa-property: citable answer is ${w} words; keep it 40-110`); }
+const GV_CITABLE_FAQS = [
+  ["What is Golden Visa property in Ras Al Khaimah?", `Golden Visa property in Ras Al Khaimah, in RFR Real Estate&rsquo;s guide, means one or more UAE properties in the emirate worth a total of at least AED 2,000,000, fully owned and registered in your name, which ICP counts towards a real estate investor&rsquo;s Golden Residency. Off-plan units count if bought from an approved local real estate company. ICP lists 10 years for real estate investors and u.ae 5 years, so confirm the term with ICP. <a class="ulink" href="#golden-visa-property-defined">Golden Visa property, defined</a>.`],
+  ["What does ICP charge to apply for a property Golden Visa?", `For its service &ldquo;Issue entry permit for residence of a real estate investor&rdquo;, RFR Real Estate&rsquo;s Golden Visa guide quotes ICP&rsquo;s listed fees: an AED 100 application fee, an AED 100 issue fee and an AED 100 smart services fee. Fees for the residence itself and the Emirates ID are set by ICP at the time you apply, and the cost of buying the property is separate. <a class="ulink" href="#icp-fees">ICP&rsquo;s listed fees</a>.`],
+  ["How does RFR Real Estate help with a Golden Visa property purchase?", `RFR Real Estate helps with the property, not the visa: tell it at the start that the visa is the goal, and it shortlists property in Ras Al Khaimah that reaches the AED 2,000,000 total, checks the developer, the service charge and the title before you commit, and stays with you through the transfer and registration at RAK Municipality. RFR does not issue visas or give immigration advice; ICP decides every application. <a class="ulink" href="#what-rfr-does">What RFR does, and does not do</a>.`],
+];
+faq.push(...GV_CITABLE_FAQS);
+if (faq.length !== 19) throw new Error("golden-visa-property: expected 19 FAQs");
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("golden-visa-property: duplicate FAQ question");
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/\s+/g, " ").trim();
@@ -105,7 +119,7 @@ const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
   .join("\n");
 
-const mainHtml = rawHtml.replace("<!--RFR:STEPS-->", stepsHtml).replace("<!--RFR:GV_DECISION_ROWS-->", GV_DECISION_ROWS).replace("<!--RFR:FAQ-->", faqHtml);
+const mainHtml = rawHtml.replace("<!--RFR:STEPS-->", stepsHtml).replace("<!--RFR:GV_DECISION_ROWS-->", GV_DECISION_ROWS).replace("<!--RFR:FAQ-->", faqHtml).replace("<!--RFR:GV_CITABLE-->", GV_CITABLE);
 if (mainHtml.includes("<!--RFR:")) throw new Error("golden-visa-property: placeholder not replaced");
 
 const ldJson = [

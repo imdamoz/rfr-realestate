@@ -25,7 +25,7 @@ const TITLE = "Off-Plan Payment Plans in Ras Al Khaimah (2026) | RFR Real Estate
 const H1 = "Off-plan payment plans in Ras Al Khaimah: every project compared";
 const IMAGE = `${SITE}/media/rak/rak-marjan-aerial.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2026-12-16";
+const MODIFIED = "2027-01-02"; // 2 Jan 2027: "how to read the published plans" answer, table and two FAQs
 if (TITLE.length > 65) throw new Error(`payment-plans page: title is ${TITLE.length} chars`);
 // The page may be edited after the plans were last checked (6 and 8 Dec 2026:
 // FAQ items added, plan data unchanged), but never dated before that check.
@@ -97,6 +97,22 @@ const compareRows = byShare
   .join("\n");
 const compareNote = `Lowest amount before handover at the starting price: ${projLink(cheapestBefore.p, "ulink")}, ${aed(cheapestBefore.duringAed)}. Highest: ${projLink(dearestBefore.p, "ulink")}, ${aed(dearestBefore.duringAed)}. Our figures give each plan&rsquo;s split; they do not give the booking deposit or the dates of each instalment, which are in the developer&rsquo;s SPA, so <a href="#contact">ask us</a> for the schedule of the unit you want.`;
 
+// ---- How to read the published plans (2 Jan 2027) ----------------------------
+// Only what the page already says: the split, the starting price, the split applied to
+// it, the developer's scheduled handover and the published buyer fees (2% + AED 200 +
+// AED 200; 0.1% of a loan). A handover date is a schedule, never a confirmed handover.
+const buyerFees = (v) => Math.round(v * 0.02) + 400;
+const READ_ANSWER = `RFR Real Estate reads every off-plan payment plan it publishes for Ras Al Khaimah as two shares of the price: the first number is paid during construction, the second on or after handover. On the ${ex.plan} plan of ${projLink(ex.p, "ulink")}, from ${price(ex.p.from, ex.p.fromTxt)}, that is ${price(ex.duringAed)} and then ${price(ex.afterAed)} at the starting price. The plans give no booking deposit, instalment dates or post-handover split, and a handover date is the developer&rsquo;s schedule, not a confirmed handover: the SPA sets all of it.`;
+const readWords = READ_ANSWER.replace(/<[^>]+>/g, "").replace(/&[a-z]+;/g, "'").trim().split(/\s+/).length;
+if (readWords < 40 || readWords > 95) throw new Error(`payment-plans page: reading answer is ${readWords} words; keep it 40-95`);
+const READ_ROWS = [
+  [`The plan (${ex.plan})`, "First number: the share of the price paid during construction. Second: the share paid on or after handover", "The booking deposit, the date of each instalment, or how much of the balance, if any, falls after handover", `${projLink(ex.p)}: ${ex.during}% during construction, ${ex.after}% on or after handover`],
+  ["From (starting price)", "The developer&rsquo;s lowest entry price for the launch", "The price of a given unit: a larger unit, a higher floor or a better view costs more", price(ex.p.from, ex.p.fromTxt)],
+  ["Before and after handover, in AED", "The split applied to the starting price, rounded to the dirham", "The instalments on a dearer unit, which are larger", `${price(ex.duringAed)} during construction, then ${price(ex.afterAed)}`],
+  ["Handover", "The developer&rsquo;s scheduled handover date, as published", "Whether the handover has taken place: dates can slip, so ask for the current status", `Scheduled ${esc(ex.p.handover)}; earliest on our book ${esc(firstQ)} (${plainNames(earliest)})`],
+  ["Costs on top", "The buyer pays RAK Municipality 2% of the value, plus AED 200 for plan issuance and AED 200 for the title deed; a mortgage adds 0.1% of the loan", "Developer charges, set by the developer, and agency commission, agreed with the agent", `${aed(buyerFees(ex.p.from))} in government fees at the starting price, without a mortgage`],
+].map(([a, b, c, d]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`).join("\n");
+
 // ---- Section 03 / 04 -------------------------------------------------------
 const postText = `Our figures describe the second share of every plan we list as paid &ldquo;on or after handover&rdquo;: they do not say how much of it, if any, falls after handover, or over what period. So we do not call any of the ${n(total)} launches a post-handover plan. ${plainNames(leastShare)} ${isAre(leastShare)} on ${lowest}, the largest share left until handover of the launches we list; ask us for the SPA schedule to see when it falls due.`;
 const foreignLede = `The same way as a UAE buyer: all ${n(total)} launches are on ${esc(marjan.name)}, a designated freehold area, so foreign buyers can own the unit outright and pay on the developer&rsquo;s plan.`;
@@ -108,7 +124,7 @@ const aedShort = (v) => (v >= 1e6 ? `AED ${+(v / 1e6).toFixed(2)}M` : `AED ${+(v
 const DESCRIPTION = `Off-plan payment plans in Ras Al Khaimah, ${lowest} to ${highest}: all ${n(total)} launches compared, with AED due before handover (${aedShort(cheapestBefore.duringAed)}–${aedShort(dearestBefore.duringAed)}) and handover dates.`;
 if (DESCRIPTION.length > 160) throw new Error(`payment-plans page: meta description is ${DESCRIPTION.length} chars`);
 
-// ---- FAQ (10) ---------------------------------------------------------------
+// ---- FAQ (14) ---------------------------------------------------------------
 // Items 2, 3 and 9 answer Google "People also ask" questions seen on 5 Dec 2026
 // for "off-plan payment plans Ras Al Khaimah". The financing answer states only
 // the ICP loan rule the site already publishes; data.js says nothing about
@@ -135,9 +151,13 @@ const faq = [
   ["Can I get off-plan home financing in the UAE?", `Yes, with limits. Under the Central Bank of the UAE&rsquo;s mortgage rules, a bank can lend up to 50% of the value of a home bought off-plan, for any buyer, so at least half the price comes from your own money; and Ras Al Khaimah&rsquo;s Law No. 11 of 2021 lets off-plan units on the initial register be mortgaged before handover. Whether a bank finances a given project is the bank&rsquo;s decision, so ask it before you sign the developer&rsquo;s SPA. The launches we list are paid on plans from ${lowest} to ${highest}, and ICP allows Golden Visa property to be financed by a loan from an approved local bank. Limits, deposits and fees: <a class="ulink" href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>.`],
   // Added 16 Dec 2026: Google "People also ask" for "off-plan payment plans Ras Al Khaimah" (15 Dec capture) asked
   // "What is the 1% payment plan for buying a property in Dubai?". Definition only; data.js gives splits, not monthly schedules.
-  ["What is a 1% payment plan?", `A 1% payment plan, common in Dubai marketing, spreads the price in monthly instalments of about 1% of the price, usually after a larger first payment, so the plan runs for many months during construction and sometimes after handover. The ${n(total)} launches RFR lists in Ras Al Khaimah quote their plans as a split instead (${lowest} to ${highest}: ${loDuring}% to ${hiDuring}% during construction, the rest on or after handover); the developer&rsquo;s SPA sets how the construction share is divided into instalments, so ask us for the schedule of the unit you like.`],
+  ["What is a 1% payment plan?",`A 1% payment plan, common in Dubai marketing, spreads the price in monthly instalments of about 1% of the price, usually after a larger first payment, so the plan runs for many months during construction and sometimes after handover. The ${n(total)} launches RFR lists in Ras Al Khaimah quote their plans as a split instead (${lowest} to ${highest}: ${loDuring}% to ${hiDuring}% during construction, the rest on or after handover); the developer&rsquo;s SPA sets how the construction share is divided into instalments, so ask us for the schedule of the unit you like.`],
+  // 2 Jan 2027: reading the published plans, and what a published handover date means. Restates
+  // the page's own copy; a handover date is the developer's schedule, never a confirmed handover.
+  ["How do I read the payment plans RFR publishes for Ras Al Khaimah launches?", `RFR Real Estate publishes each Ras Al Khaimah off-plan payment plan as a split of the price: on the ${ex.plan} plan of ${projLink(ex.p, "ulink")}, ${ex.during}% is paid during construction and ${ex.after}% on or after handover, or ${aed(ex.duringAed)} then ${aed(ex.afterAed)} at its starting price of ${aed(ex.p.from)}. A dearer unit means larger instalments, and the developer&rsquo;s SPA sets the deposit and the dates. <a class="ulink" href="#reading-published-plans">How to read our plans</a>.`],
+  ["What does the handover date on a Ras Al Khaimah off-plan launch mean?", `RFR Real Estate publishes the handover on each Ras Al Khaimah off-plan launch as the developer&rsquo;s scheduled date, from ${esc(firstQ)} (${plainNames(earliest)}) to ${esc(lastQ)} (${plainNames(latest)}). It is not a confirmation that the keys have been handed over: dates can slip, so ask the developer, or us, for the current status of the unit and its SPA schedule before you pay. <a class="ulink" href="#before-you-sign">Before you sign</a>.`],
 ];
-if (faq.length < 4 || faq.length > 12) throw new Error(`payment-plans page: FAQ should have 4-12 questions, has ${faq.length}`);
+if (faq.length < 4 || faq.length > 14) throw new Error(`payment-plans page: FAQ should have 4-14 questions, has ${faq.length}`);
 
 const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
@@ -152,6 +172,8 @@ const mainHtml = rawHtml
   .replace("<!--RFR:COMPARE_LEDE-->", compareLede)
   .replace("<!--RFR:COMPARE_ROWS-->", compareRows)
   .replace("<!--RFR:COMPARE_NOTE-->", compareNote)
+  .replace("<!--RFR:READ_ANSWER-->", READ_ANSWER)
+  .replace("<!--RFR:READ_ROWS-->", READ_ROWS)
   .replace("<!--RFR:POST_TEXT-->", postText)
   .replace("<!--RFR:FOREIGN_LEDE-->", foreignLede)
   .replace("<!--RFR:GV_TEXT-->", gvText)

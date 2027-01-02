@@ -77,6 +77,16 @@ const BUYER_GOAL_LINKED = "2027-01-01";
 // Island apartments for sale").
 const ISLAND_ANSWER_SLUGS = ["costa"];
 const ISLAND_ANSWER_LINKED = "2027-01-01";
+// 2 Jan 2027: every generated project page's handover block links the renter guides (starting
+// rents by area; rent or buy) for buyers who need a home until the keys; it sets dateModified
+// on all of them. No fee copy: the "registration fee" guard below still applies.
+const RENT_LINKS_LINKED = "2027-01-02";
+// Branded project pages that carry a money answer, a by-the-numbers table on the unit RFR lists
+// (stage payments, off-plan loan cap, Golden Visa gap; no fees, per the guard below) and two more
+// FAQs (what it is; Golden Visa gap), and the day they were added. Nikki Beach: 2 Jan 2027
+// (Semrush "nikki beach residences", position 61).
+const COST_ANSWER_SLUGS = ["nikki"];
+const COST_ANSWER_LINKED = "2027-01-02";
 // The Central Bank of the UAE cap on off-plan mortgages, as published on
 // /off-plan-vs-ready-property-ras-al-khaimah and /mortgage-ras-al-khaimah.
 const OFF_PLAN_LTV = 50;
@@ -251,6 +261,12 @@ export const PENTHOUSES_PATH = "/penthouses-for-sale-ras-al-khaimah";
 // every rental rendered from data.js listings[] on the page itself. Written instead of a studio
 // rental guide because RFR lets no studio and publishes no studio rent line: do not add one.
 export const CHEAPEST_RENT_PATH = "/cheapest-area-to-rent-in-ras-al-khaimah";
+// Rent or buy in Ras Al Khaimah: the renter and buyer guide (published 2 Jan 2027) for "rent or buy
+// in Ras Al Khaimah", "renting vs buying property in Ras Al Khaimah" and "is it better to rent or
+// buy in RAK". Not generated here: area lines and every home are rendered from data.js on the page
+// itself. Written instead of a 3-bedroom-apartments-for-rent guide because RFR lets no 3-bedroom
+// apartment and publishes no 3-bedroom apartment rent line: do not add one.
+export const RENT_OR_BUY_PATH = "/rent-or-buy-property-in-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.
@@ -363,7 +379,7 @@ export function buildProjectPage(slug) {
   // Every generated page links MARJAN_APTS_PATH (all launches are on the island),
   // the most recent of the guide links, so it sets dateModified for all of them.
   const hasExtraFaqs = EXTRA_FAQ_SLUGS.includes(slug);
-  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : []), ...(BUYER_GOAL_SLUGS.includes(slug) ? [BUYER_GOAL_LINKED] : []), ...(ISLAND_ANSWER_SLUGS.includes(slug) ? [ISLAND_ANSWER_LINKED] : [])].sort().at(-1);
+  const MODIFIED = [MARJAN_APTS_LINKED, offersThreeBed ? THREE_BED_LINKED : offersStudios ? STUDIOS_LINKED : isBranded ? BRANDED_LINKED : PROJECT_PAGES_MODIFIED, ...(hasExtraFaqs ? [EXTRA_FAQ_LINKED] : []), ...(DIRECT_ANSWER_SLUGS.includes(slug) ? [DIRECT_ANSWER_LINKED] : []), ...(BUYER_GOAL_SLUGS.includes(slug) ? [BUYER_GOAL_LINKED] : []), ...(ISLAND_ANSWER_SLUGS.includes(slug) ? [ISLAND_ANSWER_LINKED] : []), RENT_LINKS_LINKED, ...(COST_ANSWER_SLUGS.includes(slug) ? [COST_ANSWER_LINKED] : [])].sort().at(-1);
   const marjanAptsPara = `          <p>${name} is one of the ${nine} off-plan launches on ${AREA} that we compare, alongside every apartment we list for sale and to rent on the island: <a href="${MARJAN_APTS_PATH}">${AREA} apartments for sale</a>.</p>\n`;
   const threeBedCount = THREE_BED_PROJECTS.length;
   const threeBedPara = offersThreeBed
@@ -588,6 +604,52 @@ ${rows}
     if (faq.length !== 10) throw new Error(`project-pages: ${slug} expected 10 FAQs`);
     if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
   }
+  // 2 Jan 2027: a money answer, a by-the-numbers table on the unit RFR lists and two more FAQs
+  // (what it is; Golden Visa gap) on the pages in COST_ANSWER_SLUGS only. Price, plan, handover
+  // and mix are data.js; the loan cap is OFF_PLAN_LTV; the AED 2,000,000 total and "one or more"
+  // rule are ICP's, as on /golden-visa-property-ras-al-khaimah. No fee copy (see the guard).
+  let costHtml = "";
+  if (COST_ANSWER_SLUGS.includes(slug)) {
+    if (!isBranded) throw new Error(`project-pages: ${slug} is in COST_ANSWER_SLUGS but is not branded; re-write the definition`);
+    const unit = units[0];
+    if (units.length !== 1 || !unit) throw new Error(`project-pages: ${slug} no longer has exactly one listed unit; re-write the money answer`);
+    const GV_TOTAL = 2000000;
+    if (unit.price >= GV_TOTAL) throw new Error(`project-pages: ${slug} listed unit now reaches the Golden Visa total; re-write the gap copy`);
+    const loanMax = Math.round((unit.price * OFF_PLAN_LTV) / 100);
+    const preAmt = Math.round((unit.price * during) / 100);
+    const gap = GV_TOTAL - unit.price;
+    const unitName = `${NUM[unit.beds]}-bedroom unit`;
+    const moneyAnswer = `${name} in Ras Al Khaimah is ${esc(p.dev)}&rsquo;s branded off-plan launch under the ${esc(BRANDED[slug])} brand on ${AREA}, with ${mix} from ${fromSpan} and a scheduled ${esc(p.handover)} handover. On the ${unitName} RFR Real Estate lists there at ${price(unit.price)}, the ${plan} plan means ${price(preAmt)} during construction, a bank can lend at most ${price(loanMax)} as it is off-plan, and the unit is ${price(gap)} short of the AED 2,000,000 Golden Visa total on its own.`;
+    const cw = moneyAnswer.replace(/<[^>]+>/g, "").split(/\s+/).length;
+    if (cw < 40 || cw > 95) throw new Error(`project-pages: ${slug} money answer is ${cw} words; keep it 40-95`);
+    const rows = [
+      ["Asking price", price(unit.price), `The ${esc(lcFirst(unit.title))} RFR lists (${sizeTxt(unit)}, ${esc(lcFirst(unit.view))} view), marked &ldquo;${esc(unit.status)}&rdquo;`],
+      [`Paid during construction (${during}%)`, price(preAmt), `On the ${plan} plan; dates in the developer&rsquo;s SPA schedule`],
+      [`Paid on or after handover (${after}%)`, price(unit.price - preAmt), `Handover scheduled for ${esc(p.handover)}; check the date in the SPA`],
+      [`Largest bank loan (off-plan, ${OFF_PLAN_LTV}%)`, price(loanMax), `Central Bank of the UAE cap: <a href="/mortgage-ras-al-khaimah">mortgages in Ras Al Khaimah</a>`],
+      ["Your own money, at least", price(unit.price - loanMax), "Before fees; each bank decides what it will lend"],
+      ["Gap to the AED 2,000,000 Golden Visa total", price(gap), `ICP counts one or more properties; off-plan units must be from an approved local developer: <a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property</a>`],
+    ].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+    costHtml = `        <div class="ans ans-wide" id="by-the-numbers">
+          <h2>${name} by the numbers</h2>
+          <p>${moneyAnswer}</p>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">On the unit RFR lists</th><th scope="col">Amount</th><th scope="col">Note</th></tr></thead>
+            <tbody>
+${rows}
+            </tbody>
+          </table>
+          </div>
+          <p>Worked out on the asking price; government fees, our agency fee and developer charges are on top. Renting while it is built? Both sides are set out in <a href="/rent-or-buy-property-in-ras-al-khaimah">rent or buy in Ras Al Khaimah</a>.</p>
+        </div>
+`;
+    faq.push(
+      [`What is ${name} in Ras Al Khaimah?`, `${name}, in RFR Real Estate&rsquo;s off-plan book, is ${esc(p.dev)}&rsquo;s branded residence under the ${esc(BRANDED[slug])} brand on ${AREA}, Ras Al Khaimah: an off-plan launch of ${mix} from ${esc(p.fromTxt)} on ${an(plan)} ${plan} plan, with handover scheduled for ${esc(p.handover)}. It is a residential project, not a separate area; the area is ${AREA}. <a class="ulink" href="#by-the-numbers">${name} by the numbers</a>.`],
+      [`How much more property do I need with a ${name} unit for a Golden Visa?`, `RFR Real Estate&rsquo;s figures put the ${unitName} it lists at ${name}, ${aed(unit.price)}, ${aed(gap)} short of the AED 2,000,000 total ICP sets for real estate investors. ICP counts one or more properties, so other property can make up the gap; off-plan units must be bought from an approved local developer, which we confirm for your purchase. RFR does not issue visas. <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+    );
+    if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`project-pages: ${slug} has a duplicate FAQ question`);
+  }
 
   const mainHtml = `  <section class="phx hx" aria-label="${name}">
     <div class="phx-bg" aria-hidden="true"><img class="is-on" src="${IMG}" alt="" fetchpriority="high"></div>
@@ -614,7 +676,7 @@ ${rows}
           <h2>Short answer: what is ${name}?</h2>
           <p>${shortAnswer}</p>
         </div>
-${directAnswerHtml}${buyerGoalHtml}        <div class="ans ans-wide" id="at-a-glance">
+${directAnswerHtml}${buyerGoalHtml}${costHtml}        <div class="ans ans-wide" id="at-a-glance">
           <h2>${name} at a glance</h2>
           <div class="ans-scroll">
           <table class="ans-table">
@@ -648,6 +710,7 @@ ${unitRow}              <tr><th scope="row">Drive times from ${AREA}</th><td>Al 
           <h2>When is ${name} handover?</h2>
           <p>${esc(p.handover)}, ${handoverRank}.${sameQ.length ? ` ${listNames(sameQ.map((x) => nameLink(x)))} ${sameQ.length > 1 ? "are" : "is"} due in the same quarter.` : ""}</p>
           <p>Handover dates can slip, so ask what happens if the date moves before you sign.</p>
+          <p>Need a home in Ras Al Khaimah until the keys? RFR&rsquo;s starting rents by area are in <a href="/cheapest-area-to-rent-in-ras-al-khaimah">the cheapest area to rent in Ras Al Khaimah</a>, and renting against buying is set out in <a href="/rent-or-buy-property-in-ras-al-khaimah">rent or buy in Ras Al Khaimah</a>.</p>
         </div>
         <div class="ans" id="developer">
           <h2>Who is the developer of ${name}?</h2>

@@ -20,7 +20,8 @@ const ldJson = [
 // 1 Jan 2027 (midday): three identity FAQs added to the visible FAQ are appended to the
 // FAQPage from the same HTML, so the two read the same word for word.
 {
-  const HOME_FAQ_ADDED = ["How do I contact RFR Real Estate in Ras Al Khaimah?", "What can I do on rfrrealestate.com, RFR Real Estate’s website?", "Who works at RFR Real Estate in Ras Al Khaimah?"];
+  // 2 Jan 2027 (midday): fees and agency-not-developer entity FAQs, appended the same way.
+  const HOME_FAQ_ADDED = ["How do I contact RFR Real Estate in Ras Al Khaimah?", "What can I do on rfrrealestate.com, RFR Real Estate’s website?", "Who works at RFR Real Estate in Ras Al Khaimah?", "What does RFR Real Estate charge to buy, sell, let or manage a home?", "Is RFR Real Estate a developer or an agency?"];
   const visible = faqFromHtml(mainHtml).mainEntity;
   const ld = ldJson.find((x) => x && x["@type"] === "FAQPage");
   for (const q of HOME_FAQ_ADDED) {

@@ -1,0 +1,197 @@
+---
+// "Rent or buy in Ras Al Khaimah" renter and buyer guide (published 2 Jan 2027), targeting
+// "rent or buy in Ras Al Khaimah", "renting vs buying property in Ras Al Khaimah" and "is it
+// better to rent or buy in RAK". Copy lives in ../rent-or-buy-property-in-ras-al-khaimah-main.html.
+// Chosen instead of a 3-bedroom-apartments-for-rent page: data.js lists no 3-bedroom apartment to
+// rent and publishes no 3-bedroom apartment rent line for any area (its only 3-bed rent lines and
+// its only 3-bed rental are villas, already covered by /villas-for-rent-ras-al-khaimah). The
+// 3-bedroom question is answered honestly here (THREE_BED_NOTE and an FAQ); do not add a 3-bed
+// apartment rent.
+// Sources, and nothing else:
+//   - area rent, purchase and yield lines: data.js areas[] (labelled indicative);
+//   - every rental and every home for sale, price, status, plan and handover: data.js listings[];
+//   - 3-bed unit mixes: data.js projects[] via THREE_BED_PROJECTS;
+//   - cheques, deposit, tenant checks, utilities, viewings this week: /how-to-rent (checked below);
+//   - 2% + AED 200 + AED 200, 0.1% mortgage registration, 2% + VAT agency, no income or capital
+//     gains tax: /buy-sell-lease (checked below; the same fee table as /property-registration-fees);
+//   - leasing fee 5% + VAT for landlords: /how-to-rent (checked below);
+//   - LTV caps 80% / 50%: /mortgage-ras-al-khaimah (kept in step by hand);
+//   - AED 2M Golden Visa line: /buy-sell-lease (checked below);
+//   - "first number is the share paid during construction": /off-plan-payment-plans (checked below).
+// Considerations are labelled general guidance; no "better" verdict is claimed. FAQ is rendered into
+// the page AND into FAQPage JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../rent-or-buy-property-in-ras-al-khaimah-main.html?raw";
+import htrHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import bslHtml from "../buy-sell-lease-main.html?raw";
+import plansHtml from "../off-plan-payment-plans-ras-al-khaimah-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, RENT_OR_BUY_PATH, THREE_BED_PATH, THREE_BED_PROJECTS, projectHref } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "rent-or-buy-property-in-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/rent-or-buy-property-in-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Rent or Buy Property in Ras Al Khaimah? Costs Compared | RFR";
+const H1 = "Rent or buy in Ras Al Khaimah: published costs side by side";
+const DESCRIPTION = "Rent or buy in Ras Al Khaimah: RFR's published rents, prices, fees, loan limits and yields by area, a like-for-like one-bedroom and a viewing checklist.";
+const HERO_IMG = "media/rfr/onebed-1.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2027-01-02";
+const MODIFIED = "2027-01-02";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (/20\d\d/.test(TITLE)) throw new Error(`${TAG}: keep the year out of the title`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== RENT_OR_BUY_PATH) throw new Error(`${TAG}: PATH does not match RENT_OR_BUY_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 2 January 2027")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const sq = (n) => Number(n).toLocaleString("en-US");
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&hellip;/g, "…").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : arr.length === 2 ? `${arr[0]} and ${arr[1]}` : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const dash = (s) => esc(s).replace(/–/g, "&ndash;");
+
+// ---- Published rules, checked against their source pages -----------------------------------
+for (const s of ["Rents here are quoted per year.", "Most landlords here accept up to 4 cheques a year.", "We publish no standard deposit amount", "ID, visa, income and past landlord references", "line up viewings this week"])
+  if (!htrHtml.includes(s)) throw new Error(`${TAG}: /how-to-rent no longer publishes "${s}"; re-check the copy`);
+for (const s of ["The buyer pays a registration fee of 2% of the market value to RAK Municipality, plus AED 200 for plan issuance and AED 200 for the title deed. If you use a mortgage, its registration costs 0.1% of the loan.", "Ours is 2% + VAT, in writing before we start.", "There is no income tax or capital gains tax on property in the UAE."])
+  if (!bslHtml.includes(s)) throw new Error(`${TAG}: /buy-sell-lease no longer publishes "${s}"; re-check the fee copy`);
+if (!htrHtml.includes("Leasing fee (landlords)")) throw new Error(`${TAG}: /how-to-rent no longer says the leasing fee is for landlords; re-check the fee copy`);
+if (!bslHtml.includes("Property worth AED 2M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply")) throw new Error(`${TAG}: the Golden Visa line moved; re-check the copy`);
+if (!plansHtml.includes("The first number is the share of the price paid during construction")) throw new Error(`${TAG}: /off-plan-payment-plans no longer explains the plan numbers; re-check the checklist`);
+// Central Bank LTV caps as published on /mortgage-ras-al-khaimah (LTV.expatFirstLow, LTV.offPlan and
+// CAP_VALUE there); keep in step with that page by hand.
+const LTV_FIRST = 80, LTV_OFFPLAN = 50;
+const REG = 0.02, ISSUE = 400, AGENCY = 0.02, VAT = 0.05;
+const FEES = "the buyer pays RAK Municipality a 2% registration fee on the market value, plus AED 200 for plan issuance and AED 200 for the title deed, and 0.1% of the loan where there is a mortgage; our agency fee is 2% + VAT, in writing before we start. There is no income tax or capital gains tax on property in the UAE";
+const LTV_TXT = `the Central Bank of the UAE caps an expat&rsquo;s loan at ${LTV_FIRST}% of the value of a first home worth up to AED 5,000,000, and at ${LTV_OFFPLAN}% for any home bought off-plan; each bank decides what it will actually lend`;
+
+// ---- Areas (data.js areas[]) ---------------------------------------------------------------
+const AREA_ORDER = ["al-marjan-island", "al-hamra-village", "mina-al-arab", "downtown-rak"];
+const AREA_PAGE = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+if (R.areas.length !== 4 || R.areas.some((a) => !AREA_ORDER.includes(a.slug))) throw new Error(`${TAG}: areas in data.js changed; re-write the copy`);
+const areaOf = (slug) => R.areas.find((x) => x.slug === slug);
+const nm = (slug) => esc(areaOf(slug).name);
+
+// ---- Listings (data.js listings[]) ---------------------------------------------------------
+const rentals = R.listings.filter((l) => l.cat === "rent").sort((a, b) => a.price - b.price);
+const forSale = R.listings.filter((l) => l.cat === "buy" && l.price).sort((a, b) => a.price - b.price);
+if (!rentals.length || !forSale.length) throw new Error(`${TAG}: no rentals or no priced homes for sale in data.js`);
+const allOffplan = forSale.every((l) => l.offplan);
+if (!allOffplan) throw new Error(`${TAG}: a ready home with a price is now for sale; re-write "every priced home for sale is off-plan"`);
+const QORDER = (h) => { const m = String(h).match(/(Q([1-4])|Dec) (\d{4})/); if (!m) throw new Error(`${TAG}: cannot read handover "${h}"`); return Number(m[3]) * 10 + (m[2] ? Number(m[2]) : 4); };
+const handovers = [...new Set(forSale.map((l) => l.handover))].sort((a, b) => QORDER(a) - QORDER(b));
+const HANDOVER_SPAN = `${esc(handovers[0])} to ${esc(handovers[handovers.length - 1])}`;
+const homeLink = (l) => `<a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a>`;
+const rentCell = (slug) => { const ls = rentals.filter((l) => l.area === slug); return ls.length ? ls.map((l) => `${homeLink(l)}, ${price(l.price)} a year (${esc(l.status)})`).join("; ") : "None now"; };
+const saleCell = (slug) => { const ls = R.listings.filter((l) => l.cat === "buy" && l.area === slug); return ls.length ? ls.map((l) => `${homeLink(l)}, ${l.price ? price(l.price) : "price on request"} (${esc(l.status)})`).join("; ") : "None now"; };
+const AREA_ROWS = AREA_ORDER.map((slug) => { const a = areaOf(slug); return `              <tr><th scope="row"><a href="${AREA_PAGE[slug]}">${nm(slug)}</a></th><td>${dash(a.rent)}</td><td>${dash(a.buy)}</td><td>${dash(a.yield)}</td><td>${rentCell(slug)}</td><td>${saleCell(slug)}</td></tr>`; }).join("\n");
+const AREA_SUMMARY = `RFR Real Estate lets ${NUM[rentals.length]} homes now, from ${price(rentals[0].price)} to ${price(rentals[rentals.length - 1].price)} a year, and lists ${NUM[forSale.length]} homes for sale with a price, from ${price(forSale[0].price)} to ${price(forSale[forSale.length - 1].price)}; every one of them is off-plan, with stated handovers from ${HANDOVER_SPAN}. Yield lines are indicative and area-wide, before service charges and empty months. Every rent line: <a href="/cheapest-area-to-rent-in-ras-al-khaimah">starting rents by area</a>; every yield: <a href="/rental-yield-ras-al-khaimah">rental yields in Ras Al Khaimah</a>.`;
+
+// ---- Like for like: one-bedroom on Al Marjan Island, rented vs bought ----------------------
+const rentOne = rentals.find((l) => l.slug === "onebed-hamra");
+const buyOne = forSale.find((l) => l.slug === "masa-1bed");
+if (!rentOne || !buyOne || rentOne.area !== "al-marjan-island" || buyOne.area !== "al-marjan-island" || rentOne.beds !== 1 || buyOne.beds !== 1) throw new Error(`${TAG}: the like-for-like one-bedrooms changed; re-write the comparison`);
+if (!/utilities included/i.test(rentOne.title)) throw new Error(`${TAG}: the island rental no longer includes utilities; re-write the comparison`);
+if (buyOne.price !== forSale[0].price) throw new Error(`${TAG}: Masa is no longer the lowest priced home for sale; re-write the copy`);
+const utilRent = rentals.filter((l) => /utilities included/i.test(l.title));
+if (utilRent.length !== 1) throw new Error(`${TAG}: homes with utilities included changed; re-check the checklist`);
+const govFees = buyOne.price * REG + ISSUE;
+const agencyFee = Math.round(buyOne.price * AGENCY * (1 + VAT));
+const minOwn = buyOne.price * (100 - LTV_OFFPLAN) / 100;
+const planFirst = Number(String(buyOne.plan).split("/")[0].trim());
+const RENT_HEAD = `Rent: ${esc(rentOne.title)}`;
+const BUY_HEAD = `Buy: ${esc(buyOne.title)}`;
+const LIKE_ROWS = [
+  ["The home", `${rentOne.beds} bed &middot; ${rentOne.baths} bath &middot; ${sq(rentOne.sqft)} sq ft &middot; ${esc(rentOne.furnishing)} &middot; ${esc(rentOne.view)} view`, `${buyOne.beds} bed &middot; ${buyOne.baths} bath &middot; ${sq(buyOne.sqft)} sq ft &middot; ${esc(buyOne.furnishing)} &middot; ${esc(buyOne.view)} view &middot; ${esc(buyOne.developer)}`],
+  ["Headline cost", `${price(rentOne.price)} a year, utilities included`, `${price(buyOne.price)} asking price`],
+  ["Status on our book", esc(rentOne.status), esc(buyOne.status)],
+  ["How it is paid", "Rent quoted per year; most landlords accept up to 4 cheques a year", `Developer&rsquo;s ${esc(buyOne.plan)} plan: ${planFirst}% during construction, the balance on or after handover`],
+  ["Government fees", "None published for tenants", `${price(govFees)} (2% registration + AED 400 plan and title deed)`],
+  ["Agency fee", "Our published leasing fee (5% + VAT) is charged to landlords; ask us in writing what, if anything, applies to you", `${price(agencyFee)} (2% + VAT)`],
+  ["Deposit or own money", "Agreed with the landlord for each home; we publish no standard amount", `With a loan, at least ${price(minOwn)} of your own money (off-plan loans capped at ${LTV_OFFPLAN}%), plus mortgage registration at 0.1% of the loan`],
+  ["Keys", "Ask whether it is still open; we line up viewings this week", `Stated handover ${esc(buyOne.handover)}; confirm the date with the developer`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+const LIKE_SUMMARY = `Both homes are one-bedrooms on ${nm("al-marjan-island")}, but they are not the same unit: the rental is a finished, furnished home with utilities included and the purchase is an off-plan unit with a fitted kitchen. Fees are worked out on the asking price with the published rules; developer charges, service charges and a bank&rsquo;s own fees are extra. Renting on the island: <a href="/al-marjan-island-apartments-for-rent">Al Marjan Island apartments for rent</a>; buying there: <a href="/masa-residence-al-marjan-island">Masa Residence</a> and <a href="/al-marjan-island-apartments-for-sale">Al Marjan Island apartments for sale</a>.`;
+
+// ---- 3-bedroom note (the 3-bed rental query, answered with what RFR has) --------------------
+if (rentals.some((l) => l.beds === 3 && !/villa/i.test(l.type))) throw new Error(`${TAG}: a 3-bed apartment is now listed to rent; re-write the 3-bedroom note and FAQ`);
+for (const a of R.areas) if (/3-bed(?! villa)/.test(a.rent)) throw new Error(`${TAG}: data.js now publishes a 3-bed apartment rent line for ${a.slug}; re-write the 3-bedroom note`);
+const villa3 = rentals.filter((l) => l.beds === 3 && /villa/i.test(l.type));
+if (villa3.length !== 1 || villa3[0].slug !== "villa-juwais") throw new Error(`${TAG}: 3-bed rentals changed; re-write the 3-bedroom note`);
+const v3 = villa3[0];
+if (!THREE_BED_PROJECTS.length) throw new Error(`${TAG}: no launch with 3 bedrooms; re-write the 3-bedroom note`);
+const threeBedNames = listPhrase(THREE_BED_PROJECTS.map((p) => `<a href="${projectHref(p.slug)}">${esc(p.name)}</a>`));
+const THREE_BED_NOTE = `Looking for a 3-bedroom apartment to rent? RFR Real Estate lets no 3-bedroom apartment now and publishes no 3-bedroom apartment rent line. Its only 3-bedroom rental is a villa: a three-bedroom villa, ready to move into, in Al Juwais, Mina Al Arab (${sq(v3.sqft)} sq ft, ${esc(v3.furnishing.toLowerCase())}), at ${price(v3.price)} a year (&ldquo;${esc(v3.status)}&rdquo;). ${NUM[THREE_BED_PROJECTS.length].charAt(0).toUpperCase() + NUM[THREE_BED_PROJECTS.length].slice(1)} off-plan launches include 3-bedroom homes to buy: <a href="${THREE_BED_PATH}">3-bedroom apartments for sale in Ras Al Khaimah</a>.`;
+
+// ---- Decision table ------------------------------------------------------------------------
+const DECISION_ROWS = [
+  ["Keys soon, with no large deposit", `Rent: rents are quoted per year, most landlords accept up to 4 cheques, and RFR lets ${NUM[rentals.length]} finished homes from ${price(rentals[0].price)} a year`, `<a href="/how-to-rent-property-in-ras-al-khaimah">How to rent property in Ras Al Khaimah</a>`],
+  ["To own, and let the home later", `Buy: every priced home RFR lists for sale is off-plan, from ${price(forSale[0].price)}, with stated handovers from ${HANDOVER_SPAN}; area gross yields are indicative, from ${dash(areaOf("mina-al-arab").yield.split(" ")[0])} in ${nm("mina-al-arab")} to ${dash(areaOf("downtown-rak").yield.split(" ")[0])} in ${nm("downtown-rak")}`, `<a href="/off-plan-payment-plans-ras-al-khaimah">Off-plan payment plans</a>`],
+  ["To borrow rather than pay rent", `Up to ${LTV_FIRST}% for an expat&rsquo;s first home up to AED 5,000,000 if ready; ${LTV_OFFPLAN}% for any off-plan home`, `<a href="/mortgage-ras-al-khaimah">Mortgages in Ras Al Khaimah</a>`],
+  ["A Golden Visa", "Property worth AED 2M or more can qualify, subject to the federal ICP rules at the time you apply; RFR does not issue visas", `<a href="/golden-visa-property-ras-al-khaimah">Golden Visa through property</a>`],
+  ["A family home with a garden", `Rent: RFR lets a 3-bed villa in ${nm("mina-al-arab")} at ${price(v3.price)} a year; buy: villas in ${nm("mina-al-arab")} ${dash((areaOf("mina-al-arab").buy.split("· ")[1] || "").replace(/^Villas /, ""))} (indicative)`, `<a href="/family-areas-ras-al-khaimah">Best areas for families</a>`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+if (!/Villas AED/.test(areaOf("mina-al-arab").buy)) throw new Error(`${TAG}: the Mina Al Arab villa purchase line changed; re-check the decision table`);
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `RFR Real Estate publishes no single verdict on whether to rent or buy in Ras Al Khaimah: it depends on how long you stay and when you need keys. Renting: rents are quoted per year, most landlords accept up to 4 cheques, and RFR lets ${NUM[rentals.length]} homes from ${price(rentals[0].price)} to ${price(rentals[rentals.length - 1].price)} a year. Buying: the buyer pays 2% registration plus AED 400, RFR&rsquo;s fee is 2% + VAT, off-plan loans are capped at ${LTV_OFFPLAN}%, and every priced home RFR lists for sale is off-plan, from ${price(forSale[0].price)}.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 95) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-95`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const yieldsTxt = AREA_ORDER.map((slug) => ({ slug, y: areaOf(slug).yield })).map((x) => { const m = x.y.match(/([\d.]+)–([\d.]+)%/); if (!m) throw new Error(`${TAG}: cannot read the yield "${x.y}"`); return { ...x, lo: Number(m[1]), hi: Number(m[2]) }; }).sort((a, b) => b.lo - a.lo || b.hi - a.hi).map((x) => `${nm(x.slug)} ${dash(x.y.replace(/ \(indicative\)/, ""))}`);
+const faq = [
+  ["Is it better to rent or buy property in Ras Al Khaimah?", `RFR Real Estate&rsquo;s guide to renting or buying in Ras Al Khaimah gives no single verdict: renting suits a short or uncertain stay and keys soon, buying suits a long stay or letting the home. On RFR&rsquo;s book, rentals run from ${price(rentals[0].price)} to ${price(rentals[rentals.length - 1].price)} a year and every priced home for sale is off-plan, from ${price(forSale[0].price)}. <a class="ulink" href="#considerations">What to weigh</a>.`],
+  ["How much cash do I need to buy rather than rent in Ras Al Khaimah?", `RFR Real Estate&rsquo;s worked example for a one-bedroom on Al Marjan Island: renting the furnished one-bedroom with utilities included costs ${price(rentOne.price)} a year, in up to 4 cheques with most landlords; buying the ${esc(buyOne.title.replace(/^1-bed/, "one-bedroom"))} at ${price(buyOne.price)} adds ${price(govFees)} in government fees and ${price(agencyFee)} agency fee, and a loan needs at least ${price(minOwn)} of your own money. <a class="ulink" href="#like-for-like">Rented or bought</a>.`],
+  ["Can I rent first and buy later in Ras Al Khaimah?", `RFR Real Estate helps clients both rent and buy in Ras Al Khaimah, so renting first while you shortlist is a path it supports: it lets ${NUM[rentals.length]} finished homes now and lists ${NUM[forSale.length]} priced off-plan homes with stated handovers from ${HANDOVER_SPAN}. Tell us both briefs and we line up viewings this week. <a class="ulink" href="/listings">Our listings</a>.`],
+  ["Can I rent a 3-bedroom apartment in Ras Al Khaimah through RFR?", `RFR Real Estate lets no 3-bedroom apartment in Ras Al Khaimah now and publishes no 3-bedroom apartment rent line. Its only 3-bedroom rental is a villa in Al Juwais, Mina Al Arab, at ${price(v3.price)} a year (&ldquo;${esc(v3.status)}&rdquo;, ${esc(v3.furnishing.toLowerCase())}); to buy, ${NUM[THREE_BED_PROJECTS.length]} off-plan launches include 3-bedroom homes. <a class="ulink" href="${THREE_BED_PATH}">3-bedroom apartments for sale</a>.`],
+  ["Which areas of Ras Al Khaimah have the highest published yields for buying to let?", `RFR Real Estate&rsquo;s indicative gross yield lines for Ras Al Khaimah are ${listPhrase(yieldsTxt)}. They are area-wide, before service charges and empty months, not a valuation of any home, so compare the actual rent and service charge of the unit. <a class="ulink" href="/rental-yield-ras-al-khaimah">Rental yields in Ras Al Khaimah</a>.`],
+  ["Can I get a mortgage instead of paying rent in Ras Al Khaimah?", `RFR Real Estate&rsquo;s mortgage guide sets out the Central Bank of the UAE&rsquo;s caps for Ras Al Khaimah: an expat can borrow up to ${LTV_FIRST}% on a ready first home worth up to AED 5,000,000, and any buyer ${LTV_OFFPLAN}% on an off-plan home. Every priced home RFR lists for sale now is off-plan, so if you borrow to buy one, the ${LTV_OFFPLAN}% cap applies. <a class="ulink" href="/mortgage-ras-al-khaimah">Mortgages in Ras Al Khaimah</a>.`],
+  ["What fees does a tenant pay compared with a buyer in Ras Al Khaimah?", `RFR Real Estate&rsquo;s published fees in Ras Al Khaimah: a buyer pays RAK Municipality 2% registration plus AED 200 for plan issuance and AED 200 for the title deed, 0.1% of any loan, and RFR&rsquo;s 2% + VAT. RFR&rsquo;s leasing fee, 5% + VAT, is charged to landlords; a tenant&rsquo;s deposit is agreed with the landlord for each home. <a class="ulink" href="/property-registration-fees-ras-al-khaimah">Registration fees</a>.`],
+  ["How soon can I move in if I rent rather than buy in Ras Al Khaimah?", `RFR Real Estate lines up rental viewings in Ras Al Khaimah this week, in person or on video, and lets finished homes, so a tenant can move in once the contract and cheques are agreed. Every priced home it lists for sale is off-plan, with stated handovers from ${HANDOVER_SPAN}; a stated handover is a schedule, not a completion. <a class="ulink" href="/how-to-rent-property-in-ras-al-khaimah">How to rent</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+for (const [q, a] of faq) if (!toText(a).slice(0, 40).includes("RFR Real Estate")) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:THREE_BED_NOTE-->", THREE_BED_NOTE)
+  .replace("<!--RFR:AREA_ROWS-->", AREA_ROWS)
+  .replace("<!--RFR:AREA_SUMMARY-->", AREA_SUMMARY)
+  .replace("<!--RFR:RENT_HEAD-->", RENT_HEAD)
+  .replace("<!--RFR:BUY_HEAD-->", BUY_HEAD)
+  .replace("<!--RFR:LIKE_ROWS-->", LIKE_ROWS)
+  .replace("<!--RFR:LIKE_SUMMARY-->", LIKE_SUMMARY)
+  .replace("<!--RFR:FEES-->", FEES)
+  .replace("<!--RFR:LTV-->", LTV_TXT)
+  .replace("<!--RFR:DECISION_ROWS-->", DECISION_ROWS)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Guards: no out-of-scope areas, no invented 3-bed apartment rent, no "best" or "better" claims for RFR.
+if (/Butain|Al Riffa|3-bed(?:room)? apartments? (?:to rent |for rent )?(?:from|at) (?:about )?AED|best agency|buying is better|renting is better/i.test(toText(mainHtml))) throw new Error(`${TAG}: out-of-scope or invented copy on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Buy, sell or lease","item":`${SITE}/buy-sell-lease`},{"@type":"ListItem","position":3,"name":"Rent or buy","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Rent or buy in Ras Al Khaimah from RFR's own published figures: rent, purchase and indicative yield lines for Al Marjan Island, Al Hamra Village, Mina Al Arab and Downtown RAK; a like-for-like one-bedroom on Al Marjan Island rented or bought, with fees worked out on the published rules; loan limits; considerations labelled as general guidance; and a viewing checklist. RFR lets no 3-bedroom apartment and publishes no 3-bedroom apartment rent line.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="rent-or-buy-property-in-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

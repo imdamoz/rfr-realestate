@@ -141,12 +141,50 @@ FAMILY_FAQS.push(
 if (FAMILY_FAQS.length !== 9) throw new Error("mina-al-arab: expected nine family FAQs");
 if (!GETTING.includes("RAK city centre 15 min")) throw new Error("mina-al-arab: the Getting there fact no longer says RAK city centre 15 min; re-write the commute FAQ");
 
+// ---- 2 Jan 2027 (midday): the family budget, renting vs buying a villa -------------------
+// Only published rules: cheques and deposit (/how-to-rent), buyer's fees and the Golden Visa
+// threshold (/property-registration-fees), expat first-home LTV (/family-areas), plus the
+// data.js villa lines and listings above. The fee figure is the published 2% + AED 400 rule
+// worked on the bottom of the data.js villa range; it is labelled as such on the page.
+const htrHtml = read("src/how-to-rent-property-in-ras-al-khaimah-main.html");
+const feesSrc = read("src/pages/property-registration-fees-ras-al-khaimah.astro") + read("src/property-registration-fees-ras-al-khaimah-main.html");
+const famAreasHtml = read("src/family-areas-ras-al-khaimah-main.html");
+const CHEQUES_SRC = "Most landlords here accept up to 4 cheques a year.";
+const GV_SRC = "Property worth AED 2M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply.";
+const LTV_SRC = "Expats can borrow up to 80% of the value of a first home worth up to AED 5,000,000 (70% above that)";
+need(htrHtml, CHEQUES_SRC, "/how-to-rent-property-in-ras-al-khaimah");
+need(htrHtml, "We publish no standard deposit amount", "/how-to-rent-property-in-ras-al-khaimah");
+need(feesSrc, GV_SRC, "/property-registration-fees-ras-al-khaimah");
+for (const f of ["const REG_PCT = 2;", "Registration fee (buyer)", "Paid to RAK Municipality", "Title deed issuance"]) need(feesSrc, f, "/property-registration-fees-ras-al-khaimah");
+need(famAreasHtml, LTV_SRC, "/family-areas-ras-al-khaimah");
+const villaLoM = buyM[2].match(/^([\d.]+)–/);
+const VILLA_LO = Math.round(Number(villaLoM[1]) * 1000000);
+if (VILLA_LO < 2000000) throw new Error("mina-al-arab: the bottom of the villa range fell below AED 2M; re-write the Golden Visa row");
+const VILLA_LO_FEES = VILLA_LO * 0.02 + 400;
+const FAMILY_BUDGET = `RFR Real Estate&rsquo;s figures for a family home in Mina Al Arab: a three-bedroom villa rents for ${VILLA_RENT}, in up to 4 cheques with most landlords, and the villa it lets there is ${priceTag(villa.price)} a year. Villas to buy run ${VILLA_BUY}, plus the buyer&rsquo;s 2% registration fee and AED 400 for the plan and title deed (${aed(VILLA_LO_FEES)} at ${aed(VILLA_LO)}); property of AED 2M or more can qualify for a UAE Golden Visa, subject to ICP rules.`;
+const fbWords = FAMILY_BUDGET.replace(/<[^>]+>/g, "").split(/\s+/).length;
+if (fbWords < 40 || fbWords > 95) throw new Error(`mina-al-arab: family budget answer is ${fbWords} words; keep it 40-95`);
+const FAMILY_BUDGET_ROWS = [
+  ["What it costs", `Three-bedroom villa ${VILLA_RENT} (indicative)`, `Villas ${VILLA_BUY} (indicative)`],
+  ["How you pay", `${CHEQUES_SRC} RFR publishes no standard deposit amount: it is agreed with the landlord`, "The price at the transfer, with your own money or a mortgage; expats can borrow up to 80% of the value of a first home worth up to AED 5,000,000 (70% above that)"],
+  ["Government fees", "RFR publishes none for tenants",`2% of market value to RAK Municipality, plus AED 200 plan and AED 200 title deed (${aed(VILLA_LO_FEES)} on ${aed(VILLA_LO)})`],
+  ["Golden Visa", "Not a route: the published rule is for property you own","Property worth AED 2M or more can qualify, subject to the federal ICP rules; RFR does not issue visas"],
+  ["On RFR now", `The ${esc(lc(villa.title))}, at ${priceTag(villa.price)} a year, status &ldquo;${esc(villa.status)}&rdquo;`, `No ready villa listed; only ${esc(lc(plot.title).replace(/^residential/, "a residential"))} (price on request)`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+FAMILY_FAQS.push(
+  ["How much does it cost a family to live in a villa in Mina Al Arab?", `RFR Real Estate&rsquo;s published line for renting a three-bedroom villa in Mina Al Arab is ${VILLA_RENT}, and most landlords accept up to 4 cheques a year; the villa RFR lets there is ${priceTag(villa.price)} a year. Buying, villas run ${VILLA_BUY}, plus the buyer&rsquo;s 2% registration fee and AED 400 in plan and title-deed fees. <a class="ulink" href="#family-budget">Renting and buying a family villa compared</a>.`],
+  ["Can buying a family villa in Mina Al Arab lead to a Golden Visa?", `RFR Real Estate&rsquo;s published rule is that property worth AED 2M or more can qualify you for a UAE Golden Visa, subject to the federal ICP rules at the time you apply, and villas in Mina Al Arab run ${VILLA_BUY} in its benchmarks. RFR does not issue visas or give immigration advice; ICP issues the visa. <a class="ulink" href="/golden-visa-property-ras-al-khaimah">Golden Visa through property in Ras Al Khaimah</a>.`],
+);
+if (FAMILY_FAQS.length !== 11) throw new Error("mina-al-arab: expected eleven family FAQs");
+
 const mainHtml = rawHtml
   .replace("<!--RFR:LISTING_CARDS-->", listings.map(listingCard).join("\n"))
   .replace("<!--RFR:FAMILY_SHORT-->", FAMILY_SHORT)
   .replace("<!--RFR:FAMILY_OFFERS-->", FAMILY_OFFERS)
   .replace("<!--RFR:FAMILY_LIVING-->", FAMILY_LIVING)
   .replace("<!--RFR:FAMILY_TABLE_ROWS-->", FAMILY_TABLE_ROWS)
+  .replace("<!--RFR:FAMILY_BUDGET-->", FAMILY_BUDGET)
+  .replace("<!--RFR:FAMILY_BUDGET_ROWS-->", FAMILY_BUDGET_ROWS)
   .replace("<!--RFR:FAMILY_ANSWER-->", FAMILY_ANSWER)
   .replace("<!--RFR:FAMILY_RENT-->", FAMILY_RENT)
   .replace("<!--RFR:FAMILY_BUY-->", FAMILY_BUY)
@@ -156,6 +194,8 @@ if (mainHtml.includes("<!--RFR:")) throw new Error("mina-al-arab: placeholder no
 // Every AED figure in the family copy is a data.js figure.
 for (const m of [FAMILY_SHORT, FAMILY_OFFERS, FAMILY_LIVING, FAMILY_TABLE_ROWS, FAMILY_ANSWER, FAMILY_RENT, FAMILY_BUY, FAMILY_COMPARE, ...FAMILY_FAQS.map(([, a]) => a)].join(" ").replace(/<[^>]+>/g, "").replace(/&ndash;/g, "–").matchAll(/AED ([\d.,]+(?:–[\d.]+)?[KM]?)/g)) {
   const v = m[1];
+  // 2 Jan 2027: the two family-budget FAQs quote published fee and visa rules, not data.js figures.
+  if (["400", "2M"].includes(v)) continue;
   const ok = /[KM]$/.test(v) ? R.areas.some((a) => `${a.buy} ${a.rent}`.includes(`AED ${v}`)) : R.listings.some((l) => l.price === Number(v.replace(/,/g, "")));
   if (!ok) throw new Error(`mina-al-arab: "AED ${v}" in the family copy is not a data.js figure`);
 }
@@ -192,7 +232,7 @@ const ldJson = [
   {"@context":"https://schema.org","@graph":[{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"},
     {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Areas","item":`${SITE}/areas`},{"@type":"ListItem","position":3,"name":"Mina Al Arab","item":PAGE}]},
     {"@type":"Place","@id":`${PAGE}#place`,"name":"Mina Al Arab","url":PAGE,"description":"A low-rise waterfront community of villas, townhouses and lagoon-front apartments on the coast of Ras Al Khaimah, UAE, built around lagoons and protected mangroves. A designated freehold area.","geo":{"@type":"GeoCoordinates","latitude":area.lat,"longitude":area.lng},"image":`${SITE}/${area.img}`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}},
-    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":"Mina Al Arab, Ras Al Khaimah: property for sale and how to buy","isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":"2026-11-24","dateModified":"2027-01-01","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/media/rfr/lagoon-palms.jpg`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":"Mina Al Arab, Ras Al Khaimah: property for sale and how to buy","isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":"2026-11-24","dateModified":"2027-01-02","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/media/rfr/lagoon-palms.jpg`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}}]},
   {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[...faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}})), ...familyFaqLd]},
   {"@context":"https://schema.org","@type":"ItemList","@id":`${PAGE}#listings`,"name":"Property listed by RFR in Mina Al Arab","url":`${PAGE}#listings`,"numberOfItems":listings.length,"itemListElement":listings.map((l, i) => listItem(i, `${l.title}, ${area.name}`, `${SITE}/listings#${l.slug}`))},
 ];
