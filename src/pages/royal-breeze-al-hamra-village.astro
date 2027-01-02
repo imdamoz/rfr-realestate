@@ -31,7 +31,7 @@ const DESCRIPTION = "Royal Breeze, Al Hamra Village, Ras Al Khaimah: studio to p
 const HERO_IMG = "media/rfr/hamra-archway.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-31";
-const MODIFIED = "2026-12-31";
+const MODIFIED = "2027-01-02"; // 2 Jan 2027: Royal Breeze 3 definition block and two FAQs
 const PF_URL = "https://www.propertyfinder.ae/en/area-insights/ras-al-khaimah/al-hamra-village-royal-breeze-royal-breeze-3";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
@@ -73,7 +73,23 @@ const DIRECT_ANSWER = `Royal Breeze is a freehold apartment development in Al Ha
 const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
 if (daWords < 40 || daWords > 90) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-90`);
 
-// ---- FAQ (8) --------------------------------------------------------------------------
+// ---- Royal Breeze 3 definition (2 Jan 2027) ------------------------------------------
+// Only what the page already publishes: Property Finder lists Royal Breeze 3 as part of Royal
+// Breeze; the brochure covers Royal Breeze as a whole; RFR publishes no Royal Breeze 3 figure.
+const PF_LINK = `<a class="ulink" href="${PF_URL}" target="_blank" rel="noopener">Property Finder</a>`;
+const RB3_DEFINITION = `Royal Breeze 3 is a name that ${PF_LINK} lists as part of Royal Breeze, the freehold apartment development in Al Hamra Village, Ras Al Khaimah, next to the Al Hamra Marina and Yacht Club. RFR Real Estate publishes no figures for Royal Breeze 3 on its own: the developer&rsquo;s brochure covers Royal Breeze as a whole, from studios of 42&ndash;55 sq.m to penthouses of 232&ndash;262 sq.m, and RFR has no Royal Breeze listing today.`;
+const rb3Words = toText(RB3_DEFINITION).split(/\s+/).length;
+if (rb3Words < 40 || rb3Words > 90) throw new Error(`${TAG}: Royal Breeze 3 definition is ${rb3Words} words; keep it 40-90`);
+const RB3_ROWS = [
+  ["What it is", "Listed by Property Finder as part of Royal Breeze, Al Hamra Village, Ras Al Khaimah", PF_LINK],
+  ["Unit sizes", `Brochure sizes are for Royal Breeze as a whole, studio to penthouse (<a href="#unit-sizes">size table</a>); none given for Royal Breeze 3 alone`, `Developer&rsquo;s <a href="${ROYAL_BREEZE_BROCHURE}" target="_blank" rel="noopener">brochure</a>`],
+  ["Ownership", "Royal Breeze is described as freehold; Al Hamra Village is a designated freehold area", `Brochure; <a href="/al-hamra-village">Al Hamra Village guide</a>`],
+  ["Price or rent", `None published for Royal Breeze 3. Area-wide only: ${HAMRA_BUY}; ${HAMRA_RENT}`, "RFR area benchmarks"],
+  ["Number of buildings", "Not published by RFR; confirm the building on the title deed", "&ndash;"],
+  ["On RFR now", ON_RFR_SHORT, `<a href="/listings">Our listings</a>`],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+
+// ---- FAQ (10) -------------------------------------------------------------------------
 const BROCHURE = `<a class="ulink" href="${ROYAL_BREEZE_BROCHURE}" target="_blank" rel="noopener">developer&rsquo;s brochure</a>`;
 const faq = [
   ["What is Royal Breeze in Al Hamra Village?", `Royal Breeze is an apartment development in Al Hamra Village, Ras Al Khaimah. The ${BROCHURE} describes executive and penthouse apartments with views of Al Hamra Golf Club, next to the Al Hamra Marina and Yacht Club and close to the marina&rsquo;s cafes, bar and restaurants. RFR quotes the brochure and adds no figures of its own.`],
@@ -84,8 +100,11 @@ const faq = [
   ["How much does an apartment in Royal Breeze cost?", `RFR does not publish a Royal Breeze price, and the developer&rsquo;s brochure gives none. As an area-wide benchmark only, our indicative figure for Al Hamra Village is ${HAMRA_BUY}; ask us for current asking prices on any Royal Breeze unit. Area apartments compared: <a class="ulink" href="/al-hamra-village-apartments-for-sale">Al Hamra Village apartments for sale</a>.`],
   ["Can I rent an apartment in Royal Breeze through RFR?", `RFR has no Royal Breeze apartment listed to rent today. Send us your brief and we tell you what is available; as an area-wide benchmark only, our indicative Al Hamra Village rent line is ${HAMRA_RENT}. <a class="ulink" href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a>.`],
   ["How far is Royal Breeze from Al Marjan Island and Dubai?", `On RFR&rsquo;s published times for Al Hamra Village, where Royal Breeze is, Al Marjan Island is about 12 minutes away and Dubai airport (DXB) about 50 minutes. Times are approximate and for the community, not measured from the building. <a class="ulink" href="/al-hamra-village">Al Hamra Village area guide</a>.`],
+  // 2 Jan 2027: Royal Breeze 3 definition and buyer checks, restating the page's own copy.
+  ["What is Royal Breeze 3 in Ras Al Khaimah?", `Royal Breeze 3, in RFR Real Estate&rsquo;s building guide, is a name Property Finder lists as part of Royal Breeze, the freehold apartment development in Al Hamra Village, Ras Al Khaimah. RFR publishes no size, price, rent or building count for Royal Breeze 3 alone: the developer&rsquo;s brochure covers Royal Breeze as a whole. <a class="ulink" href="#royal-breeze-3-definition">Royal Breeze 3 defined</a>.`],
+  ["What should I check before buying an apartment in Royal Breeze 3?", `RFR Real Estate&rsquo;s checks for a Royal Breeze 3 apartment: confirm the building and unit number on the title deed, compare the unit&rsquo;s gross area with the brochure range for its type and get the floor plan, ask for the service charge in writing, and get the developer&rsquo;s no-objection certificate (NOC) before the transfer at RAK Municipality. Buyers pay ${FEES}. <a class="ulink" href="#buyer-checklist">Buyer checklist</a>.`],
 ];
-if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
 const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
 
@@ -96,6 +115,8 @@ const mainHtml = rawHtml
   .replace("<!--RFR:HAMRA_BUY-->", HAMRA_BUY)
   .replace("<!--RFR:HAMRA_RENT-->", HAMRA_RENT)
   .replace("<!--RFR:ON_RFR-->", ON_RFR)
+  .replace("<!--RFR:RB3_DEFINITION-->", RB3_DEFINITION)
+  .replace("<!--RFR:RB3_ROWS-->", RB3_ROWS)
   .replace("<!--RFR:FAQ-->", faqHtml);
 if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
 if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);

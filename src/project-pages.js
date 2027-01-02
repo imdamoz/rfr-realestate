@@ -245,6 +245,12 @@ export const DUPLEX_RENT_PATH = "/duplex-apartments-for-rent-ras-al-khaimah";
 // projects[] (mix) on the page itself; Royal Breeze sizes are checked against its page. RFR publishes
 // no penthouse price, rent or yield: do not add them.
 export const PENTHOUSES_PATH = "/penthouses-for-sale-ras-al-khaimah";
+// Cheapest area to rent in Ras Al Khaimah: the renter guide (published 2 Jan 2027) for "cheapest
+// area to rent in Ras Al Khaimah", "cheap apartments for rent in Ras Al Khaimah" and "affordable
+// rent Ras Al Khaimah". Not generated here: every rent line is parsed from data.js areas[].rent and
+// every rental rendered from data.js listings[] on the page itself. Written instead of a studio
+// rental guide because RFR lets no studio and publishes no studio rent line: do not add one.
+export const CHEAPEST_RENT_PATH = "/cheapest-area-to-rent-in-ras-al-khaimah";
 // Downtown RAK apartments: the apartment buying guide for the working city, the fourth
 // community in the apartment buyer guide matrix, which compares every project here as
 // the nearby off-plan option on Al Marjan Island.

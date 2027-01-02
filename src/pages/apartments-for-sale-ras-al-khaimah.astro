@@ -22,7 +22,7 @@ const TITLE = "Apartments for Sale in Ras Al Khaimah | RFR Real Estate";
 const H1 = "Apartments for sale in Ras Al Khaimah";
 const IMAGE = `${SITE}/media/rfr/apartment-living.jpg`;
 const PUBLISHED = "2026-11-26";
-const MODIFIED = "2026-12-30";
+const MODIFIED = "2027-01-02";
 
 // Area guide pages.
 const AREA_PAGES = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
@@ -168,6 +168,19 @@ for (const s of [OVERSEAS_SRC, MGMT_SRC]) if (!pmHtml.includes(s)) throw new Err
 const allOffplanOn = offplan.length === sale.length ? `, all off-plan ${listPhrase(saleAreas.map(onIn))}` : "";
 const BUYER_ANSWER = `RFR Real Estate helps buyers find, negotiate and buy apartments in Ras Al Khaimah. ${LICENSED_SRC}, and it works only in Ras Al Khaimah, across ${listPhrase(R.areas.map((a) => `<a href="${AREA_PAGES[a.slug]}">${esc(a.name)}</a>`))}. Indicative apartment prices start from about ${fromPhrase(fromByArea[0])}; the ${n(sale.length)} apartments we list for sale now run from ${aed(low)} to ${aed(high)}${allOffplanOn}. On top of the price a buyer pays a ${BSL_REG}% registration fee on the market value, ${aed(BSL_ISSUE)} for plan issuance and ${aed(BSL_ISSUE)} for title deed issuance; our fee is ${BSL_AGENCY}% + VAT, in writing before we start. Buying takes ${n(buySteps.length)} steps, with one advisor throughout.`;
 
+// 2 Jan 2027 (morning, "buy property ras al khaimah"): an answer by listing status, a status
+// table and two FAQs, rendered from data.js listings[] so every status stays exactly as listed
+// ("Launch", "Handover Q4 2026"). A "Handover ..." status is a scheduled quarter: never say a
+// handover has happened.
+const bySt = [...sale].sort((a, b) => a.price - b.price);
+const statuses = [...new Set(bySt.map((l) => l.status))];
+const handoverSt = bySt.filter((l) => /^handover /i.test(l.status));
+if (!handoverSt.length || !bySt.some((l) => l.status === "Handover Q4 2026")) throw new Error("apartments-for-sale: no sale listing is now \"Handover Q4 2026\"; re-write the status note and FAQ");
+const lcT = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const stGroup = (st) => { const ls = bySt.filter((l) => l.status === st); return `${n(ls.length)} listed &ldquo;${esc(st)}&rdquo; (${ls.map((l) => `${esc(lcT(l.title))}, ${aed(l.price)}`).join("; ")})`; };
+const STATUS_ANSWER = `RFR Real Estate lists ${n(sale.length)} apartments for sale in Ras Al Khaimah on its public catalogue now${allOffplanOn}: ${listPhrase(statuses.map(stGroup))}. ${ready.length ? "" : "It lists no ready apartment for sale and sources ready and resale units on enquiry. "}Every listing, with photos and the buy filter: <a href="/listings#cat-buy">homes for sale on RFR&rsquo;s listings</a>.`;
+const STATUS_ROWS = bySt.map((l) => `              <tr><th scope="row"><a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a></th><td>${AREA_PAGES[l.area] ? `<a href="${AREA_PAGES[l.area]}">${esc(areaBy(l.area).name)}</a>` : esc(areaBy(l.area).name)}</td><td>${l.developer ? esc(l.developer) : "&ndash;"}</td><td><span class="price" data-aed="${l.price}">${aed(l.price)}</span></td><td>${l.plan ? esc(String(l.plan).replace(/\s+/g, "")) : "&ndash;"}</td><td>${esc(l.status)}</td></tr>`).join("\n");
+
 // [question, answer HTML]. JSON-LD gets the same answer with tags stripped.
 const faq = [
   ["How much is an apartment in Ras Al Khaimah?", `Indicative prices by area: ${esc(buyByArea)}. The apartments we list for sale right now range from ${aed(low)} to ${aed(high)}. Ranges are indicative, not a valuation; we send exact figures for any unit.`],
@@ -184,11 +197,15 @@ const faq = [
   // Added 30 Dec 2026: two answers naming the agency, distinct from the nine above.
   ["Which real estate agency can help me buy an apartment in Ras Al Khaimah?", `RFR Real Estate can: ${LICENSED_SRC}, and it works only in Ras Al Khaimah, across ${listPhrase(R.areas.map((a) => esc(a.name)))}. We list ${n(sale.length)} apartments for sale now, from ${aed(low)} to ${aed(high)}${allOffplanOn}, and we source ready and resale units on enquiry. Our buying fee is ${BSL_AGENCY}% + VAT, in writing before we start. Who we are: <a class="ulink" href="/real-estate-agency-ras-al-khaimah">real estate agency in Ras Al Khaimah</a>.`],
   ["Can RFR Real Estate help me buy an apartment in Ras Al Khaimah from abroad and let it out?", `Yes. RFR Real Estate helps overseas buyers buy and let apartments in Ras Al Khaimah. ${OVERSEAS_SRC} ${MGMT_SRC}. Letting and management in full: <a class="ulink" href="/property-management-ras-al-khaimah">property management in Ras Al Khaimah</a>.`],
+  // Added 2 Jan 2027: two answers distinct from the eleven above (listing status; ready and
+  // resale on enquiry), rendered from data.js.
+  ["What does a Handover Q4 2026 status mean on an RFR apartment listing?", `On RFR Real Estate&rsquo;s listings, &ldquo;Handover Q4 2026&rdquo; is the developer&rsquo;s scheduled handover quarter for the ${listPhrase(bySt.filter((l) => l.status === "Handover Q4 2026").map((l) => `${esc(lcT(l.title))} (${aed(l.price)})`))}; it does not confirm that keys have been handed over. Handover dates can slip, so ask us for the current handover status and the payment schedule in writing. <a class="ulink" href="/off-plan-payment-plans-ras-al-khaimah">Off-plan payment plans in Ras Al Khaimah</a>.`],
+  ["Can I buy a ready or resale apartment in Ras Al Khaimah through RFR?", `Yes, on enquiry. RFR Real Estate ${ready.length ? `lists ${n(ready.length)} ready apartment${ready.length === 1 ? "" : "s"} for sale in Ras Al Khaimah now, and also` : "lists no ready apartment for sale in Ras Al Khaimah on its public catalogue now and"} sources ready and resale units on enquiry. A resale runs on a memorandum of understanding (MOU), the developer&rsquo;s no-objection certificate in freehold areas and the transfer at RAK Municipality. Indicative apartment prices start from about ${fromPhrase(cheapest)}. Comparing a named building: <a class="ulink" href="/royal-breeze-al-hamra-village">Royal Breeze, Al Hamra Village</a>.`],
 ];
-if (faq.length !== 11) throw new Error(`apartments-for-sale: expected 11 FAQs, got ${faq.length}`);
+if (faq.length !== 13) throw new Error(`apartments-for-sale: expected 13 FAQs, got ${faq.length}`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("apartments-for-sale: duplicate FAQ question");
 
-const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
 const faqHtml = faq
   .map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`)
   .join("\n");
@@ -196,6 +213,8 @@ const faqHtml = faq
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", shortAnswer)
   .replace("<!--RFR:BUYER_ANSWER-->", BUYER_ANSWER)
+  .replace("<!--RFR:STATUS_ANSWER-->", STATUS_ANSWER)
+  .replace("<!--RFR:STATUS_ROWS-->", STATUS_ROWS)
   .replace("<!--RFR:PRICE_ROWS-->", priceRows)
   .replace("<!--RFR:SALE_LEDE-->", saleLede)
   .replace("<!--RFR:LISTING_CARDS-->", sale.map(listingCard).join("\n"))

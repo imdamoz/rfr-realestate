@@ -5,6 +5,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import rawHtml from "../al-hamra-village-main.html?raw";
 import htrHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import rbHtml from "../royal-breeze-al-hamra-village-main.html?raw";
 import { RFR as R } from "../data.js";
 
 const SITE = "https://www.rfrrealestate.com";
@@ -123,6 +124,48 @@ extraFaq.push(
   ["How much more does a villa cost to rent than an apartment in Al Hamra Village?", `On RFR Real Estate&rsquo;s indicative Al Hamra Village rent lines, the bottom of the ${NUM_WORDS[VR.beds]} villa line (${aedK(loK(VR.range))} a year) is ${aed(GAP)} above the top of the one-bedroom apartment line (${aed(hiK(AR.range))} a year). RFR publishes no line for two-bedroom apartments or other villa sizes there, so the gap between like-for-like homes is not published. <a class="ulink" href="/al-hamra-village-villas-for-rent">Al Hamra Village villas for rent</a>.`],
   ["What does RFR charge to let an apartment or villa in Al Hamra Village?", `RFR Real Estate&rsquo;s leasing fee for letting a home in Al Hamra Village is 5% + VAT, in writing up front, and management is from 5% of the annual rent, + VAT. The first step is a rent estimate, furnished or not, against the published lines: about ${nd(AR.range)} a year for a one-bedroom and about ${nd(VR.range)} for a ${NUM_WORDS[VR.beds]} villa. Tenants are checked on ID, visa, income and past landlord references, and you approve every tenant. <a class="ulink" href="/property-management-ras-al-khaimah">Property management in Ras Al Khaimah</a>.`],
 );
+// 2 Jan 2027: "apartments for rent in al hamra village" (Semrush AE position 30) lands here.
+// A size-by-size answer naming RFR Real Estate and a table routing renters to the primary
+// rental pages, plus three FAQs distinct from the fifteen above (studios and two-bedrooms,
+// Al Hamra vs Al Marjan Island rents, penthouses). Rents and listings from data.js; Royal
+// Breeze sizes checked against /royal-breeze-al-hamra-village.
+const RB = {};
+for (const [k, label] of [["studio", "Studio"], ["two", "2 Bedroom"], ["three", "3 Bedroom"], ["pent", "Penthouse"]]) {
+  const m = rbHtml.match(new RegExp(`<th scope="row">${label}</th><td>([^<]*sq\\.m)</td>`));
+  if (!m) throw new Error(`al-hamra-village: /royal-breeze-al-hamra-village no longer publishes a ${label} size; re-write the apartment size table`);
+  RB[k] = m[1];
+}
+if (R.listings.some((l) => /royal breeze/i.test(`${l.title} ${l.desc || ""}`))) throw new Error("al-hamra-village: a Royal Breeze home is now listed; re-write the apartment size table");
+const island = R.areas.find((a) => a.slug === "al-marjan-island");
+const islandOne = segs(island.rent).map((seg) => seg.match(RENT_SEG_RE)).find((m) => m && m[1] === "1" && !m[2]);
+if (!islandOne) throw new Error("al-hamra-village: no Al Marjan Island 1-bed rent line in data.js; re-write the Al Marjan comparison FAQ");
+const islandOneBeds = R.listings.filter((l) => l.cat === "rent" && l.area === "al-marjan-island" && l.beds === 1 && /apartment/i.test(l.type));
+if (islandOneBeds.length !== 1) throw new Error("al-hamra-village: Al Marjan Island one-bedroom rentals changed; re-write the Al Marjan comparison FAQ");
+const IO = islandOneBeds[0];
+if (loK(islandOne[3]) <= loK(AR.range)) throw new Error("al-hamra-village: the Al Marjan Island 1-bed line no longer starts above Al Hamra Village's; re-write the comparison FAQ");
+const CHEAPEST_RENT_PATH = "/cheapest-area-to-rent-in-ras-al-khaimah";
+const pentRent = R.listings.filter((l) => l.cat === "rent" && /penthouse/i.test(`${l.type} ${l.title}`));
+if (pentRent.length) throw new Error("al-hamra-village: a penthouse is now let; re-write the penthouse FAQ");
+const FALP = `<span class="price" data-aed="${FAL.price}">${aed(FAL.price)}</span>`;
+const APT_SIZES = `          <p>RFR Real Estate&rsquo;s answer for apartments for rent in Al Hamra Village: the one apartment rent line it publishes there is for one-bedrooms, about ${nd(AR.range)} a year, and the apartment it lets now is ${/^[aeiou]/i.test(FAL.furnishing) ? "an" : "a"} ${esc(FAL.furnishing.toLowerCase())} ${NUM_WORDS[FAL.beds]} on Falcon Island, ${FAL.sqft.toLocaleString("en-US")} sq ft, at ${FALP} a year (&ldquo;${esc(FAL.status)}&rdquo;). It publishes no studio, two-bedroom or penthouse rent line for the community; for those sizes, send your budget and move-in date. The full renter guide: <a href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a>.</p>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">Apartment size</th><th scope="col">Published rent line</th><th scope="col">What RFR lets here now</th><th scope="col">Size reference (Royal Breeze brochure)</th><th scope="col">Where to look next</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Studio</th><td>None published</td><td>None</td><td>${RB.studio}</td><td><a href="${CHEAPEST_RENT_PATH}">Cheapest area to rent in Ras Al Khaimah</a></td></tr>
+              <tr><th scope="row">One-bedroom</th><td>About ${nd(AR.range)} a year</td><td>${esc(FAL.furnishing)}, Falcon Island, ${FALP} a year (${esc(FAL.status)})</td><td>See the <a href="/royal-breeze-al-hamra-village">Royal Breeze size table</a></td><td><a href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a></td></tr>
+              <tr><th scope="row">Two-bedroom</th><td>None published</td><td>None</td><td>${RB.two}</td><td><a href="/2-bedroom-apartments-for-rent-ras-al-khaimah">2-bedroom apartments for rent in Ras Al Khaimah</a></td></tr>
+              <tr><th scope="row">Three-bedroom</th><td>None published for apartments</td><td>None</td><td>${RB.three}</td><td><a href="/al-hamra-village-villas-for-rent">Al Hamra Village villas for rent</a> (${NUM_WORDS[VR.beds]} villas about ${nd(VR.range)} a year)</td></tr>
+              <tr><th scope="row">Penthouse</th><td>None published</td><td>None</td><td>${RB.pent}</td><td><a href="/penthouses-for-sale-ras-al-khaimah">Penthouses for sale in Ras Al Khaimah</a></td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p>Sizes are the developer&rsquo;s gross areas for Royal Breeze, quoted for reference only; RFR has no Royal Breeze listing today. Rent lines are indicative yearly ranges, not a valuation. Every rental RFR lets, by area: <a href="/apartments-for-rent-ras-al-khaimah">apartments for rent in Ras Al Khaimah</a>. Buying rather than renting: <a href="/apartments-for-sale-ras-al-khaimah">apartments for sale in Ras Al Khaimah</a>. Letting a home you own here: <a href="/real-estate-agency-ras-al-khaimah">RFR, real estate agency in Ras Al Khaimah</a>.</p>`;
+extraFaq.push(
+  ["Are there studio or two-bedroom apartments for rent in Al Hamra Village?", `RFR Real Estate publishes no studio or two-bedroom apartment rent line for Al Hamra Village and lets neither there now; its one apartment line is for one-bedrooms, about ${nd(AR.range)} a year. For size reference, the Royal Breeze developer&rsquo;s brochure lists studios of ${RB.studio} and two-bedrooms of ${RB.two}; RFR has no Royal Breeze listing today. Send your budget and move-in date. <a class="ulink" href="/royal-breeze-al-hamra-village">Royal Breeze, Al Hamra Village</a>.`],
+  ["Is Al Hamra Village cheaper to rent than Al Marjan Island?", `On RFR Real Estate&rsquo;s indicative one-bedroom lines, yes: about ${nd(AR.range)} a year in Al Hamra Village against about ${nd(islandOne[3])} a year on Al Marjan Island. On its book now, the ${esc(FAL.furnishing.toLowerCase())} one-bedroom on Falcon Island is ${FALP} a year and the one-bedroom it lets on Al Marjan Island, with utilities included, is <span class="price" data-aed="${IO.price}">${aed(IO.price)}</span>. Lines by area: <a class="ulink" href="${CHEAPEST_RENT_PATH}">cheapest area to rent in Ras Al Khaimah</a>.`],
+  ["Can I rent a penthouse in Al Hamra Village?", `RFR Real Estate lets no penthouse in Al Hamra Village now and publishes no penthouse rent line. The Royal Breeze developer&rsquo;s brochure lists penthouses of ${RB.pent} in the community, and RFR has no Royal Breeze listing today, so send us your brief. The launches with penthouses in RFR&rsquo;s off-plan book are on Al Marjan Island: <a class="ulink" href="/penthouses-for-sale-ras-al-khaimah">penthouses for sale in Ras Al Khaimah</a>.`],
+);
 const toText = (h) => h.replace(/<[^>]+>/g, "").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/&amp;/g, "&");
 for (const s of ["18-hole championship golf course", "Al Hamra Golf Club", "Al Hamra Marina &amp; Yacht Club", "Al Hamra Mall", "Waldorf Astoria RAK", "Falcon Island, a private villa enclave, sits within it", "expected to rent once Wynn opens in 2027", "<b>12 min</b>", "<b>50 min</b>"])
   if (!rawHtml.includes(s)) throw new Error(`al-hamra-village: the page no longer publishes "${s}"; re-write the new FAQs`);
@@ -132,6 +175,7 @@ const mainHtml = rawHtml.replace("<!--RFR:LISTING_CARDS-->", listings.map(listin
   .replace("<!--RFR:RENT_FAQ-->", `        <details><summary>${rentFaqQ}<span class="pm" aria-hidden="true"></span></summary><p>${rentFaqHtml}</p></details>`)
   .replace("<!--RFR:APT_RENTS-->", APT_RENTS)
   .replace("<!--RFR:RENT_DECISION-->", RENT_DECISION)
+  .replace("<!--RFR:APT_SIZES-->", APT_SIZES)
   .replace("<!--RFR:EXTRA_FAQ-->", extraFaq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n"));
 if (mainHtml.includes("<!--RFR:")) throw new Error("al-hamra-village: card placeholder not replaced");
 
@@ -153,7 +197,7 @@ const ldJson = [
   {"@context":"https://schema.org","@graph":[{"@type":["RealEstateAgent","LocalBusiness","Organization"],"@id":"https://www.rfrrealestate.com/#business","name":"RFR Real Estate & Advisory FZ-LLC","legalName":"RFR Real Estate & Advisory FZ-LLC","slogan":"Wherever you call home.","alternateName":["RFR","RFR Real Estate","RFR Real Estate & Advisory"],"url":"https://www.rfrrealestate.com/","logo":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","image":"https://www.rfrrealestate.com/media/rfr-logo-gold.webp","email":"info@rfrrealestate.com","telephone":"+971585015885","address":{"@type":"PostalAddress","addressLocality":"Ras Al Khaimah","addressRegion":"Ras Al Khaimah","addressCountry":"AE"},"areaServed":[{"@type":"AdministrativeArea","name":"Ras Al Khaimah"},{"@type":"Place","name":"Al Marjan Island"},{"@type":"Place","name":"Mina Al Arab"},{"@type":"Place","name":"Al Hamra Village"},{"@type":"Place","name":"Downtown Ras Al Khaimah"}],"openingHoursSpecification":[{"@type":"OpeningHoursSpecification","dayOfWeek":["Monday","Tuesday","Wednesday","Thursday","Friday"],"opens":"09:00","closes":"18:00"},{"@type":"OpeningHoursSpecification","dayOfWeek":"Saturday","opens":"10:00","closes":"16:00"}],"priceRange":"AED 65,000/yr - AED 4,060,000","currenciesAccepted":"AED","knowsAbout":["Ras Al Khaimah real estate","Al Marjan Island","Off-plan property","Property management","UAE Golden Visa property investment"],"description":"RFR Real Estate & Advisory FZ-LLC is a licensed real estate brokerage and advisory firm in Ras Al Khaimah, UAE. It works only in Ras Al Khaimah: Al Marjan Island, Mina Al Arab, Al Hamra Village and Downtown RAK.","disambiguatingDescription":"RFR Real Estate & Advisory is a real estate agency in Ras Al Khaimah, UAE, at rfrrealestate.com. It is not connected to similarly named companies such as those at rfr.com, rfrre.com or rfrproperty.com. It is not RFR Holding, the New York real estate company.","sameAs":["https://www.propertyfinder.ae/en/broker/rfr-real-estate-v2-13173-13173"]},{"@type":"WebSite","@id":"https://www.rfrrealestate.com/#website","name":"RFR Real Estate","alternateName":["RFR Real Estate & Advisory","RFR Real Estate & Advisory FZ-LLC","RFR","rfrrealestate.com"],"url":"https://www.rfrrealestate.com/","publisher":{"@id":"https://www.rfrrealestate.com/#business"},"inLanguage":"en"},
     {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Areas","item":`${SITE}/areas`},{"@type":"ListItem","position":3,"name":"Al Hamra Village","item":PAGE}]},
     {"@type":"Place","@id":`${PAGE}#place`,"name":"Al Hamra Village","url":PAGE,"description":"Ras Al Khaimah’s original master community, with an 18-hole championship golf course, a marina and yacht club, a mall and the deepest rental market in RAK. A designated freehold area and the closest established community to Al Marjan Island.","geo":{"@type":"GeoCoordinates","latitude":area.lat,"longitude":area.lng},"image":`${SITE}/${area.img}`,"containedInPlace":{"@type":"AdministrativeArea","name":"Ras Al Khaimah","containedInPlace":{"@type":"Country","name":"United Arab Emirates"}}},
-    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":"Al Hamra Village, Ras Al Khaimah: homes, prices and rents","isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":"2026-11-23","dateModified":"2027-01-01","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/media/rfr/hamra-archway.jpg`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":"Al Hamra Village, Ras Al Khaimah: homes, prices and rents","isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":"2026-11-23","dateModified":"2027-01-02","primaryImageOfPage":{"@type":"ImageObject","url":`${SITE}/media/rfr/hamra-archway.jpg`},"about":{"@id":`${PAGE}#place`},"breadcrumb":{"@id":`${PAGE}#breadcrumb`}}]},
   {"@context":"https://schema.org","@type":"FAQPage","mainEntity":faq.map(([q, a]) => ({"@type":"Question","name":q,"acceptedAnswer":{"@type":"Answer","text":a}}))},
   {"@context":"https://schema.org","@type":"ItemList","@id":`${PAGE}#listings`,"name":"Homes listed by RFR in Al Hamra Village","url":`${PAGE}#listings`,"numberOfItems":listings.length,"itemListElement":listings.map((l, i) => listItem(i, `${l.title}, ${area.name}`, `${SITE}/listings#${l.slug}`))},
 ];

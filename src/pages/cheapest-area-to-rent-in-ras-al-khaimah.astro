@@ -1,0 +1,197 @@
+---
+// "Cheapest area to rent in Ras Al Khaimah" renter guide (published 2 Jan 2027), targeting
+// "cheapest area to rent in Ras Al Khaimah", "cheap apartments for rent in Ras Al Khaimah" and
+// "affordable rent Ras Al Khaimah". Copy lives in ../cheapest-area-to-rent-in-ras-al-khaimah-main.html.
+// Chosen instead of a studios-for-rent page: data.js lists no studio to rent and publishes no
+// studio rent line for any area, so a studio rental guide would have nothing of RFR's to show.
+// Sources, and nothing else:
+//   - every area rent line: data.js areas[].rent, parsed here and labelled indicative;
+//   - every rental, rent, size, furnishing and status: data.js listings[] (cat "rent"), rendered
+//     here so statuses ("Available", "New", "Under offer") can't drift from /listings;
+//   - up to 4 cheques, no standard deposit, tenant checks, "furnished island units move fast":
+//     /how-to-rent-property-in-ras-al-khaimah (checked below);
+//   - Al Hamra Village about 12 minutes from Al Marjan Island, resort workforce, Downtown RAK
+//     commutes: /areas (checked below).
+// "Cheapest" means the lowest published starting figure per home type; never a market claim.
+// Considerations are labelled general guidance. FAQ is rendered into the page AND into FAQPage
+// JSON-LD from the same HTML.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import rawHtml from "../cheapest-area-to-rent-in-ras-al-khaimah-main.html?raw";
+import htrHtml from "../how-to-rent-property-in-ras-al-khaimah-main.html?raw";
+import areasHtml from "../areas-main.html?raw";
+import { RFR as R } from "../data.js";
+import { ORG_WEBSITE, CHEAPEST_RENT_PATH, FURNISHED_RENT_PATH, DUPLEX_RENT_PATH } from "../project-pages.js";
+import { faqFromHtml } from "../seo-jsonld.js";
+
+const TAG = "cheapest-area-to-rent-in-ras-al-khaimah";
+const SITE = "https://www.rfrrealestate.com";
+const PATH = "/cheapest-area-to-rent-in-ras-al-khaimah";
+const PAGE = `${SITE}${PATH}`;
+const TITLE = "Cheapest Area to Rent in Ras Al Khaimah: Rents by Area | RFR";
+const H1 = "Cheapest area to rent in Ras Al Khaimah: starting rents by area";
+const DESCRIPTION = "Cheapest area to rent in Ras Al Khaimah: RFR's published starting rents by area and home type, its rental book from the lowest rent, and a viewing checklist.";
+const HERO_IMG = "media/rfr/falcon-1.jpg";
+const IMAGE = `${SITE}/${HERO_IMG}`;
+const PUBLISHED = "2027-01-02";
+const MODIFIED = "2027-01-02";
+if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
+if (/20\d\d/.test(TITLE)) throw new Error(`${TAG}: keep the year out of the title`);
+if (DESCRIPTION.length > 160) throw new Error(`${TAG}: meta description is ${DESCRIPTION.length} chars`);
+if (PATH !== CHEAPEST_RENT_PATH) throw new Error(`${TAG}: PATH does not match CHEAPEST_RENT_PATH in project-pages.js`);
+if (!rawHtml.includes("Published 2 January 2027")) throw new Error(`${TAG}: visible publication date does not match PUBLISHED`);
+
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const aed = (n) => "AED " + Number(n).toLocaleString("en-US");
+const price = (n) => `<span class="price" data-aed="${n}">${aed(n)}</span>`;
+const sq = (n) => Number(n).toLocaleString("en-US");
+const toText = (html) => html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&middot;/g, "·").replace(/&hellip;/g, "…").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
+const listPhrase = (arr) => (arr.length < 2 ? arr.join("") : arr.length === 2 ? `${arr[0]} and ${arr[1]}` : `${arr.slice(0, -1).join(", ")} and ${arr[arr.length - 1]}`);
+const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven"];
+const CAP = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const lcFirst = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+
+// ---- Area rent lines (data.js areas[].rent) ------------------------------------------------
+const AREA_ORDER = ["al-hamra-village", "downtown-rak", "mina-al-arab", "al-marjan-island"];
+const AREA_PAGE = { "al-marjan-island": "/al-marjan-island", "mina-al-arab": "/mina-al-arab", "al-hamra-village": "/al-hamra-village", "downtown-rak": "/downtown-ras-al-khaimah" };
+const RENT_GUIDES = {
+  "al-marjan-island": [["/al-marjan-island-apartments-for-rent", "Al Marjan Island apartments for rent"]],
+  "al-hamra-village": [["/al-hamra-village-apartments-for-rent", "Al Hamra Village apartments for rent"], ["/al-hamra-village-villas-for-rent", "Al Hamra Village villas for rent"]],
+  "mina-al-arab": [["/mina-al-arab-apartments-for-rent", "Mina Al Arab apartments for rent"], ["/mina-al-arab-villas-for-rent", "Mina Al Arab villas for rent"]],
+  "downtown-rak": [["/downtown-ras-al-khaimah-apartments-for-rent", "Downtown RAK apartments for rent"]],
+};
+const areaOf = (slug) => { const a = R.areas.find((x) => x.slug === slug); if (!a) throw new Error(`${TAG}: no area ${slug}`); return a; };
+if (R.areas.length !== 4 || R.areas.some((a) => !AREA_ORDER.includes(a.slug))) throw new Error(`${TAG}: areas in data.js changed; re-write the copy`);
+const parseSeg = (seg) => {
+  const m = seg.match(/^(\d)-bed\s*(villa|apt)?\s*~AED\s*([\d.]+)K?\s*[–-]\s*([\d.]+)K/);
+  if (!m) throw new Error(`${TAG}: cannot read the rent segment "${seg}"`);
+  return { beds: Number(m[1]), kind: m[2] === "villa" ? "villa" : "apt", lo: Number(m[3]) * 1000, hi: Number(m[4]) * 1000 };
+};
+const lines = Object.fromEntries(R.areas.map((a) => [a.slug, a.rent.split(" · ").map(parseSeg)]));
+const KINDS = { one: (s) => s.kind === "apt" && s.beds === 1, two: (s) => s.kind === "apt" && s.beds === 2, villa3: (s) => s.kind === "villa" && s.beds === 3 };
+const lineFor = (slug, k) => lines[slug].find(KINDS[k]);
+const kLabel = (n) => `AED ${n / 1000}K`;
+const rangeTxt = (s) => `about AED ${s.lo / 1000}&ndash;${s.hi / 1000}K`;
+const lowest = (k) => {
+  const has = AREA_ORDER.filter((slug) => lineFor(slug, k)).map((slug) => ({ slug, s: lineFor(slug, k) })).sort((a, b) => a.s.lo - b.s.lo);
+  if (has.length < 2) throw new Error(`${TAG}: fewer than two areas publish a ${k} line; re-write the comparison`);
+  if (has[0].s.lo === has[1].s.lo) throw new Error(`${TAG}: two areas share the lowest ${k} start; re-write the copy`);
+  return has;
+};
+const L1 = lowest("one"), L2 = lowest("two"), L3 = lowest("villa3");
+// The copy below names these leaders; stop the build if data.js moves them.
+if (L1[0].slug !== "al-hamra-village" || L2[0].slug !== "downtown-rak" || L3[0].slug !== "mina-al-arab") throw new Error(`${TAG}: the lowest starting rents moved to other areas; re-write the copy`);
+const nm = (slug) => esc(areaOf(slug).name);
+const onIn = (slug) => (slug === "al-marjan-island" ? "on " : "in ") + nm(slug);
+const others = (arr) => listPhrase(arr.slice(1).map((x) => `${rangeTxt(x.s)} ${onIn(x.slug)}`));
+
+// ---- Rental book (data.js listings[]) ------------------------------------------------------
+const rentals = R.listings.filter((l) => l.cat === "rent").sort((a, b) => a.price - b.price);
+if (!rentals.length) throw new Error(`${TAG}: no rentals in data.js`);
+if (rentals.some((l) => l.beds === 0)) throw new Error(`${TAG}: a studio is now listed to rent; re-write "we let no studio now"`);
+for (const a of R.areas) if (/studio/i.test(a.rent)) throw new Error(`${TAG}: data.js now publishes a studio rent line for ${a.slug}; re-write the studio note`);
+const cheapest = rentals[0];
+if (cheapest.slug !== "onebed-falcon") throw new Error(`${TAG}: the lowest rent on the book changed; re-write the copy`);
+const WHERE = { "onebed-falcon": "on Falcon Island, Al Hamra Village", "duplex-marjan": "on Al Marjan Island", "villa-juwais": "in Al Juwais, Mina Al Arab", "onebed-hamra": "on Al Marjan Island", "duplex-julphar": "at Julphar Residence, Downtown RAK" };
+const where = (l) => { if (!WHERE[l.slug]) throw new Error(`${TAG}: no location copy for rental ${l.slug}`); return WHERE[l.slug]; };
+const kindOf = (l) => (/villa/i.test(l.type) ? "villa3" : l.beds === 1 ? "one" : l.beds === 2 ? "two" : null);
+const posTxt = (l) => {
+  const k = kindOf(l); const s = k && lineFor(l.area, k);
+  if (!s) return "No published line for this home type";
+  const pos = l.price < s.lo ? "Below" : l.price > s.hi ? "Above" : "Within";
+  return `${pos} the ${l.beds}-bed ${s.kind === "villa" ? "villa" : "apartment"} line (${rangeTxt(s)})`;
+};
+const bookRow = (l) => `              <tr><th scope="row"><a href="listings.html#${esc(l.slug)}">${esc(l.title)}</a></th><td><a href="${AREA_PAGE[l.area]}">${nm(l.area)}</a></td><td>${l.beds} bed &middot; ${l.baths} bath &middot; ${sq(l.sqft)} sq ft</td><td>${esc(l.furnishing)}</td><td>${price(l.price)}</td><td>${esc(l.status)}</td><td>${posTxt(l)}</td></tr>`;
+const BOOK_ROWS = rentals.map(bookRow).join("\n");
+// Readable labels for titles that don't read well mid-sentence; checked so they can't drift.
+const LABEL = { "onebed-hamra": ["1-bed, utilities included", "furnished one-bedroom with utilities included"], "villa-juwais": ["3-bed villa, ready to move into", "three-bedroom villa, ready to move into,"] };
+for (const [slug, [title]] of Object.entries(LABEL)) { const l = rentals.find((x) => x.slug === slug); if (l && l.title !== title) throw new Error(`${TAG}: the title of ${slug} changed; re-check LABEL`); }
+const label = (l) => (LABEL[l.slug] ? LABEL[l.slug][1] : esc(lcFirst(l.title)));
+const short = (l) => `a ${label(l)} ${where(l)}, at ${price(l.price)} a year (&ldquo;${esc(l.status)}&rdquo;)`;
+const lettingIn = (slug) => rentals.filter((l) => l.area === slug);
+const BOOK_SUMMARY = `RFR Real Estate lets ${NUM[rentals.length]} homes in Ras Al Khaimah now, from ${price(cheapest.price)} to ${price(rentals[rentals.length - 1].price)} a year. The lowest rent on the book is ${short(cheapest)}. Every furnished home: <a href="${FURNISHED_RENT_PATH}">furnished apartments for rent in Ras Al Khaimah</a>; both two-bedroom duplexes: <a href="${DUPLEX_RENT_PATH}">duplex apartments for rent in Ras Al Khaimah</a>.`;
+
+// ---- Comparison table -----------------------------------------------------------------------
+const cell = (slug, k, L) => { const s = lineFor(slug, k); return s ? `${rangeTxt(s)}${L[0].slug === slug ? " <b>(lowest start)</b>" : ""}` : "None published"; };
+const letCell = (slug) => { const ls = lettingIn(slug); return ls.length ? ls.map((l) => `${esc(l.title)}, ${price(l.price)} (${esc(l.status)})`).join("; ") : "None now"; };
+const COMPARE_ROWS = AREA_ORDER.map((slug) => `              <tr><th scope="row"><a href="${AREA_PAGE[slug]}">${nm(slug)}</a></th><td>${cell(slug, "one", L1)}</td><td>${cell(slug, "two", L2)}</td><td>${cell(slug, "villa3", L3)}</td><td>${letCell(slug)}</td><td>${RENT_GUIDES[slug].map(([h, t]) => `<a href="${h}">${t}</a>`).join("<br>")}</td></tr>`).join("\n");
+const COMPARE_SUMMARY = `No single area is cheapest for every kind of home. On RFR&rsquo;s published lines, ${nm(L1[0].slug)} starts lowest for a one-bedroom apartment, ${nm(L2[0].slug)} for a two-bedroom apartment and ${nm(L3[0].slug)} for a three-bedroom villa. &ldquo;None published&rdquo; means RFR publishes no line for that home type in that area, not that none exists. Every rent line by area and type: <a href="/how-to-rent-property-in-ras-al-khaimah">how to rent property in Ras Al Khaimah</a>.`;
+
+// ---- Published renting facts (checked against /how-to-rent and /areas) ----------------------
+for (const s of ["Most landlords here accept up to 4 cheques a year.", "We publish no standard deposit amount", "Rents here are quoted per year.", "ID, visa, income and past landlord references", "Furnished island units move fast."])
+  if (!htrHtml.includes(s)) throw new Error(`${TAG}: /how-to-rent no longer publishes "${s}"; re-check the copy`);
+for (const s of ["is the closest established community, around 12 minutes away, and is where much of the resort workforce is expected to rent", "shortest commutes to RAKEZ, the hospitals and government"])
+  if (!areasHtml.includes(s)) throw new Error(`${TAG}: /areas no longer publishes "${s}"; re-check the commute copy`);
+const utilRent = rentals.filter((l) => /utilities included/i.test(l.title));
+if (utilRent.length !== 1) throw new Error(`${TAG}: homes with utilities included changed; re-write the utilities copy`);
+const UTILITIES = `One home on our book includes utilities in the rent: ${short(utilRent[0])}. On the others, ask which bills the tenant pays, and compare the total, not just the rent.`;
+const COMMUTES = `On our published area guides, ${nm("al-hamra-village")} is the closest established community to ${nm("al-marjan-island")}, around 12 minutes away, and is where much of the resort workforce is expected to rent; ${nm("downtown-rak")} has the shortest commutes to RAKEZ, the hospitals and government (<a href="/areas">areas compared</a>).`;
+
+// ---- Decision table -------------------------------------------------------------------------
+const bookFor = (k) => rentals.filter((l) => kindOf(l) === k);
+const bookCell = (k) => { const ls = bookFor(k); return ls.length ? ls.map((l) => `${CAP(short(l))}`).join("; ") : "None now; send us your budget"; };
+const DECISION_ROWS = [
+  ["A one-bedroom apartment", `${nm(L1[0].slug)}, ${rangeTxt(L1[0].s)}`, bookCell("one")],
+  ["A two-bedroom apartment", `${nm(L2[0].slug)}, ${rangeTxt(L2[0].s)}`, bookCell("two")],
+  ["A three-bedroom villa", `${nm(L3[0].slug)}, ${rangeTxt(L3[0].s)}`, bookCell("villa3")],
+  ["A studio", "None published for any area we cover", "None now; we let no studio"],
+].map(([a, b, c]) => `              <tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join("\n");
+
+// ---- Direct answer ------------------------------------------------------------------------
+const DIRECT_ANSWER = `On RFR Real Estate&rsquo;s published rent lines, no single area of Ras Al Khaimah is cheapest for every home: ${nm(L1[0].slug)} starts lowest for a one-bedroom apartment (${rangeTxt(L1[0].s)} a year), ${nm(L2[0].slug)} for a two-bedroom apartment (${rangeTxt(L2[0].s)}) and ${nm(L3[0].slug)} for a three-bedroom villa (${rangeTxt(L3[0].s)}). The lowest rent on RFR&rsquo;s book now is ${short(cheapest)}.`;
+const daWords = toText(DIRECT_ANSWER).split(/\s+/).length;
+if (daWords < 40 || daWords > 95) throw new Error(`${TAG}: direct answer is ${daWords} words; keep it 40-95`);
+
+// ---- FAQ (8) --------------------------------------------------------------------------------
+const juwais = rentals.find((l) => l.slug === "villa-juwais");
+const julphar = rentals.find((l) => l.slug === "duplex-julphar");
+const marjanOne = rentals.find((l) => l.slug === "onebed-hamra");
+if (!juwais || !julphar || !marjanOne) throw new Error(`${TAG}: a rental named in the FAQ is no longer listed; re-write the FAQ`);
+const mar1 = lineFor("al-marjan-island", "one"), ham1 = lineFor("al-hamra-village", "one"), dt2 = lineFor("downtown-rak", "two"), mar2 = lineFor("al-marjan-island", "two"), ham3 = lineFor("al-hamra-village", "villa3");
+const faq = [
+  ["What is the cheapest area to rent in Ras Al Khaimah?", `RFR Real Estate&rsquo;s published rent lines show that the cheapest area to rent in Ras Al Khaimah depends on the home: ${nm(L1[0].slug)} starts lowest for a one-bedroom apartment (${rangeTxt(L1[0].s)} a year), ${nm(L2[0].slug)} for a two-bedroom apartment (${rangeTxt(L2[0].s)}) and ${nm(L3[0].slug)} for a three-bedroom villa (${rangeTxt(L3[0].s)}). <a class="ulink" href="#compare">Starting rents by area</a>.`],
+  ["What is the cheapest home RFR lets in Ras Al Khaimah right now?", `RFR Real Estate&rsquo;s lowest rent in Ras Al Khaimah right now is ${short(cheapest)}. Its ${NUM[rentals.length]} rentals run from ${price(cheapest.price)} to ${price(rentals[rentals.length - 1].price)} a year; ask us what is still open before you plan a viewing. <a class="ulink" href="#rental-book">Our rental book, lowest rent first</a>.`],
+  ["Where can I find a cheap apartment for rent in Ras Al Khaimah?", `RFR Real Estate&rsquo;s published lines put the lowest apartment rents in Ras Al Khaimah in ${nm(L1[0].slug)} for a one-bedroom (from ${kLabel(ham1.lo)} a year, against ${kLabel(mar1.lo)} on ${nm("al-marjan-island")}) and in ${nm(L2[0].slug)} for a two-bedroom (from ${kLabel(dt2.lo)}). The cheapest apartment on its book is ${short(cheapest)}. <a class="ulink" href="/apartments-for-rent-ras-al-khaimah">Apartments for rent in Ras Al Khaimah</a>.`],
+  ["Where is the cheapest place to rent a villa in Ras Al Khaimah?", `On RFR Real Estate&rsquo;s published lines, ${nm(L3[0].slug)} is the cheapest place to rent a three-bedroom villa in Ras Al Khaimah, at ${rangeTxt(L3[0].s)} a year, against ${rangeTxt(ham3)} in ${nm("al-hamra-village")}. RFR lets ${short(juwais)}, listed as ${esc(juwais.furnishing.toLowerCase())}. <a class="ulink" href="/villas-for-rent-ras-al-khaimah">Villas for rent in Ras Al Khaimah</a>.`],
+  ["Is Al Hamra Village cheaper to rent than Al Marjan Island?", `For a one-bedroom apartment, yes on RFR Real Estate&rsquo;s published lines: ${nm("al-hamra-village")} is ${rangeTxt(ham1)} a year and ${nm("al-marjan-island")} ${rangeTxt(mar1)}. On RFR&rsquo;s book, the ${nm("al-hamra-village")} one-bedroom is ${price(cheapest.price)} and the island one-bedroom ${price(marjanOne.price)}, with utilities included. <a class="ulink" href="/al-hamra-village-apartments-for-rent">Al Hamra Village apartments for rent</a>.`],
+  ["Is Downtown RAK cheaper to rent than Al Marjan Island?", `For a two-bedroom apartment, RFR Real Estate&rsquo;s published lines start lower in ${nm("downtown-rak")} (${rangeTxt(dt2)} a year) than on ${nm("al-marjan-island")} (${rangeTxt(mar2)}). RFR lets ${short(julphar)}, so ask whether it is still open. <a class="ulink" href="/downtown-ras-al-khaimah-apartments-for-rent">Downtown RAK apartments for rent</a>.`],
+  ["Which area is cheapest to rent near Al Marjan Island?", `RFR Real Estate&rsquo;s area guides describe ${nm("al-hamra-village")} as the closest established community to ${nm("al-marjan-island")}, around 12 minutes away, and where much of the resort workforce is expected to rent; its published one-bedroom line, ${rangeTxt(ham1)} a year, starts below the island&rsquo;s ${rangeTxt(mar1)}. <a class="ulink" href="/al-hamra-village">Al Hamra Village area guide</a>.`],
+  ["Can I pay rent in instalments in Ras Al Khaimah?", `RFR Real Estate&rsquo;s renting guide says rents in Ras Al Khaimah are quoted per year and most landlords accept up to 4 cheques a year. RFR publishes no standard deposit amount: it is agreed with the landlord for each home. Put the cheques and the deposit in the tenancy contract. <a class="ulink" href="/how-to-rent-property-in-ras-al-khaimah">How to rent property in Ras Al Khaimah</a>.`],
+];
+if (faq.length !== 8) throw new Error(`${TAG}: expected 8 FAQs`);
+if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error(`${TAG}: duplicate FAQ question`);
+for (const [q, a] of faq) if (!toText(a).replace(/^For a (one|two)-bedroom apartment, (yes )?/, "").slice(0, 90).includes("RFR Real Estate")) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
+const faqHtml = faq.map(([q, a]) => `        <details><summary>${q}<span class="pm" aria-hidden="true"></span></summary><p>${a}</p></details>`).join("\n");
+
+const mainHtml = rawHtml
+  .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:COMPARE_ROWS-->", COMPARE_ROWS)
+  .replace("<!--RFR:COMPARE_SUMMARY-->", COMPARE_SUMMARY)
+  .replace("<!--RFR:BOOK_ROWS-->", BOOK_ROWS)
+  .replace("<!--RFR:BOOK_SUMMARY-->", BOOK_SUMMARY)
+  .replace("<!--RFR:UTILITIES-->", UTILITIES)
+  .replace("<!--RFR:COMMUTES-->", COMMUTES)
+  .replace("<!--RFR:DECISION_ROWS-->", DECISION_ROWS)
+  .replace("<!--RFR:FAQ-->", faqHtml);
+if (mainHtml.includes("<!--RFR:")) throw new Error(`${TAG}: placeholder not replaced`);
+if (!toText(mainHtml).includes(H1)) throw new Error(`${TAG}: H1 in the HTML does not match H1`);
+if ((mainHtml.match(/<h1[\s>]/g) || []).length !== 1) throw new Error(`${TAG}: expected exactly one H1`);
+// Guards: no out-of-scope areas, no invented studio rent, no "best" claims.
+if (/Butain|Al Riffa|studios? (?:from|at|for) (?:about )?AED|best agency|cheapest in the UAE/i.test(toText(mainHtml))) throw new Error(`${TAG}: out-of-scope or invented copy on the page`);
+
+const faqLd = faqFromHtml(mainHtml);
+if (faqLd.mainEntity.length !== faq.length) throw new Error(`${TAG}: FAQPage does not match the visible FAQ`);
+faq.forEach(([q], i) => { if (faqLd.mainEntity[i].name !== toText(q)) throw new Error(`${TAG}: FAQPage question ${i + 1} does not match the visible FAQ`); });
+
+const ldJson = [
+  {"@context":"https://schema.org","@graph":[...ORG_WEBSITE,
+    {"@type":"BreadcrumbList","@id":`${PAGE}#breadcrumb`,"itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":`${SITE}/`},{"@type":"ListItem","position":2,"name":"Apartments for rent","item":`${SITE}/apartments-for-rent-ras-al-khaimah`},{"@type":"ListItem","position":3,"name":"Cheapest area to rent","item":PAGE}]},
+    {"@type":"WebPage","@id":`${PAGE}#webpage`,"url":PAGE,"name":H1,"description":DESCRIPTION,"isPartOf":{"@id":`${SITE}/#website`},"publisher":{"@id":`${SITE}/#business`},"inLanguage":"en","datePublished":PUBLISHED,"dateModified":MODIFIED,"primaryImageOfPage":{"@type":"ImageObject","url":IMAGE},"breadcrumb":{"@id":`${PAGE}#breadcrumb`},"mainEntity":{"@id":`${PAGE}#article`}},
+    {"@type":"Article","@id":`${PAGE}#article`,"headline":H1,"description":"Cheapest area to rent in Ras Al Khaimah from RFR's own published rent lines: the lowest starting rent by area for a one-bedroom apartment, a two-bedroom apartment and a three-bedroom villa; every home RFR lets now from the lowest rent, with status; renter considerations labelled as general guidance; and a viewing checklist. RFR publishes no studio rent line.","image":IMAGE,"datePublished":PUBLISHED,"dateModified":MODIFIED,"author":{"@id":`${SITE}/#business`},"publisher":{"@id":`${SITE}/#business`},"mainEntityOfPage":{"@id":`${PAGE}#webpage`},"inLanguage":"en","about":{"@type":"AdministrativeArea","name":"Ras Al Khaimah"}},
+    {"@type":"ItemList","@id":`${PAGE}#rental-book`,"name":"Homes RFR lets in Ras Al Khaimah, lowest rent first","numberOfItems":rentals.length,"itemListElement":rentals.map((l, i) => ({"@type":"ListItem","position":i + 1,"name":`${l.title}, ${areaOf(l.area).name} (AED ${l.price.toLocaleString("en-US")} a year, ${l.status})`,"url":`${SITE}/listings#${l.slug}`}))}]},
+  { ...faqLd, "@id": `${PAGE}#faq` },
+];
+---
+<BaseLayout page="cheapest-area-to-rent-in-ras-al-khaimah" title={TITLE} description={DESCRIPTION} path={PATH} ldJson={ldJson}>
+<Fragment set:html={mainHtml} />
+<script slot="pre-script" src="data.js" is:inline></script>
+</BaseLayout>

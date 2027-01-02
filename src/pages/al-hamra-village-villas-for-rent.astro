@@ -45,7 +45,7 @@ const H1 = "Al Hamra Village villas for rent: rents, listings and how renting wo
 const HERO_IMG = "media/rfr/hamra-archway.jpg";
 const IMAGE = `${SITE}/${HERO_IMG}`;
 const PUBLISHED = "2026-12-30";
-const MODIFIED = "2027-01-01"; // 1 Jan 2027: dedicated-guide direct answer and two FAQs added
+const MODIFIED = "2027-01-02"; // 1 Jan 2027: dedicated-guide direct answer and two FAQs added; 2 Jan 2027: route answer, route table and three FAQs
 const WA = "https://wa.me/971585015885?text=Hello%20RFR%2C%20I%27m%20looking%20for%20a%20villa%20to%20rent%20in%20Al%20Hamra%20Village.";
 if (TITLE.length > 65) throw new Error(`${TAG}: title is ${TITLE.length} chars`);
 if (PATH !== HAMRA_RENT_VILLAS_PATH) throw new Error(`${TAG}: PATH does not match HAMRA_RENT_VILLAS_PATH in project-pages.js`);
@@ -391,6 +391,32 @@ if (!viewStep || !viewStep.text.startsWith("In person or on video.")) throw new 
 if (hamraRent.some((l) => /villa/i.test(l.type))) throw new Error(`${TAG}: a villa is now let in ${hamraName}; re-write the direct answer and the agency FAQ`);
 const DIRECT_ANSWER = `This is RFR Real Estate&rsquo;s dedicated guide to villas for rent in ${hamraName}, Ras Al Khaimah. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. Its only published villa rent line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa. ${NO_VILLA_NOW}, so tell us your budget and move-in date and we look for one; viewings are in person or on video. Apartments in the same community: <a href="${HAMRA_RENT_APTS_PATH}">Al Hamra Village apartments for rent</a>. The one villa we let now, ${esc(LOC)}: <a href="${MINA_RENT_VILLAS_PATH}">Mina Al Arab villas for rent</a>.`;
 
+// 2 Jan 2027: "al hamra villa for rent" (Semrush AE position 29) still lands here and on
+// /al-hamra-village. A citable answer naming RFR Real Estate and a route table to the primary
+// rental pages, every figure rendered from data.js.
+const CHEAPEST_RENT_PATH = "/cheapest-area-to-rent-in-ras-al-khaimah";
+const ROYAL_BREEZE = "/royal-breeze-al-hamra-village";
+const rbHtml = read("src/royal-breeze-al-hamra-village-main.html");
+need(rbHtml, "Penthouses are the largest type in the brochure", ROYAL_BREEZE);
+if (R.listings.some((l) => /royal breeze/i.test(`${l.title} ${l.desc || ""}`))) throw new Error(`${TAG}: a Royal Breeze home is now listed; re-write the route table`);
+const ROUTE_ANSWER = `          <p>RFR Real Estate&rsquo;s answer for an Al Hamra villa for rent: it lets no villa in ${hamraName} right now, its published rent line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa, and the one home it lets in the community is the ${falconLine}. The one villa RFR lets is ${esc(LOC)}, at ${price(villa.price)} a year (&ldquo;${STATUS}&rdquo;). Use the table to go straight to the right rental page.</p>
+          <div class="ans-scroll">
+          <table class="ans-table">
+            <thead><tr><th scope="col">If you want&hellip;</th><th scope="col">Go to</th><th scope="col">What RFR publishes there</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">A villa in ${hamraName}</th><td><a href="#hamra-villa-rents">This guide</a></td><td>${cap(bedWord(hamV.beds))} villa line ${perYear(hamV)}; no villa on our book there now</td></tr>
+              <tr><th scope="row">A villa anywhere in Ras Al Khaimah</th><td><a href="${VFR}">Villas for rent in Ras Al Khaimah</a></td><td>The ${hamraName} and ${minaName} villa lines side by side (${minaName}: ${perYear(minV)})</td></tr>
+              <tr><th scope="row">An apartment in ${hamraName}</th><td><a href="${HAMRA_RENT_APTS_PATH}">Al Hamra Village apartments for rent</a></td><td>${cap(bedWord(ham1.beds))} line ${perYear(ham1)}; the ${esc(lc(falcon.title))} on ${esc(SUB)} at ${price(falcon.price)} a year (&ldquo;${esc(falcon.status)}&rdquo;)</td></tr>
+              <tr><th scope="row">The lowest published starting rents by area</th><td><a href="${CHEAPEST_RENT_PATH}">Cheapest area to rent in Ras Al Khaimah</a></td><td>Every area&rsquo;s published rent lines, compared</td></tr>
+              <tr><th scope="row">Every home we let now</th><td><a href="/listings#cat-rent">Our current rentals</a></td><td>Each rental with its yearly rent and status</td></tr>
+              <tr><th scope="row">A large apartment rather than a villa</th><td><a href="${ROYAL_BREEZE}">Royal Breeze, Al Hamra Village</a> &middot; <a href="/penthouses-for-sale-ras-al-khaimah">penthouses for sale in Ras Al Khaimah</a></td><td>The developer&rsquo;s brochure sizes, studios to penthouses; no Royal Breeze listing on our site today</td></tr>
+              <tr><th scope="row">To buy instead of renting</th><td><a href="${HAMRA_VILLAS_PATH}">Al Hamra Village villas for sale</a> &middot; <a href="/how-to-buy-property-in-ras-al-khaimah">how to buy property in Ras Al Khaimah</a></td><td>${nd(esc(hamraVillaBuy))} (indicative); nothing in ${hamraName} for sale on our public catalogue now</td></tr>
+              <tr><th scope="row">To let your own villa</th><td><a href="/real-estate-agency-ras-al-khaimah">RFR, real estate agency in Ras Al Khaimah</a></td><td>Leasing ${LEASE_PCT}% + VAT; management from ${MGMT_PCT}% of the annual rent, + VAT</td></tr>
+            </tbody>
+          </table>
+          </div>
+          <p>Rent lines are indicative yearly ranges, not a valuation. Apartments for sale across the areas we cover: <a href="/apartments-for-sale-ras-al-khaimah">apartments for sale in Ras Al Khaimah</a>.</p>`;
+
 const rentRows = [
   `              <tr><th scope="row">${cap(bedWord(hamV.beds))} villa</th><td>${nd(esc(hamV.seg))}</td><td>Nothing at the moment; <a href="#contact">ask us to look for one</a></td></tr>`,
   `              <tr><th scope="row">Villa of another size</th><td>None published</td><td>Nothing at the moment</td></tr>`,
@@ -518,7 +544,14 @@ const faq = [
   ["Which real estate agency lets villas for rent in Al Hamra Village?", `RFR Real Estate handles villa rentals in ${hamraName}, Ras Al Khaimah, for tenants and landlords, and publishes this dedicated guide to them. ${LICENSED_SRC}, and it works only in Ras Al Khaimah. ${NO_VILLA_NOW}; our only published villa rent line there is ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa. Tell us your budget and move-in date and we&rsquo;ll look for one: <a class="ulink" href="${WA}" target="_blank" rel="noopener">WhatsApp an advisor</a>.`],
   ["Can I view a villa for rent in Al Hamra Village from abroad?", `RFR Real Estate runs viewings of villas in ${hamraName} in person or on video, so you can view from abroad. What to send us first: ${listPhrase(sendItems.map(lc))}. Rents are quoted per year; most landlords accept up to ${CHEQUES} cheques a year, and we publish no standard deposit amount: it is agreed with the landlord for each home. Each renting step: <a class="ulink" href="${HTR}">how to rent property in Ras Al Khaimah</a>.`],
 ];
-if (faq.length !== 10) throw new Error(`${TAG}: expected 10 FAQs`);
+// 2 Jan 2027: three more, distinct from the ten above (the listings page, the lowest rent in
+// the community, buying instead).
+faq.push(
+  ["Does RFR show Al Hamra Village villas for rent on its listings page?", `RFR Real Estate shows every home it lets in Ras Al Khaimah on its listings page, filtered to rentals; it lets no villa in ${hamraName} right now, so no ${hamraName} villa appears there today. The one home it lets in the community is the ${falconLine}. <a class="ulink" href="/listings#cat-rent">Current rentals</a>.`],
+  ["What is the lowest rent in Al Hamra Village if no villa is available?", `RFR Real Estate&rsquo;s lowest published rent line in ${hamraName} is for ${art(bedWord(ham1.beds))}${bedWord(ham1.beds)} apartment, ${perYear(ham1)}, against ${perYear(hamV)} for ${art(bedWord(hamV.beds))}${bedWord(hamV.beds)} villa. The apartment it lets there now is the ${esc(lc(falcon.title))} on ${esc(SUB)}, ${price(falcon.price)} a year (&ldquo;${esc(falcon.status)}&rdquo;). Rent lines in every area: <a class="ulink" href="${CHEAPEST_RENT_PATH}">cheapest area to rent in Ras Al Khaimah</a>.`],
+  ["Can I buy a villa in Al Hamra Village instead of renting one?", `RFR Real Estate&rsquo;s benchmark for buying in ${hamraName} is ${nd(esc(hamraVillaBuy.replace(/^Townhouses and villas /, "")))} for townhouses and villas (indicative, one range for both). Nothing in ${hamraName} is for sale on its public catalogue now, so ask us what is available. Buying here: <a class="ulink" href="${HAMRA_VILLAS_PATH}">Al Hamra Village villas for sale</a>; the steps and fees: <a class="ulink" href="/how-to-buy-property-in-ras-al-khaimah">how to buy property in Ras Al Khaimah</a>.`],
+);
+if (faq.length !== 13) throw new Error(`${TAG}: expected 13 FAQs`);
 for (const [q, a] of faq) if (!/^(?:Not right now: )?(?:On (?:what )?)?RFR Real Estate|^With RFR Real Estate/.test(a)) throw new Error(`${TAG}: FAQ "${q}" does not open by naming RFR Real Estate`);
 
 const toText = (html) => html.replace(/<\/(?:t[hd]|tr|p|li|div|h[1-6]|section|article|dt|dd)>/g, " ").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ldquo;/g, "“").replace(/&rdquo;/g, "”").replace(/&ndash;/g, "–").replace(/&mdash;/g, "—").replace(/&middot;/g, "·").replace(/&darr;/g, "↓").replace(/&quot;/g, '"').replace(/\s+/g, " ").trim();
@@ -540,6 +573,7 @@ const mainHtml = rawHtml
   .replace("<!--RFR:QUICK_ANSWER-->", QUICK_ANSWER)
   .replace("<!--RFR:QUICK_FACTS-->", QUICK_FACTS)
   .replace("<!--RFR:DIRECT_ANSWER-->", DIRECT_ANSWER)
+  .replace("<!--RFR:ROUTE_ANSWER-->", ROUTE_ANSWER)
   .replace("<!--RFR:GLANCE_ROWS-->", glanceRows)
   .replace("<!--RFR:RENT_LEDE-->", RENT_LEDE)
   .replace("<!--RFR:RENT_ROWS-->", rentRows)

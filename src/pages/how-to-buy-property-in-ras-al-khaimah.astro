@@ -22,7 +22,7 @@ const H1 = "How to buy property in Ras Al Khaimah";
 const DESCRIPTION = "How to buy property in Ras Al Khaimah: who can buy, freehold areas, the 7 steps to the title deed, the 2% fee, AED 200 charges, prices and buying from abroad.";
 const IMAGE = `${SITE}/media/rak/rak-dream-island.jpg`;
 const PUBLISHED = "2026-12-01";
-const MODIFIED = "2027-01-01";
+const MODIFIED = "2027-01-02";
 if (TITLE.length > 65) throw new Error(`how-to-buy: title is ${TITLE.length} chars`);
 if (DESCRIPTION.length > 160) throw new Error(`how-to-buy: meta description is ${DESCRIPTION.length} chars`);
 
@@ -73,7 +73,25 @@ const offPlanPlain = `${count[0].toUpperCase()}${count.slice(1)} off-plan launch
 const SHORT_ANSWER = `Foreigners can buy freehold in Ras Al Khaimah&rsquo;s designated freehold areas, such as Al Marjan Island, Mina Al Arab and Al Hamra Village. View a home, sign an MOU (resale) or developer SPA (off-plan), get the developer&rsquo;s NOC, then register the transfer at RAK Municipality. Buyers pay ${REG_PCT}% registration, AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} for the title deed.`;
 const WORKED = `As a worked example, on an AED ${num(EXAMPLE)} apartment bought without a mortgage the buyer&rsquo;s government fees come to AED ${num(exampleFees)}: AED ${num((EXAMPLE * REG_PCT) / 100)} for registration and AED ${num(PLAN_FEE + DEED_FEE)} for the plan and title deed.`;
 
-// ---- FAQ (11) ---------------------------------------------------------------
+// 2 Jan 2027 (morning, "buy property ras al khaimah" / Semrush UK "buying property in ras al
+// khaimah"): an answer naming RFR Real Estate, distinct from the short answer (who can buy and
+// the steps): what RFR is, where it works, the full cost on top of the price, and the price
+// range of its book. Licence wording from /about; agency fee from /buy-sell-lease; entry
+// prices from data.js areas[] and projects[]. No licence number, no address.
+const AGENCY_PCT = 2;
+const aptFromK = (a) => { const m = a.buy.match(/from ~AED ([\d.]+)K/i); return m ? Number(m[1]) : null; };
+const aptFrom = R.areas.map((a) => ({ a, k: aptFromK(a) })).filter((x) => x.k != null).sort((x, y) => x.k - y.k);
+if (!aptFrom.length) throw new Error("how-to-buy: cannot read an apartment entry price from data.js areas[]");
+const aptLow = aptFrom[0];
+const onIn = (a) => (/island/i.test(a.name) ? "on " : "in ") + a.name;
+const RFR_ANSWER = `RFR Real Estate is a licensed real estate brokerage and advisory firm that works only in Ras Al Khaimah, across ${listPhrase(R.areas.map((a) => esc(a.name)))}, and takes buyers from shortlist to title deed in seven steps. On top of the price, the buyer pays RAK Municipality ${REG_PCT}% of the market value plus AED ${PLAN_FEE} plan issuance and AED ${DEED_FEE} title deed; RFR&rsquo;s buying fee is ${AGENCY_PCT}% + VAT, in writing. Indicative apartment prices start from about AED ${aptLow.k}K ${onIn(aptLow.a)}; the ${count} off-plan launches in its book have starting prices from ${price(pLow.from)} to ${price(pHigh.from)}.`;
+const rfrWords = toTextEarly(RFR_ANSWER).split(/\s+/).length;
+if (rfrWords < 50 || rfrWords > 110) throw new Error(`how-to-buy: RFR answer is ${rfrWords} words; keep it 50-110`);
+const AGENCY_EXAMPLE = (EXAMPLE * AGENCY_PCT) / 100;
+const LTV_READY_FIRST = 80, LTV_OFFPLAN = 50, LTV_CAP = 5000000; // as on /mortgage-ras-al-khaimah (LTV, CAP_VALUE)
+function toTextEarly(html) { return html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&rsquo;/g, "’").replace(/&ndash;/g, "–").replace(/\s+/g, " ").trim(); }
+
+// ---- FAQ (17) ---------------------------------------------------------------
 const faq = [
   ["How do I buy property in Ras Al Khaimah?", `Set your budget and goal, shortlist an area, and view the property in person or on video. Then agree the price and sign a memorandum of understanding (MOU) for a resale, or the developer&rsquo;s sale and purchase agreement (SPA) for off-plan, get the developer&rsquo;s no-objection certificate (NOC), and complete the transfer at RAK Municipality, where you pay the ${REG_PCT}% registration fee and receive the title deed. Foreigners can buy in the designated freehold areas.`],
   ["What fees do buyers pay in Ras Al Khaimah?", `The buyer pays a registration fee of ${REG_PCT}% of the market value to RAK Municipality, plus AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed. If you use a mortgage, its registration costs 0.1% of the loan. Agency commission and developer charges are separate; ours is 2% + VAT, in writing before we start. ${WORKED}`],
@@ -98,7 +116,14 @@ const faq = [
   ["Are the rules for buying property in Ras Al Khaimah different for buyers in the UK?", `No. RFR Real Estate publishes one set of rules for buying property in Ras Al Khaimah as a foreign national, not rules by country, so a buyer in the UK follows the same seven steps as any other foreign buyer: freehold in the designated freehold areas, the ${REG_PCT}% registration fee, AED ${PLAN_FEE} for plan issuance and AED ${DEED_FEE} for the title deed. <a class="ulink" href="#overseas-buyers">Buying from the UK or elsewhere abroad</a>.`],
   ["Which steps of buying property in Ras Al Khaimah can I do from abroad?", `With RFR Real Estate, an overseas buyer can set the budget and goal by call, WhatsApp or email, watch viewings on video, and have RFR negotiate the price and paperwork on their side; at the transfer at RAK Municipality, a power of attorney can be used if someone acts for you. The developer issues the NOC in freehold areas. <a class="ulink" href="#overseas-steps">Each step, and who does it</a>.`],
   ["Can RFR manage my Ras Al Khaimah property if I live in the UK or elsewhere abroad?", `Yes. RFR Real Estate manages property in Ras Al Khaimah for owners who live overseas: it finds and checks tenants, collects the rent, sorts repairs and sends a statement every quarter. The leasing fee is 5% + VAT and management is from 5% of the annual rent, + VAT, in writing before we start. <a class="ulink" href="/property-management-ras-al-khaimah">Property management in Ras Al Khaimah</a>.`],
+  // 2 Jan 2027 (morning, "buy property ras al khaimah"): three answers distinct from the 14
+  // above: the all-in cost on the site's worked example, whether the process changes by home
+  // type (LTV caps from /mortgage-ras-al-khaimah), and renting before buying (general guidance).
+  ["What is the total cost of buying an AED 1,000,000 property in Ras Al Khaimah through RFR?", `On RFR Real Estate&rsquo;s worked example, an AED ${num(EXAMPLE)} property in Ras Al Khaimah bought without a mortgage costs AED ${num(exampleFees)} in government fees (AED ${num((EXAMPLE * REG_PCT) / 100)} registration, AED ${num(PLAN_FEE + DEED_FEE)} plan and title deed) plus RFR&rsquo;s ${AGENCY_PCT}% buying fee, AED ${num(AGENCY_EXAMPLE)} + VAT: AED ${num(exampleFees + AGENCY_EXAMPLE)} plus VAT on the agency fee. Developer charges are separate, and a mortgage adds 0.1% of the loan. <a class="ulink" href="#costs">What it costs to buy</a>.`],
+  ["Is buying an apartment, villa or penthouse in Ras Al Khaimah the same process?", `Yes. RFR Real Estate publishes the same seven steps and the same government fees for any home type in Ras Al Khaimah. What changes is ready or off-plan: on the Central Bank of the UAE&rsquo;s maximums, an expat can borrow up to ${LTV_READY_FIRST}% on a ready first home worth up to AED ${num(LTV_CAP)}, but up to ${LTV_OFFPLAN}% on any off-plan home. Launches with penthouses: <a class="ulink" href="/penthouses-for-sale-ras-al-khaimah">penthouses for sale in Ras Al Khaimah</a>.`],
+  ["Should I rent in Ras Al Khaimah before I buy property there?", `RFR Real Estate&rsquo;s general guidance is that renting first can help if you don&rsquo;t yet know the areas: you can live in a community before you commit to the ${REG_PCT}% registration fee and a purchase. It is not a rule, and RFR lets homes as well as selling them. Yearly rents by area: <a class="ulink" href="/cheapest-area-to-rent-in-ras-al-khaimah">the cheapest area to rent in Ras Al Khaimah</a>.`],
 ];
+if (faq.length !== 17) throw new Error(`how-to-buy: expected 17 FAQs, got ${faq.length}`);
 for (const s of ["Emirates ID or passport", "The seller&rsquo;s original title deed", "A power of attorney, if an agent acts for either party", "In person, or on video if you are abroad.", "Complete the transfer at RAK Municipality, pay the registration fee and receive the title deed.", "They are the same for foreign buyers and for buyers who live in the UAE.", 'id="buying-from-the-uk"'])
   if (!rawHtml.includes(s)) throw new Error(`how-to-buy: the page no longer publishes "${s}"; re-write the overseas-buyer FAQs`);
 if (new Set(faq.map(([q]) => q)).size !== faq.length) throw new Error("how-to-buy: duplicate FAQ question");
@@ -118,6 +143,7 @@ if (shortWords < 40 || shortWords > 60) throw new Error(`how-to-buy: short answe
 
 const mainHtml = rawHtml
   .replace("<!--RFR:SHORT_ANSWER-->", SHORT_ANSWER)
+  .replace("<!--RFR:RFR_ANSWER-->", RFR_ANSWER)
   .replace("<!--RFR:WORKED_EXAMPLE-->", WORKED)
   .replaceAll("<!--RFR:AREA_LINKS-->", areaLinks)
   .replace("<!--RFR:AREA_ROWS-->", areaRows)
